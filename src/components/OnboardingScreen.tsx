@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ThemePreference } from '../types/virtualLife';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
@@ -88,6 +89,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const checkTimerRef = useRef<number | null>(null);
 
   const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+  const isNativeApp = Capacitor.isNativePlatform();
   const directAppUrl = typeof window !== 'undefined' ? window.location.href : '';
 
   const computedRealAge = computeAgeFromBirthDate(birthDate) ?? 18;
@@ -268,7 +270,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                       {authError}
                     </p>
                   </div>
-                  {inIframe && (
+                  {inIframe && !isNativeApp && (
                     <a
                       href={directAppUrl}
                       target="_blank"

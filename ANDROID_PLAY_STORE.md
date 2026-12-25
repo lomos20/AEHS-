@@ -12,6 +12,9 @@ Ce projet est configuré avec **Capacitor 8** pour générer une vraie applicati
 
 Sur votre smartphone Android, ouvrez l'exécution réussie dans **Actions**, téléchargez l'artefact **`AEHS-Academie-debug-apk`**, extrayez le ZIP puis ouvrez `app-debug.apk` pour l'installer. Autorisez l'installation depuis cette source si Android le demande. Il s'agit bien d'une application Android (`.apk`), pas de l'installation PWA du navigateur.
 
+### Autoriser la connexion Google de l'APK
+Pour les pages embarquées de l'APK, Firebase Auth identifie l'application sous le domaine `localhost`. Dans [Firebase Console → Authentication → Settings → Authorized domains](https://console.firebase.google.com/project/robust-net-1q7xb/authentication/settings), ajoutez `localhost` (et le domaine réel d'hébergement Web si vous utilisez aussi le site). Sans cette autorisation, Firebase renvoie `auth/unauthorized-domain` et la connexion Google échoue.
+
 ### Connexion au serveur HTTPS (IA Gemini, Jury oral, Firebase)
 L'application embarque toutes ses pages React/TypeScript dans l'APK. Les appels `/api/*` sont redirigés vers votre serveur publié via la variable `AEHS_SERVER_URL` (onglet *Settings → Secrets and variables → Actions → Variables* sur GitHub) ou le champ `server_url` lors du lancement manuel du workflow.
 

@@ -167,7 +167,7 @@ export function parseGoogleAuthError(err: unknown): {
     message = 'Une tentative de connexion est déjà en cours. Veuillez patienter une seconde et réessayer.';
   } else if (code === 'auth/unauthorized-domain') {
     message =
-      'Ce domaine d’aperçu n’est pas configuré dans Firebase Auth. Ouvrez l’application en plein écran ou profitez du mode Découverte locale.';
+      'Le domaine de cette application n’est pas autorisé dans Firebase Auth. Dans Firebase Console, ouvrez Authentication > Settings > Authorized domains et ajoutez le domaine affiché. Pour l’APK avec pages embarquées, ajoutez localhost.';
   } else if (code === 'auth/network-request-failed') {
     message = 'Connexion réseau instable ou blocage des cookies tiers. Vérifiez votre connexion internet.';
   }
