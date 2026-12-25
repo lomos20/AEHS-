@@ -480,7 +480,7 @@ async function runGeminiInteraction(params: {
 }
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com/chat/completions";
-const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
 
 /**
  * DeepSeek is the primary text-reasoning provider for multi-provider
@@ -511,6 +511,8 @@ async function runDeepSeekChat(params: {
     messages,
     temperature: typeof params.temperature === "number" ? params.temperature : 0.2,
     max_tokens: params.maxTokens || 1800,
+    thinking: { type: "enabled" },
+    reasoning_effort: "high",
   };
   if (params.jsonMode) {
     body.response_format = { type: "json_object" };
