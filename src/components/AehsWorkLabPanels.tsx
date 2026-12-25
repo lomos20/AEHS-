@@ -166,14 +166,14 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
   };
 
   return (
-    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+    <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+          <h3 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>WorkLab Déterministe & Laboratoires PME</span>
           </h3>
-          <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
             Calculs exécutés par un moteur déterministe TypeScript — l’IA n’invente aucun chiffre et intervient uniquement pour expliquer ou arbitrer.
           </p>
         </div>
@@ -190,8 +190,8 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
               onClick={() => setActiveTab(tab.id as LabTab)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#1877F2] text-white'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]'
+                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
               }`}
             >
               {tab.label}
@@ -208,12 +208,12 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Solde fictif disponible</div>
-              <div className="text-lg font-extrabold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+            <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146]">
+              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Solde fictif disponible</div>
+              <div className="text-lg font-extrabold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                 {balanceCdf.toLocaleString('fr-FR')} CDF
               </div>
-              <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
+              <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] mt-1">
                 {history.length} opération(s) dans le journal
               </div>
             </div>
@@ -222,7 +222,7 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
               <select
                 value={opType}
                 onChange={(e) => setOpType(e.target.value as SimulatedTransaction['type'])}
-                className="px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="px-2.5 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 <option value="depot">Dépôt fictif (0 %)</option>
                 <option value="paiement_marchand">Paiement marchand (1 %)</option>
@@ -234,19 +234,19 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
                 value={counterparty}
                 onChange={(e) => setCounterparty(e.target.value)}
                 placeholder="Bénéficiaire fictif"
-                className="px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="px-2.5 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
               <input
                 type="number"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="Montant CDF"
-                className="px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="px-2.5 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
               <button
                 type="button"
                 onClick={handleExecuteSimOp}
-                className="sm:col-span-3 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                className="sm:col-span-3 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Banknote className="w-4 h-4" />
                 <span>Exécuter l’opération fictive & comptabiliser</span>
@@ -272,13 +272,13 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
             </div>
           )}
           {history.length > 0 && (
-            <div className="max-h-40 overflow-y-auto border border-[#CED0D4] dark:border-[#3E4042] rounded-lg divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+            <div className="max-h-40 overflow-y-auto border border-[#D9E1EC] dark:border-[#243146] rounded-lg divide-y divide-[#D9E1EC] dark:divide-[#243146]">
               {history.map((tx) => (
                 <div key={tx.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <span className="font-mono text-[#1877F2] dark:text-[#4599FF]">{tx.referenceCode}</span>
-                  <span className="text-[#050505] dark:text-[#E4E6EB]">{tx.type} · {tx.counterparty}</span>
+                  <span className="font-mono text-[#0F4C81] dark:text-[#38BDF8]">{tx.referenceCode}</span>
+                  <span className="text-[#0F172A] dark:text-[#F1F5F9]">{tx.type} · {tx.counterparty}</span>
                   <span className="font-semibold tabular-nums">{tx.amountCdf.toLocaleString('fr-FR')} CDF (frais {tx.feeCdf.toLocaleString('fr-FR')})</span>
-                  {tx.flaggedAnomaly && <span className="text-amber-700 dark:text-amber-300 font-semibold">⚠ Doublon/alerte</span>}
+                  {tx.flaggedAnomaly && <span className="text-[#B45309] dark:text-amber-300 font-semibold">⚠ Doublon/alerte</span>}
                 </div>
               ))}
             </div>
@@ -296,10 +296,10 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
               { label: 'Cours cuivre/cobalt (%)', val: copperShift, set: setCopperShift, min: -35, max: 35 },
               { label: 'Variation fiscale (+pts)', val: taxShift, set: setTaxShift, min: 0, max: 10 },
             ].map((s) => (
-              <label key={s.label} className="p-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-1 block">
+              <label key={s.label} className="p-2.5 rounded-lg bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] space-y-1 block">
                 <div className="flex justify-between font-semibold">
                   <span>{s.label}</span>
-                  <span className="font-mono text-[#1877F2] dark:text-[#4599FF]">{s.val > 0 ? `+${s.val}` : s.val}</span>
+                  <span className="font-mono text-[#0F4C81] dark:text-[#38BDF8]">{s.val > 0 ? `+${s.val}` : s.val}</span>
                 </div>
                 <input
                   type="range"
@@ -307,36 +307,36 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
                   max={s.max}
                   value={s.val}
                   onChange={(e) => s.set(Number(e.target.value))}
-                  className="w-full cursor-pointer"
+                  className="w-full cursor-pointer accent-[#0F4C81] dark:accent-[#38BDF8]"
                 />
               </label>
             ))}
           </div>
 
-          <div className="p-3.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#0B111B] grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Résultat de base</div>
+              <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Résultat de base</div>
               <div className="font-bold tabular-nums">{macroResult.baselineNetResultCdf.toLocaleString('fr-FR')} CDF</div>
             </div>
             <div>
-              <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Résultat sous choc</div>
-              <div className={`font-bold tabular-nums flex items-center gap-1 ${macroResult.stressedNetResultCdf < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Résultat sous choc</div>
+              <div className={`font-bold tabular-nums flex items-center gap-1 ${macroResult.stressedNetResultCdf < 0 ? 'text-red-600' : 'text-[#047857] dark:text-emerald-400'}`}>
                 <TrendingDown className="w-3.5 h-3.5" />
                 {macroResult.stressedNetResultCdf.toLocaleString('fr-FR')} CDF
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Autonomie trésorerie</div>
+              <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Autonomie trésorerie</div>
               <div className="font-bold tabular-nums">
                 {macroResult.monthsOfCashRunway === null ? 'Stable (> 12 mois)' : `${macroResult.monthsOfCashRunway} mois`}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Niveau de risque</div>
+              <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Niveau de risque</div>
               <div className="font-bold uppercase">{macroResult.riskLevel}</div>
             </div>
           </div>
-          <p className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">{macroResult.methodologyNote}</p>
+          <p className="text-[10px] text-[#475569] dark:text-[#94A3B8]">{macroResult.methodologyNote}</p>
         </div>
       )}
 
@@ -352,31 +352,31 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
               { label: 'Trésorerie disponible (CDF)', val: diagCash, set: setDiagCash },
             ].map((f) => (
               <label key={f.label} className="space-y-1 block">
-                <span className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">{f.label}</span>
+                <span className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{f.label}</span>
                 <input
                   type="number"
                   value={f.val}
                   onChange={(e) => f.set(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] tabular-nums"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] tabular-nums"
                 />
               </label>
             ))}
           </div>
 
-          <div className="p-3.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2">
+          <div className="p-3.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#0B111B] space-y-2">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-bold tabular-nums">
               <div>Résultat : {diagReport.monthlyResultCdf.toLocaleString('fr-FR')} CDF</div>
               <div>Marge nette : {diagReport.netMarginPct} %</div>
               <div>BFR : {diagReport.bfrCdf.toLocaleString('fr-FR')} CDF</div>
               <div>Autonomie : {diagReport.coverageDays} jours</div>
             </div>
-            <div className="text-[11px] font-semibold uppercase text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-[11px] font-semibold uppercase text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" /> Santé : {diagReport.healthStatus}
             </div>
             <ul className="list-disc list-inside space-y-0.5 text-[11px]">
               {diagReport.priorities.map((p, i) => <li key={i}>{p}</li>)}
             </ul>
-            <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
+            <div className="text-[11px] text-[#047857] dark:text-emerald-300">
               {diagReport.pedagogicalRecommendations.join(' · ')}
             </div>
           </div>
@@ -385,20 +385,20 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
 
       {activeTab === 'deliberation' && (
         <div className="space-y-3 text-xs">
-          <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
             Laboratoire de décisions sous contraintes : confrontez simultanément Directeur Financier, Juriste OHADA, Directeur Commercial et Conseiller Stratégique autour de vos chiffres déterministes.
           </p>
           <textarea
             rows={4}
             value={delibQuestion}
             onChange={(e) => setDelibQuestion(e.target.value)}
-            className="w-full min-h-[96px] p-3 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+            className="w-full min-h-[96px] p-3 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
           />
           <button
             type="button"
             disabled={delibLoading}
             onClick={handleRunDeliberation}
-            className="px-4 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <Users className="w-4 h-4" />
             <span>
@@ -418,8 +418,8 @@ export const AehsWorkLabPanels: React.FC<AehsWorkLabPanelsProps> = ({ stageTitle
             <div className="space-y-2.5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {delibResult.experts.map((ex, i) => (
-                  <div key={i} className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-                    <div className="font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                  <div key={i} className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+                    <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                       <Scale className="w-3.5 h-3.5" /> {ex.role}
                     </div>
                     <div className="text-[11px] font-semibold">{ex.stance}</div>

@@ -13,7 +13,7 @@ export interface SectionEvaluationResult {
   scorePct: number;
   strengths: string[];
   gaps: string[];
-  source: 'openrouter' | 'gemini' | 'deterministic';
+  source: 'openai' | 'deepseek' | 'openrouter' | 'gemini' | 'deterministic';
 }
 
 export interface LongDocConsistencyReport {

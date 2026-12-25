@@ -320,14 +320,14 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
   return (
     <div className="max-w-6xl mx-auto space-y-5 pb-8">
       {/* Compact Header */}
-      <div className="bg-white dark:bg-[#242526] rounded-xl p-4 sm:p-6 border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5 shadow-xs">
-        <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+      <div className="bg-white dark:bg-[#111927] rounded-xl p-4 sm:p-6 border border-[#D9E1EC] dark:border-[#243146] space-y-1.5 shadow-xs">
+        <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
           Centre d’Expertise · Outils Professionnels Académie AEHS
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#050505] dark:text-[#E4E6EB]">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] font-display">
           Boîte à Outils de l’Expert & Pratique Métier
         </h1>
-        <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] max-w-2xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed">
           Plans comptables SYSCOHADA/PCG, calculatrices financières (VAN, TRI, Seuil), paie, rapprochement bancaire et modèles juridiques annotés.
         </p>
         <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
@@ -336,7 +336,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       </div>
 
       {/* Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#242526] p-2 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#111927] p-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] shadow-xs">
         {[
           { id: 'plan_comptable', label: 'Plan Comptable (SYSCOHADA / PCG)', icon: BookOpen },
           { id: 'calc_financiere', label: 'Calculatrice Financière (VAN, TRI, Seuil)', icon: Calculator },
@@ -356,8 +356,8 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
               onClick={() => setActiveToolTab(tab.id as any)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -369,17 +369,17 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 1: Plan Comptable Interactif */}
       {activeToolTab === 'plan_comptable' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
                 Plan Comptable Général SYSCOHADA Révisé (Classes 1 à 9)
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Nomenclature officielle complète AUDCIF ({SYSCOHADA_REVISED_ACCOUNTS.length} comptes) · En vigueur depuis {audcifSource?.effectiveDate || '2018-01-01'}.
               </p>
             </div>
-            <div className="flex items-center gap-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] p-1 rounded-xl shrink-0">
+            <div className="flex items-center gap-2 bg-[#EFF3F8] dark:bg-[#182235] p-1 rounded-xl shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -388,8 +388,8 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   pcRef === 'syscohada'
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-xs'
-                    : 'text-[#65676B] dark:text-[#B0B3B8]'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-xs'
+                    : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 SYSCOHADA ({SYSCOHADA_REVISED_ACCOUNTS.length})
@@ -402,8 +402,8 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                 }}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   pcRef === 'pcg'
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-xs'
-                    : 'text-[#65676B] dark:text-[#B0B3B8]'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-xs'
+                    : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 Correspondance PCG
@@ -413,7 +413,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
           <div className="flex flex-col md:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-4 top-3.5" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute left-4 top-3.5" />
               <input
                 type="text"
                 value={pcSearch}
@@ -422,7 +422,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                   setPcPage(1);
                 }}
                 placeholder="Rechercher par numéro (ex: 404, 413, 475, 55, 656, 7015) ou libellé..."
-                className="w-full pl-11 pr-4 py-3 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-full text-sm text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                className="w-full pl-11 pr-4 py-3 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
               />
             </div>
 
@@ -435,7 +435,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                     setPcClassFilter(val === 'ALL' ? 'ALL' : (Number(val) as SyscohadaClassNumber));
                     setPcPage(1);
                   }}
-                  className="min-h-[46px] px-3 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+                  className="min-h-[46px] px-3 py-2 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   <option value="ALL">Toutes les classes (1 à 9)</option>
                   {([1, 2, 3, 4, 5, 6, 7, 8, 9] as SyscohadaClassNumber[]).map((num) => (
@@ -453,8 +453,8 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                   }}
                   className={`min-h-[46px] px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     pcReformOnly
-                      ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                   }`}
                 >
                   Nouveautés Réforme 2018
@@ -465,7 +465,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
           {pcRef === 'syscohada' ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <span className="font-mono tabular-nums">
                   {formatFrenchCount(filteredSyscohadaAccounts.length, 'compte affiché', 'comptes affichés')} · Page {safePcPage} / {totalPages}
                 </span>
@@ -474,7 +474,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                     type="button"
                     disabled={safePcPage <= 1}
                     onClick={() => setPcPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 text-xs font-semibold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 text-xs font-semibold cursor-pointer"
                   >
                     Précédent
                   </button>
@@ -482,27 +482,27 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                     type="button"
                     disabled={safePcPage >= totalPages}
                     onClick={() => setPcPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 text-xs font-semibold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 text-xs font-semibold cursor-pointer"
                   >
                     Suivant
                   </button>
                 </div>
               </div>
 
-              <div className="border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-x-auto">
+              <div className="border border-[#D9E1EC] dark:border-[#243146] rounded-xl overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] uppercase tracking-wider">
+                    <tr className="bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                       <th className="py-3 px-4">Numéro</th>
                       <th className="py-3 px-4">Libellé du Compte</th>
                       <th className="py-3 px-4">Classe & Sens Normal</th>
                       <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042] text-sm">
+                  <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146] text-sm">
                     {paginatedSyscohada.map((acc) => (
-                      <tr key={acc.code} className="hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]/60 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-[#1877F2] dark:text-[#4599FF] align-top">
+                      <tr key={acc.code} className="hover:bg-[#EFF3F8] dark:hover:bg-[#182235]/60 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] align-top">
                           <div>{acc.code}</div>
                           {acc.isReform2018 && (
                             <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-sans font-bold">
@@ -511,22 +511,22 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                           )}
                         </td>
                         <td className="py-3 px-4 align-top">
-                          <div className="font-medium text-[#050505] dark:text-[#E4E6EB]">{acc.label}</div>
+                          <div className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{acc.label}</div>
                           {(acc.reformNote || acc.example) && (
-                            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                            <div className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                               {acc.reformNote || acc.example}
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-xs text-[#65676B] dark:text-[#B0B3B8] align-top">
-                          <div className="font-semibold text-[#050505] dark:text-[#E4E6EB]">Classe {acc.classNumber}</div>
+                        <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#94A3B8] align-top">
+                          <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Classe {acc.classNumber}</div>
                           <div>{acc.nature}</div>
                         </td>
                         <td className="py-3 px-4 text-right align-top">
                           <button
                             type="button"
                             onClick={() => handleCopyAccount(acc.code)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E7F3FF] dark:bg-[#263951] hover:opacity-90 text-[#1877F2] dark:text-[#4599FF] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EBF3FA] dark:bg-[#162B44] hover:opacity-90 text-[#0F4C81] dark:text-[#38BDF8] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                           >
                             {copiedAccount === acc.code ? (
                               <>
@@ -545,7 +545,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                     ))}
                     {paginatedSyscohada.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="py-8 text-center text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        <td colSpan={4} className="py-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
                           Aucun compte SYSCOHADA révisé ne correspond à votre filtre.
                         </td>
                       </tr>
@@ -555,32 +555,32 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
               </div>
             </>
           ) : (
-            <div className="border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-x-auto">
+            <div className="border border-[#D9E1EC] dark:border-[#243146] rounded-xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8] uppercase tracking-wider">
+                  <tr className="bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                     <th className="py-3 px-4">Code PCG</th>
                     <th className="py-3 px-4">Libellé PCG</th>
                     <th className="py-3 px-4">Correspondance SYSCOHADA</th>
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042] text-sm">
+                <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146] text-sm">
                   {filteredPcgAccounts.map((acc) => (
-                    <tr key={acc.code} className="hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]/60 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#1877F2] dark:text-[#4599FF]">
+                    <tr key={acc.code} className="hover:bg-[#EFF3F8] dark:hover:bg-[#182235]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                         {acc.code}
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-[#050505] dark:text-[#E4E6EB]">
+                      <td className="py-3.5 px-4 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                         {acc.name}
-                        <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">{acc.class}</div>
+                        <div className="text-xs text-[#475569] dark:text-[#94A3B8]">{acc.class}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-[#65676B] dark:text-[#B0B3B8]">{acc.note}</td>
+                      <td className="py-3.5 px-4 text-xs text-[#475569] dark:text-[#94A3B8]">{acc.note}</td>
                       <td className="py-3.5 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => handleCopyAccount(acc.code)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E7F3FF] dark:bg-[#263951] hover:opacity-90 text-[#1877F2] dark:text-[#4599FF] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EBF3FA] dark:bg-[#162B44] hover:opacity-90 text-[#0F4C81] dark:text-[#38BDF8] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           <span>{copiedAccount === acc.code ? 'Copié' : 'Copier'}</span>
@@ -600,7 +600,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                   type="button"
                   disabled={safePcPage <= 1}
                   onClick={() => setPcPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 font-semibold cursor-pointer"
                 >
                   Page préc.
                 </button>
@@ -611,7 +611,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                   type="button"
                   disabled={safePcPage >= totalPages}
                   onClick={() => setPcPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 font-semibold cursor-pointer"
                 >
                   Page suiv.
                 </button>
@@ -631,7 +631,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                       .join('\n')
                 )
               }
-              className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
+              className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Exporter CSV ({filteredSyscohadaAccounts.length} comptes)</span>
@@ -642,22 +642,22 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 2: Calculatrice Financière & Fiscale */}
       {activeToolTab === 'calc_financiere' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
                 Calculatrice Financière & Fiscale Intégrée
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Calculez instantanément la VAN (Valeur Actuelle Nette), le Seuil de Rentabilité et les Annuités d'Emprunt.
               </p>
             </div>
-            <div className="flex items-center gap-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] p-1 rounded-xl">
+            <div className="flex items-center gap-2 bg-[#EFF3F8] dark:bg-[#182235] p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setCalcType('van_tri')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  calcType === 'van_tri' ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-xs' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                  calcType === 'van_tri' ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-xs' : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 VAN & Flux
@@ -666,7 +666,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                 type="button"
                 onClick={() => setCalcType('seuil')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  calcType === 'seuil' ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-xs' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                  calcType === 'seuil' ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-xs' : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 Seuil de Rentabilité
@@ -675,7 +675,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                 type="button"
                 onClick={() => setCalcType('emprunt')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  calcType === 'emprunt' ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-xs' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                  calcType === 'emprunt' ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-xs' : 'text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 Emprunt & Annuité
@@ -684,44 +684,44 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
           </div>
 
           {calcType === 'van_tri' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146]">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Investissement Initial (I0 en CDF)
                   </label>
                   <input
                     type="number"
                     value={investInit}
                     onChange={(e) => setInvestInit(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Flux de trésorerie annuels (séparés par des virgules)
                   </label>
                   <input
                     type="text"
                     value={cashFlows}
                     onChange={(e) => setCashFlows(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Taux d'actualisation (%)
                   </label>
                   <input
                     type="number"
                     value={discountRate}
                     onChange={(e) => setDiscountRate(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
               </div>
 
-              <div className="bg-[#1877F2] text-white rounded-xl p-6 flex flex-col justify-between space-y-4 shadow-sm">
+              <div className="bg-[#0F4C81] dark:bg-[#162B44] text-white rounded-xl p-6 flex flex-col justify-between space-y-4 shadow-sm border border-[#0F4C81] dark:border-[#264366]">
                 <div className="space-y-1">
                   <div className="text-xs text-blue-100 uppercase tracking-wider font-semibold">Résultat Financier</div>
                   <div className="text-2xl font-bold font-mono text-white">
@@ -739,39 +739,39 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
           )}
 
           {calcType === 'seuil' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146]">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Charges Fixes Totales (CF en CDF)
                   </label>
                   <input
                     type="number"
                     value={fixedCosts}
                     onChange={(e) => setFixedCosts(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Prix de Vente Unitaire (PV)
                   </label>
                   <input
                     type="number"
                     value={unitPrice}
                     onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Coût Variable Unitaire (CVU)
                   </label>
                   <input
                     type="number"
                     value={unitVarCost}
                     onChange={(e) => setUnitVarCost(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
               </div>
@@ -800,44 +800,44 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
           )}
 
           {calcType === 'emprunt' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146]">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Capital Emprunté (CDF)
                   </label>
                   <input
                     type="number"
                     value={loanCapital}
                     onChange={(e) => setLoanCapital(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Taux d'intérêt annuel (%)
                   </label>
                   <input
                     type="number"
                     value={loanRate}
                     onChange={(e) => setLoanRate(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Durée en années
                   </label>
                   <input
                     type="number"
                     value={loanYears}
                     onChange={(e) => setLoanYears(Number(e.target.value) || 0)}
-                    className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                    className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                   />
                 </div>
               </div>
 
-              <div className="bg-[#1877F2] text-white rounded-xl p-6 flex flex-col justify-between space-y-4 shadow-sm">
+              <div className="bg-[#0F4C81] dark:bg-[#162B44] text-white rounded-xl p-6 flex flex-col justify-between space-y-4 shadow-sm border border-[#0F4C81] dark:border-[#264366]">
                 <div className="space-y-3">
                   <div className="text-xs text-blue-100 uppercase tracking-wider font-semibold">Tableau d'Amortissement</div>
                   <div>
@@ -864,13 +864,13 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 3: Atelier de Paie & GRH */}
       {activeToolTab === 'paie' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
                 Atelier de Paie & Déclarations Sociales (GRH · RDC)
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Calculez le bulletin de paie complet, les heures supplémentaires majorées, les cotisations CNSS (18 %) et la contribution ONEM (0,2 %).
               </p>
             </div>
@@ -884,78 +884,78 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146]">
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   Salaire de Base (CDF)
                 </label>
                 <input
                   type="number"
                   value={baseSalary}
                   onChange={(e) => setBaseSalary(Number(e.target.value) || 0)}
-                  className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   Heures Supplémentaires (majoration 50%)
                 </label>
                 <input
                   type="number"
                   value={overtimeHours}
                   onChange={(e) => setOvertimeHours(Number(e.target.value) || 0)}
-                  className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                   Primes & Indemnités imposables (CDF)
                 </label>
                 <input
                   type="number"
                   value={allowances}
                   onChange={(e) => setAllowances(Number(e.target.value) || 0)}
-                  className="w-full px-4 py-2.5 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-sm font-mono"
+                  className="w-full px-4 py-2.5 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-sm font-mono"
                 />
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4 shadow-xs">
-              <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] border-b border-[#E4E6EB] dark:border-[#3E4042] pb-2">
+            <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 space-y-4 shadow-xs">
+              <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] border-b border-[#D9E1EC] dark:border-[#243146] pb-2">
                 Bulletin de Paie Synthétique
               </div>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#65676B] dark:text-[#B0B3B8]">Salaire Brut Total :</span>
-                  <span className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB]">{Math.round(grossSalary).toLocaleString()} CDF</span>
+                  <span className="text-[#475569] dark:text-[#94A3B8]">Salaire Brut Total :</span>
+                  <span className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9]">{Math.round(grossSalary).toLocaleString()} CDF</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#65676B] dark:text-[#B0B3B8]">Cotisations Salariales (CNSS 5%) :</span>
+                  <span className="text-[#475569] dark:text-[#94A3B8]">Cotisations Salariales (CNSS 5%) :</span>
                   <span className="font-mono text-rose-600">- {Math.round(employeeCns).toLocaleString()} CDF</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#65676B] dark:text-[#B0B3B8]">Impôt Professionnel (IPR estimé) :</span>
+                  <span className="text-[#475569] dark:text-[#94A3B8]">Impôt Professionnel (IPR estimé) :</span>
                   <span className="font-mono text-rose-600">- {Math.round(employeeTax).toLocaleString()} CDF</span>
                 </div>
-                <div className="border-t border-[#E4E6EB] dark:border-[#3E4042] pt-2 flex justify-between font-bold text-sm">
+                <div className="border-t border-[#D9E1EC] dark:border-[#243146] pt-2 flex justify-between font-bold text-sm">
                   <span className="text-emerald-700 dark:text-emerald-400">Salaire Net à Payer :</span>
                   <span className="font-mono text-emerald-700 dark:text-emerald-400">{Math.round(netSalary).toLocaleString()} CDF</span>
                 </div>
-                <div className="border-t border-[#E4E6EB] dark:border-[#3E4042] pt-2 flex justify-between text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="border-t border-[#D9E1EC] dark:border-[#243146] pt-2 flex justify-between text-[#475569] dark:text-[#94A3B8]">
                   <span>CNSS Employeur (13%) + ONEM (0,2%) + INPP :</span>
                   <span className="font-mono">{Math.round(employerCost).toLocaleString()} CDF</span>
                 </div>
               </div>
-              <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] flex flex-wrap gap-3 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] flex flex-wrap gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 {cnssSource && (
-                  <a href={cnssSource.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#1877F2] dark:text-[#4599FF] hover:underline">
+                  <a href={cnssSource.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8] hover:underline">
                     <span>CNSS ({cnssSource.referenceNumber})</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
                 {onemSource && (
-                  <a href={onemSource.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#1877F2] dark:text-[#4599FF] hover:underline">
+                  <a href={onemSource.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8] hover:underline">
                     <span>ONEM (0,2%)</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
@@ -968,43 +968,43 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 4: Rapprochement Bancaire */}
       {activeToolTab === 'rapprochement' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
           <div>
-            <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+            <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
               Rapprochement Bancaire & Trésorerie (Compte 521 / 512)
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Pointez les opérations entre le journal de banque et le relevé bancaire pour identifier les écarts (chèques non débités, virements en attente, agios).
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8]">Comptes Internes (521 SYSCOHADA)</div>
+            <div className="bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">Comptes Internes (521 SYSCOHADA)</div>
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between p-2.5 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
+                <div className="flex justify-between p-2.5 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                   <span>Solde initial en comptabilité</span>
                   <span className="font-mono font-bold">12 450 000 CDF</span>
                 </div>
-                <div className="flex justify-between p-2.5 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
+                <div className="flex justify-between p-2.5 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                   <span>Règlements clients non encore pointés</span>
                   <span className="font-mono font-bold text-emerald-600">+ 2 100 000 CDF</span>
                 </div>
-                <div className="flex justify-between p-2.5 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
+                <div className="flex justify-between p-2.5 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                   <span>Chèques émis non encore présentés</span>
                   <span className="font-mono font-bold text-rose-600">- 850 000 CDF</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8]">Relevé Bancaire Reçu</div>
+            <div className="bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">Relevé Bancaire Reçu</div>
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between p-2.5 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
+                <div className="flex justify-between p-2.5 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                   <span>Solde final sur relevé bancaire</span>
                   <span className="font-mono font-bold">13 700 000 CDF</span>
                 </div>
-                <div className="flex justify-between p-2.5 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
+                <div className="flex justify-between p-2.5 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                   <span>Agios et frais de tenue de compte</span>
                   <span className="font-mono font-bold text-rose-600">- 50 000 CDF</span>
                 </div>
@@ -1019,28 +1019,28 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 5: Modèles Juridiques */}
       {activeToolTab === 'modeles_juridiques' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
           <div>
-            <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+            <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
               Bibliothèque de Modèles Juridiques & Contrats Annotés
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Explorez des contrats types conformes au droit OHADA et congolais avec annotations sur les clauses clés et les risques juridiques.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {LEGAL_MODELS.map((model) => (
-              <div key={model.id} className="bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] space-y-3 flex flex-col justify-between">
+              <div key={model.id} className="bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-3 flex flex-col justify-between">
                 <div className="space-y-2">
-                  <div className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF]">{model.tag}</div>
-                  <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">{model.title}</h3>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{model.desc}</p>
+                  <div className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8]">{model.tag}</div>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{model.title}</h3>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{model.desc}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveLegalModel(model)}
-                  className="w-full py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="w-full py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   Consulter le modèle annoté
                 </button>
@@ -1052,13 +1052,13 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
       {/* Tab 6: Suivi par Métier Visé */}
       {activeToolTab === 'metiers' && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] font-display">
+              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] font-display">
                 Suivi par Métier Visé & Préparation Stage & Emploi
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Scores calculés en temps réel selon vos compétences validées, cas pratiques réussis et secteurs testés ({testedSectorsCount} secteur{testedSectorsCount > 1 ? 's' : ''} exploré{testedSectorsCount > 1 ? 's' : ''}).
               </p>
             </div>
@@ -1066,17 +1066,17 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {careerRolesData.map((m, idx) => (
-              <div key={idx} className="bg-[#F0F2F5] dark:bg-[#18191A] p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] space-y-4">
+              <div key={idx} className="bg-[#EFF3F8] dark:bg-[#182235] p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-4">
                 <div className="space-y-1">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">{m.badge}</span>
-                    <span className="font-mono font-semibold text-[#050505] dark:text-[#E4E6EB] tabular-nums">{m.progress}%</span>
+                    <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">{m.badge}</span>
+                    <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">{m.progress}%</span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">{m.role}</h3>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{m.desc}</p>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{m.role}</h3>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{m.desc}</p>
                 </div>
-                <div className="w-full bg-[#E4E6EB] dark:bg-[#3A3B3C] h-2 rounded-full overflow-hidden">
-                  <div className="bg-[#1877F2] h-full rounded-full transition-all" style={{ width: `${m.progress}%` }} />
+                <div className="w-full bg-[#D9E1EC] dark:bg-[#243146] h-2 rounded-full overflow-hidden">
+                  <div className="bg-[#0F4C81] dark:bg-[#38BDF8] h-full rounded-full transition-all" style={{ width: `${m.progress}%` }} />
                 </div>
               </div>
             ))}
@@ -1087,13 +1087,13 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       {/* Legal Model Viewer Modal */}
       {activeLegalModel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
-            <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-4">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
+            <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                   {activeLegalModel.tag} · Modèle Annoté OHADA
                 </div>
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {activeLegalModel.title}
                 </h3>
               </div>
@@ -1101,7 +1101,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                 type="button"
                 onClick={() => setActiveLegalModel(null)}
                 aria-label="Fermer"
-                className="p-2 text-[#65676B] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-lg hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+                className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1124,16 +1124,16 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Texte du modèle prêt à adapter :
                 </div>
-                <pre className="whitespace-pre-wrap font-mono text-xs bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                <pre className="whitespace-pre-wrap font-mono text-xs bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                   {activeLegalModel.annotatedTemplate}
                 </pre>
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-end gap-3">
+            <div className="px-6 py-4 border-t border-[#D9E1EC] dark:border-[#243146] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1141,7 +1141,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
                   setCopiedLegalId(activeLegalModel.id);
                   setTimeout(() => setCopiedLegalId(null), 2000);
                 }}
-                className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>{copiedLegalId === activeLegalModel.id ? 'Modèle copié !' : 'Copier le modèle'}</span>
@@ -1149,7 +1149,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveLegalModel(null)}
-                className="px-4 py-2 bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-4 py-2 bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Fermer
               </button>

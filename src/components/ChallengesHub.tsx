@@ -151,14 +151,16 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Compact Header Summary */}
-      <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Header Summary */}
+      <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
-            Évaluations, Examens, Jurys & Distinctions
+          <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+            Évaluations, Examens QI, Jurys & Distinctions Atelier
           </div>
-          <h1 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">Défis & Certifications Académiques</h1>
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            Défis & Certifications Académiques
+          </h1>
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
             {formatFrenchCount(life.passedJuryStageIds.length, 'jury validé', 'jurys validés')} ·{' '}
             {formatFrenchCount(life.weeklyQuizzesCompleted || 0, 'bilan hebdo', 'bilans hebdo')} ·{' '}
             {life.xpPoints ?? 0} XP ·{' '}
@@ -173,10 +175,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           disabled={!honorsAccess.allowed}
           onClick={honorsAccess.allowed ? () => onOpenHonorsTab('leaderboard') : undefined}
           title={honorsAccess.allowed ? 'Tableau d’honneur' : honorsAccess.reason}
-          className={`min-h-[42px] px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 shrink-0 whitespace-nowrap ${
             honorsAccess.allowed
-              ? 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
-              : 'bg-[#E4E6EB] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-80'
+              ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
+              : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-80'
           }`}
         >
           {honorsAccess.allowed ? <Trophy className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -190,33 +192,32 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         </button>
       </section>
 
-      {/* SECTION 1: EXAMENS & ÉPREUVES EN ATTENTE */}
+      {/* SECTION 1: EXAMENS & ÉPREUVES */}
       <section className="space-y-3">
-        <h2 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
-          Examens & Épreuves en attente
+        <h2 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          Examens & Parcours de Promotion
         </h2>
 
-        {/* Strict Merit Promotion Exam Card */}
         {nextStage && (
-          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                   <Award className="w-4 h-4" />
                   <span>Examen Adaptatif QI de Passage de Classe</span>
                 </div>
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Prochain palier : {nextStage.title} ({nextStage.ageLabel})
                 </h3>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                  Score requis ≥ 80 % après validation des prérequis de {currentStage.title}.
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Score requis ≥ 80 % après validation des 4 prérequis de {currentStage.title}.
                 </p>
               </div>
               <button
                 type="button"
                 disabled={!canTakePassageExam}
                 onClick={onOpenPassageExam}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#42B72A] hover:bg-[#36A420] disabled:bg-[#E4E6EB] dark:disabled:bg-[#3A3B3C] disabled:text-[#65676B] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] hover:bg-emerald-800 disabled:bg-[#EFF3F8] dark:disabled:bg-[#182235] disabled:text-[#475569] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>Passer l’examen QI</span>
                 <ArrowRight className="w-4 h-4" />
@@ -225,10 +226,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div
-                className={`p-3 rounded-xl border ${
+                className={`p-3 rounded-lg border ${
                   hoursMet
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 <div className="font-semibold">1. Heures ≥ 80 %</div>
@@ -238,12 +239,12 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               </div>
 
               <div
-                className={`p-3 rounded-xl border ${
+                className={`p-3 rounded-lg border ${
                   !practicesUnlocked
-                    ? 'opacity-60 bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B]'
+                    ? 'opacity-60 bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569]'
                     : practicesMet
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 <div className="font-semibold flex items-center gap-1">
@@ -261,12 +262,12 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                 onClick={() => {
                   if (workshopUnlocked && !workshopMet) onOpenWorkshopsAligned();
                 }}
-                className={`p-3 rounded-xl border text-left ${
+                className={`p-3 rounded-lg border text-left ${
                   !workshopUnlocked
-                    ? 'opacity-60 bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed'
+                    ? 'opacity-60 bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed'
                     : workshopMet
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2] cursor-pointer'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] cursor-pointer'
                 }`}
               >
                 <div className="font-semibold flex items-center gap-1">
@@ -294,14 +295,14 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                         })
                     : undefined
                 }
-                className={`p-3 rounded-xl border text-left ${
+                className={`p-3 rounded-lg border text-left ${
                   !juryUnlocked && !juryMet
-                    ? 'opacity-60 bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed'
+                    ? 'opacity-60 bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed'
                     : juryMet
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 hover:border-emerald-500 cursor-pointer'
                     : canLaunchStageJury
-                    ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2] cursor-pointer'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                    ? 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] cursor-pointer'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
                 }`}
               >
                 <div className="font-semibold flex items-center gap-1">
@@ -329,25 +330,25 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             title={weeklyQuizAccess.allowed ? 'Contrôle Continu & Bilan Hebdo' : weeklyQuizAccess.reason}
             className={`p-4 rounded-xl border text-left space-y-2 transition-colors shadow-xs ${
               weeklyQuizAccess.allowed
-                ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
+                ? 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="w-9 h-9 rounded-full bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center">
                 {weeklyQuizAccess.allowed ? (
                   <CalendarCheck className="w-4.5 h-4.5" />
                 ) : (
-                  <Lock className="w-4.5 h-4.5 text-[#65676B]" />
+                  <Lock className="w-4.5 h-4.5 text-[#475569]" />
                 )}
               </span>
               <span
                 className={`text-xs font-bold ${
                   !weeklyQuizAccess.allowed
-                    ? 'text-[#65676B]'
+                    ? 'text-[#475569]'
                     : isWeeklyQuizDue
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-600'
+                    ? 'text-[#B45309] dark:text-amber-400'
+                    : 'text-[#047857] dark:text-emerald-400'
                 }`}
               >
                 {!weeklyQuizAccess.allowed
@@ -357,10 +358,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                   : 'À jour'}
               </span>
             </div>
-            <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Contrôle Continu & Bilan Hebdo
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {weeklyQuizAccess.allowed
                 ? 'Quiz cumulatif anti-oubli sur toutes vos classes validées.'
                 : `Débloqué au ${weeklyQuizAccess.requiredStageTitle}.`}
@@ -374,28 +375,28 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             title={memoryAccess.allowed ? 'Défis Mémoire' : memoryAccess.reason}
             className={`p-4 rounded-xl border text-left space-y-2 transition-colors shadow-xs ${
               memoryAccess.allowed
-                ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-emerald-500 cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
+                ? 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#047857] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400 flex items-center justify-center">
                 {memoryAccess.allowed ? (
                   <Brain className="w-4.5 h-4.5" />
                 ) : (
-                  <Lock className="w-4.5 h-4.5 text-[#65676B]" />
+                  <Lock className="w-4.5 h-4.5 text-[#475569]" />
                 )}
               </span>
-              <span className="text-xs font-mono font-bold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+              <span className="text-xs font-mono font-bold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                 {memoryAccess.allowed
                   ? formatFrenchCount(dueMemoryCount, 'due', 'dues')
                   : `Palier ${memoryAccess.requiredStageOrder} requis`}
               </span>
             </div>
-            <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Défis Mémoire & Répétition Espacée
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {memoryAccess.allowed
                 ? 'Rappels actifs inter-classes pour consolider vos acquis à vie.'
                 : `Débloqué au ${memoryAccess.requiredStageTitle}.`}
@@ -409,28 +410,28 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             title={eloquenceAccess.allowed ? 'Arène d’Éloquence' : eloquenceAccess.reason}
             className={`p-4 rounded-xl border text-left space-y-2 transition-colors shadow-xs ${
               eloquenceAccess.allowed
-                ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
+                ? 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="w-9 h-9 rounded-full bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center">
                 {eloquenceAccess.allowed ? (
                   <Mic className="w-4.5 h-4.5" />
                 ) : (
-                  <Lock className="w-4.5 h-4.5 text-[#65676B]" />
+                  <Lock className="w-4.5 h-4.5 text-[#475569]" />
                 )}
               </span>
-              <span className="text-xs font-mono font-semibold text-[#65676B] tabular-nums">
+              <span className="text-xs font-mono font-semibold text-[#475569] tabular-nums">
                 {eloquenceAccess.allowed
                   ? `${life.eloquencePassedModes?.length || 0}/3 tribunes`
                   : `Palier ${eloquenceAccess.requiredStageOrder} requis`}
               </span>
             </div>
-            <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Arène d’Éloquence, Débats & Olympiades
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {eloquenceAccess.allowed
                 ? 'Concours oratoire, débat parlementaire et gestion de crise en direct.'
                 : `Débloqué au ${eloquenceAccess.requiredStageTitle}.`}
@@ -456,19 +457,19 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             title={juryAccess.allowed ? 'Jurys Oraux & Soutenances' : juryAccess.reason}
             className={`p-4 rounded-xl border text-left space-y-2 transition-colors shadow-xs ${
               juryAccess.allowed
-                ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
+                ? 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="w-9 h-9 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400 flex items-center justify-center">
                 {juryAccess.allowed ? (
                   <Users className="w-4.5 h-4.5" />
                 ) : (
-                  <Lock className="w-4.5 h-4.5 text-[#65676B]" />
+                  <Lock className="w-4.5 h-4.5 text-[#475569]" />
                 )}
               </span>
-              <span className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+              <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                 {!juryAccess.allowed
                   ? `Palier ${juryAccess.requiredStageOrder} requis`
                   : juryMet
@@ -476,10 +477,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                   : 'En direct'}
               </span>
             </div>
-            <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Jurys Oraux & Soutenances
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {juryAccess.allowed
                 ? 'Défendez vos compétences devant le jury calibré de votre niveau.'
                 : `Débloqué au ${juryAccess.requiredStageTitle}.`}
@@ -489,22 +490,22 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           <button
             type="button"
             onClick={onOpenDiagnostic}
-            className="p-4 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] text-left cursor-pointer space-y-2 transition-colors shadow-xs"
+            className="p-4 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] text-left cursor-pointer space-y-2 transition-colors shadow-xs"
           >
             <div className="flex items-center justify-between">
-              <span className="w-9 h-9 rounded-full bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center">
                 <Compass className="w-4.5 h-4.5" />
               </span>
-              <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+              <span className="text-xs font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                 {life.initialDiagnosticDone
                   ? `${life.initialDiagnosticScore ?? 0}%`
                   : 'À faire'}
               </span>
             </div>
-            <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Test de Positionnement Adaptatif
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Évalue votre profil sur 7 axes cognitifs et adapte votre parcours.
             </p>
           </button>
@@ -513,34 +514,34 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
 
       {/* SECTION 2: RÉSULTATS, COHORTE & CERTIFICATIONS */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
+        <div className="lg:col-span-7 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Résultats récents disponibles
             </h2>
-            <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+            <span className="text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
               {formatFrenchCount(recentQuizzes.length, 'dernier bilan', 'derniers bilans')}
             </span>
           </div>
 
           {recentQuizzes.length === 0 ? (
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] py-3">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] py-3">
               Passez votre premier Bilan Hebdomadaire ou Test Initial pour consulter vos résultats détaillés ici.
             </p>
           ) : (
-            <div className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+            <div className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
               {recentQuizzes.map((q) => (
                 <div key={q.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                    <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                       {q.stageTitle}
                     </div>
-                    <div className="text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">
                       {q.questionsCount} questions ·{' '}
                       {new Date(q.completedAt).toLocaleDateString('fr-FR')}
                     </div>
                   </div>
-                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                  <span className="font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums shrink-0">
                     {q.scorePct}%
                   </span>
                 </div>
@@ -549,8 +550,8 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           )}
         </div>
 
-        <div className="lg:col-span-5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
-          <h2 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+        <div className="lg:col-span-5 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3 shadow-xs">
+          <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             Tableau d’honneur & Certifications
           </h2>
           <div className="space-y-2">
@@ -561,15 +562,15 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               title={honorsAccess.allowed ? 'Classement Cohorte' : honorsAccess.reason}
               className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-left text-xs font-semibold flex items-center justify-between ${
                 honorsAccess.allowed
-                  ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:border-[#1877F2] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] cursor-pointer'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                  ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:border-[#0F4C81] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
               }`}
             >
               <span className="flex items-center gap-2">
                 {honorsAccess.allowed ? (
-                  <Trophy className="w-4 h-4 text-amber-500" />
+                  <Trophy className="w-4 h-4 text-[#B45309]" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#65676B]" />
+                  <Lock className="w-4 h-4 text-[#475569]" />
                 )}
                 <span>
                   {honorsAccess.allowed
@@ -579,7 +580,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                     : `Classement Cohorte · Palier ${honorsAccess.requiredStageOrder}`}
                 </span>
               </span>
-              {honorsAccess.allowed && <ArrowRight className="w-4 h-4 text-[#65676B]" />}
+              {honorsAccess.allowed && <ArrowRight className="w-4 h-4 text-[#475569]" />}
             </button>
 
             <button
@@ -589,15 +590,15 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               title={verifyCertAccess.allowed ? 'Vérifier une attestation QR' : verifyCertAccess.reason}
               className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-left text-xs font-semibold flex items-center justify-between ${
                 verifyCertAccess.allowed
-                  ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:border-[#1877F2] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] cursor-pointer'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                  ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:border-[#0F4C81] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
               }`}
             >
               <span className="flex items-center gap-2">
                 {verifyCertAccess.allowed ? (
-                  <QrCode className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <QrCode className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#65676B]" />
+                  <Lock className="w-4 h-4 text-[#475569]" />
                 )}
                 <span>
                   {verifyCertAccess.allowed
@@ -605,7 +606,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                     : `Vérification QR · Palier ${verifyCertAccess.requiredStageOrder}`}
                 </span>
               </span>
-              {verifyCertAccess.allowed && <ArrowRight className="w-4 h-4 text-[#65676B]" />}
+              {verifyCertAccess.allowed && <ArrowRight className="w-4 h-4 text-[#475569]" />}
             </button>
 
             <button
@@ -615,15 +616,15 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               title={portfolioAccess.allowed ? 'Mon Portfolio Recruteur Public' : portfolioAccess.reason}
               className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-left text-xs font-semibold flex items-center justify-between ${
                 portfolioAccess.allowed
-                  ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:border-[#1877F2] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] cursor-pointer'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                  ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:border-[#0F4C81] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
               }`}
             >
               <span className="flex items-center gap-2">
                 {portfolioAccess.allowed ? (
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <ShieldCheck className="w-4 h-4 text-[#047857]" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#65676B]" />
+                  <Lock className="w-4 h-4 text-[#475569]" />
                 )}
                 <span>
                   {life.isMinorProtected
@@ -633,28 +634,28 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                     : `Portfolio Recruteur · Palier ${portfolioAccess.requiredStageOrder}`}
                 </span>
               </span>
-              {portfolioAccess.allowed && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+              {portfolioAccess.allowed && <CheckCircle2 className="w-4 h-4 text-[#047857]" />}
             </button>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: AEHS BLITZ (5 MIN FACULTATIF) & DOUBLE ÉVALUATION IA */}
+      {/* SECTION 3: AEHS BLITZ */}
       <section className="space-y-4">
-        <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <div className="space-y-1 max-w-2xl">
-            <div className="text-xs font-bold uppercase text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Timer className="w-4 h-4" />
-              <span>AEHS Blitz & Fiabilité des Jurys (Chantier 12)</span>
+              <span>AEHS Blitz & Fiabilité des Jurys (Ch. 12)</span>
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-              Entraînement chronométré de 5 minutes (100% facultatif et sans aucune pénalité en cas d’absence). Pour les jurys critiques, AEHS applique la double évaluation IA sur grille publique avec droit de contestation et conservation des résultats initiaux.
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Entraînement chronométré de 5 minutes (100 % facultatif et sans pénalité). Double évaluation IA sur grille publique avec droit de contestation pour les jurys critiques.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowBlitz((v) => !v)}
-            className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             {showBlitz ? 'Masquer AEHS Blitz' : 'Lancer AEHS Blitz (5 min)'}
           </button>
@@ -663,42 +664,42 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         {showBlitz && <ActiveExerciseWorkbench defaultMode="blitz" />}
       </section>
 
-      {/* SECTION 4: ÉCONOMIE DE MÉRITE AEHS (XP vs AEHS COINS & PARRAINAGE) */}
-      <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-5 space-y-4 shadow-xs">
+      {/* SECTION 4: ÉCONOMIE DE MÉRITE AEHS */}
+      <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
-            <div className="text-xs font-bold uppercase text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase text-[#B45309] dark:text-amber-400 flex items-center gap-1.5">
               <Coins className="w-4 h-4" />
               <span>Économie de mérite AEHS · XP & AEHS Coins (AC)</span>
             </div>
-            <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               Solde actuel : {resolvePolicyCoinBalance(life.aehsCoins, { isFounderIllustrative: founderUnlimited })} AC
               {founderUnlimited ? ' (illustratifs)' : ''} · {life.xpPoints ?? 0} XP
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               {AEHS_ECONOMY_MODE === 'pre_monetization_frozen'
                 ? 'En phase de pré-monétisation, les AEHS Coins restent verrouillés à 0 AC pour les comptes ordinaires et n’ont aucune valeur monétaire garantie. Tous vos efforts quotidiens continuent de vous rapporter des XP de progression et l’accès aux cours reste 100 % gratuit.'
                 : 'Les AEHS Coins récompensent uniquement des jalons rares vérifiés côté serveur.'}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[11px] font-semibold text-[#050505] dark:text-[#E4E6EB]">
+          <span className="px-2.5 py-1 rounded-md bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
             Plafond futur : {AEHS_MAX_MONTHLY_PEDAGOGICAL_COINS} AC / mois
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
-            <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
+            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Jalons pédagogiques éligibles (à l’activation)
             </div>
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
               {AEHS_PEDAGOGICAL_REWARD_RULES.slice(0, 6).map((rule) => (
                 <div key={rule.id} className="flex items-start justify-between gap-2 text-[11px]">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#050505] dark:text-[#E4E6EB]">{rule.label}</div>
-                    <div className="text-[#65676B] dark:text-[#B0B3B8]">{rule.proofRequired}</div>
+                    <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{rule.label}</div>
+                    <div className="text-[#475569] dark:text-[#94A3B8]">{rule.proofRequired}</div>
                   </div>
-                  <span className="font-mono font-bold text-amber-700 dark:text-amber-400 shrink-0 tabular-nums">
+                  <span className="font-mono font-bold text-[#B45309] dark:text-amber-400 shrink-0 tabular-nums">
                     +{rule.amountAc} AC
                   </span>
                 </div>
@@ -706,11 +707,11 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
-            <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
+            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Parrainage anti-fraude ({AEHS_REFERRAL_POLICY.levels} niveaux fixes, à l’activation)
             </div>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               <strong>0 AC à l’inscription.</strong> Primes fixes pédagogiques uniquement (gelées{' '}
               {AEHS_REFERRAL_POLICY.freezeDays} jours) :{' '}
               <strong>{AEHS_REFERRAL_POLICY.coinsPerQualifiedInvite} AC au niveau 1</strong> (filleul direct) et{' '}
@@ -719,13 +720,13 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               {AEHS_REFERRAL_POLICY.requiredDistinctDays} jours distincts, examen inédit ≥{' '}
               {AEHS_REFERRAL_POLICY.requiredUnseenExamScorePct} % et révision différée).
             </p>
-            <div className="text-[11px] font-mono text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-[11px] font-mono text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               Plafonds cumulés : {AEHS_REFERRAL_POLICY.maxQualifiedPerMonth}/mois ·{' '}
               {AEHS_REFERRAL_POLICY.maxCoinsPerMonth} AC/mois ·{' '}
               {AEHS_REFERRAL_POLICY.maxCoinsPerYear} AC/an
             </div>
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-              Aucune commission en % sur les gains futurs, aucun paiement pour participer. Le partage d’un Wi-Fi scolaire ou familial n’entraîne jamais de blocage automatique. Revue juridique locale obligatoire avant toute conversion monétaire (vigilance anti-pyramide / MLM).
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              Aucune commission en % sur les gains futurs, aucun paiement pour participer. Le partage d’un Wi-Fi scolaire ou familial n’entraîne jamais de blocage automatique. Revue juridique locale obligatoire avant toute conversion monétaire.
             </div>
           </div>
         </div>
@@ -737,25 +738,25 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         />
       </section>
 
-      {/* SECTION 5: AEHS OLYMPIADS & CHAMPIONSHIPS (CHAPITRE 14) */}
-      <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-5 space-y-4 shadow-xs text-xs">
+      {/* SECTION 5: AEHS OLYMPIADS & CHAMPIONSHIPS */}
+      <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-4 shadow-xs text-xs">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="text-xs font-bold uppercase text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
               <span>AEHS Olympiads &amp; Championships (Ch. 14)</span>
             </div>
-            <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
               Concours Mensuels, Trimestriels &amp; Championnats d’Excellence
             </h2>
-            <p className="text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-[#475569] dark:text-[#94A3B8]">
               Qualification vérifiée côté serveur selon votre palier, votre maîtrise et votre intégrité. Neutralité garantie : un sponsor ne peut jamais modifier le jury, les résultats ou les classements (Ch. 14.4).
             </p>
           </div>
         </div>
 
         {compNotice && (
-          <div className="p-3 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 font-semibold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="p-3 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/30 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
             {compNotice}
           </div>
         )}
@@ -766,18 +767,18 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
             return (
               <div
                 key={ed.id}
-                className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2"
+                className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm">{ed.title}</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold text-[10px]">
+                  <span className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">{ed.title}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold text-[10px]">
                     {ed.category} · {ed.cadence}
                   </span>
                 </div>
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">
                   Spécialité : {ed.specialty} · Seuil indicatif : ≥ {ed.minMasteryPct}% · Palier min {ed.minStageOrder}
                 </div>
-                <div className="text-[11px]">
+                <div className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                   Règlement : {ed.rulesSummary} · Inscrits : {ed.registeredCount || 0} / {ed.maxCapacity}
                 </div>
                 {!reg ? (
@@ -809,13 +810,13 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                       );
                       await loadCompetitions();
                     }}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
                   >
                     Vérifier éligibilité &amp; S’inscrire
                   </button>
                 ) : (
-                  <div className="space-y-1.5 pt-1 border-t border-[#CED0D4] dark:border-[#3E4042]">
-                    <div className="font-bold text-emerald-700 dark:text-emerald-300">
+                  <div className="space-y-1.5 pt-1 border-t border-[#D9E1EC] dark:border-[#243146]">
+                    <div className="font-bold text-[#047857] dark:text-emerald-300">
                       Inscrit ({reg.id}) · Recours : {reg.appealStatus}
                     </div>
                     <div className="flex gap-1.5">
@@ -824,7 +825,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                         placeholder="Déposer un recours formel (motif ≥ 10 car.)"
                         value={appealDrafts[reg.id] || ''}
                         onChange={(e) => setAppealDrafts((p) => ({ ...p, [reg.id]: e.target.value }))}
-                        className="flex-1 px-2.5 py-1 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                        className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
                       />
                       <button
                         type="button"
@@ -843,7 +844,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                           setCompNotice(d.success ? `Recours ${reg.id} enregistré.` : d.error);
                           await loadCompetitions();
                         }}
-                        className="px-2.5 py-1 rounded bg-slate-800 text-white font-bold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#0F172A] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
                       >
                         Contester
                       </button>

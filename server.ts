@@ -14,6 +14,17 @@ import {
   type SectionEvaluationResult,
 } from "./src/utils/longDocPipeline.ts";
 import {
+  AI_ROLE_MATRIX,
+  buildOrderedProviders,
+  getProviderRuntimeSnapshot,
+  isProviderInCooldown,
+  recordProviderFailure,
+  recordProviderSuccess,
+  recordRoutingTrace,
+  type AiProviderId,
+  type AiTaskRole,
+} from "./server/aiOrchestrator.ts";
+import {
   OFFICIAL_RDC_OHADA_REGISTRY,
   UNVERIFIED_REGULATORY_MESSAGE,
   formatRagVerifiedCorpusSummary,
@@ -414,10 +425,56 @@ async function runGeminiInteraction(params: {
   thinkingLevel?: "minimal" | "low" | "medium" | "high";
   jsonSchema?: InteractionJsonSchema;
   timeoutMs?: number;
-}): Promise<{ text: string; thoughtSummary: string }> {
-  if (!process.env.GEMINI_API_KEY) {
+  role?: AiTaskRole;
+  feature?: string;
+  skipFallback?: boolean;
+}): Promise<{ text: string; thoughtSummary: string; provider?: AiProviderId; model?: string; centralSynthesized?: boolean }> {
+  const isTextOnly = typeof params.input === "string";
+  const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const role: AiTaskRole = params.role || "central_orchestration";
+  const feature = params.feature || role;
+
+  const tryFallbackIfAllowed = async (reason: string) => {
+    if (!isTextOnly || params.skipFallback || !hasAnySpecialistConfigured()) {
+      return null;
+    }
+    try {
+      const fb = await runMultiProviderChat({
+        prompt: params.input as string,
+        systemInstruction: params.systemInstruction,
+        jsonMode: Boolean(params.jsonSchema),
+        thinkingLevel: params.thinkingLevel || "medium",
+        jsonSchema: params.jsonSchema,
+        role,
+        feature,
+        skipGemini: true,
+        centralGeminiAlign: false,
+        fallbackNote: reason,
+      });
+      return {
+        text: fb.text,
+        thoughtSummary: "",
+        provider: fb.provider,
+        model: fb.model,
+        centralSynthesized: false,
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  if (!hasGeminiKey) {
+    const fb = await tryFallbackIfAllowed("gemini_missing_key");
+    if (fb) return fb;
     throw new Error("MISSING_GEMINI_API_KEY");
   }
+
+  // Automatic circuit breaker: skip waiting on a known exhausted/rate-limited Gemini key for text routes
+  if (isTextOnly && !params.skipFallback && isProviderInCooldown("gemini")) {
+    const fb = await tryFallbackIfAllowed("gemini_cooldown");
+    if (fb) return fb;
+  }
+
   const requestBody: Record<string, unknown> = {
     model: AI_MODEL,
     input: params.input,
@@ -446,6 +503,7 @@ async function runGeminiInteraction(params: {
         : 22_000);
 
   let lastError: unknown;
+  const overallStart = Date.now();
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -459,15 +517,40 @@ async function runGeminiInteraction(params: {
       if (!outputText) {
         throw new Error("EMPTY_AI_RESPONSE");
       }
+      const latencyMs = Date.now() - overallStart;
+      recordProviderSuccess({
+        provider: "gemini",
+        configured: true,
+        model: AI_MODEL,
+        resolvedModel: AI_MODEL,
+        latencyMs,
+        source: params.skipFallback ? "manual_test" : "live_call",
+      });
+      if (!params.skipFallback) {
+        recordRoutingTrace({
+          feature,
+          role,
+          specialistProvider: null,
+          centralProvider: "gemini",
+          finalProvider: "gemini",
+          centralSynthesized: true,
+          fallbackUsed: false,
+          latencyMs,
+        });
+      }
       return {
         text: outputText,
         thoughtSummary: extractThoughtSummary(interaction),
+        provider: "gemini",
+        model: AI_MODEL,
+        centralSynthesized: true,
       };
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      const retryable = /429|500|502|503|504|temporar|overloaded|fetch failed/i.test(msg);
-      if (attempt === 0 && retryable) {
+      const isDailyQuota = /per day|daily|free tier/i.test(msg);
+      const retryable = !isDailyQuota && /429|500|502|503|504|temporar|overloaded|fetch failed/i.test(msg);
+      if (attempt === 0 && retryable && !params.skipFallback) {
         await new Promise((r) => setTimeout(r, 350));
         continue;
       }
@@ -476,6 +559,21 @@ async function runGeminiInteraction(params: {
       if (timer) clearTimeout(timer);
     }
   }
+
+  const classified = classifyAiDiagnosticError(lastError);
+  recordProviderFailure({
+    provider: "gemini",
+    configured: true,
+    model: AI_MODEL,
+    latencyMs: Date.now() - overallStart,
+    errorCode: classified.code,
+    errorMessage: classified.message,
+    httpStatus: classified.httpStatus,
+    source: params.skipFallback ? "manual_test" : "live_call",
+  });
+
+  const fb = await tryFallbackIfAllowed(`gemini_${classified.code.toLowerCase()}`);
+  if (fb) return fb;
   throw lastError instanceof Error ? lastError : new Error("AI_UPSTREAM_ERROR");
 }
 
@@ -531,7 +629,7 @@ async function runOpenAIChat(params: {
 }
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com/chat/completions";
-const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL?.trim() || "deepseek-chat";
 
 /**
  * DeepSeek is the primary text-reasoning provider for multi-provider
@@ -546,7 +644,7 @@ async function runDeepSeekChat(params: {
   jsonMode?: boolean;
   timeoutMs?: number;
 }): Promise<{ text: string; model: string; provider: "deepseek" }> {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("MISSING_DEEPSEEK_API_KEY");
   }
@@ -557,14 +655,15 @@ async function runDeepSeekChat(params: {
   }
   messages.push({ role: "user", content: params.prompt });
 
+  const isReasoningModel = /reasoner|r1|thinking/i.test(chosenModel);
   const body: Record<string, unknown> = {
     model: chosenModel,
     messages,
-    temperature: typeof params.temperature === "number" ? params.temperature : 0.2,
     max_tokens: params.maxTokens || 1800,
-    thinking: { type: "enabled" },
-    reasoning_effort: "high",
   };
+  if (!isReasoningModel) {
+    body.temperature = typeof params.temperature === "number" ? params.temperature : 0.2;
+  }
   if (params.jsonMode) {
     body.response_format = { type: "json_object" };
   }
@@ -669,6 +768,114 @@ async function runOpenRouterChat(params: {
   }
 }
 
+function hasAnySpecialistConfigured(): boolean {
+  return Boolean(
+    process.env.OPENAI_API_KEY?.trim() ||
+      process.env.DEEPSEEK_API_KEY?.trim() ||
+      process.env.OPENROUTER_API_KEY?.trim()
+  );
+}
+
+async function runSingleProviderChat(
+  provider: AiProviderId,
+  params: {
+    prompt: string;
+    systemInstruction?: string;
+    preferredModel?: string;
+    temperature?: number;
+    jsonMode?: boolean;
+    thinkingLevel?: "minimal" | "low" | "medium" | "high";
+    jsonSchema?: InteractionJsonSchema;
+    timeoutMs?: number;
+  }
+): Promise<{ text: string; provider: AiProviderId; model: string; latencyMs: number }> {
+  const startedAt = Date.now();
+  const cfg = getAiProviderConfig(provider);
+  try {
+    if (provider === "openai") {
+      const r = await runOpenAIChat({
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        temperature: params.temperature,
+        jsonMode: params.jsonMode,
+        timeoutMs: params.timeoutMs,
+      });
+      const latencyMs = Date.now() - startedAt;
+      recordProviderSuccess({
+        provider: "openai",
+        configured: true,
+        model: cfg.model,
+        resolvedModel: r.model,
+        latencyMs,
+        source: "live_call",
+      });
+      return { ...r, latencyMs };
+    }
+    if (provider === "deepseek") {
+      const r = await runDeepSeekChat({
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        temperature: params.temperature,
+        jsonMode: params.jsonMode,
+        timeoutMs: params.timeoutMs,
+      });
+      const latencyMs = Date.now() - startedAt;
+      recordProviderSuccess({
+        provider: "deepseek",
+        configured: true,
+        model: cfg.model,
+        resolvedModel: r.model,
+        latencyMs,
+        source: "live_call",
+      });
+      return { ...r, latencyMs };
+    }
+    if (provider === "openrouter") {
+      const r = await runOpenRouterChat({
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        model: params.preferredModel,
+        temperature: params.temperature,
+        jsonMode: params.jsonMode,
+        timeoutMs: params.timeoutMs,
+      });
+      const latencyMs = Date.now() - startedAt;
+      recordProviderSuccess({
+        provider: "openrouter",
+        configured: true,
+        model: params.preferredModel || cfg.model,
+        resolvedModel: r.model,
+        latencyMs,
+        source: "live_call",
+      });
+      return { ...r, latencyMs };
+    }
+    const gem = await runGeminiInteraction({
+      input: params.prompt,
+      systemInstruction: params.systemInstruction,
+      thinkingLevel: params.thinkingLevel || "medium",
+      jsonSchema: params.jsonSchema,
+      timeoutMs: params.timeoutMs,
+      skipFallback: true,
+    });
+    const latencyMs = Date.now() - startedAt;
+    return { text: gem.text, provider: "gemini", model: AI_MODEL, latencyMs };
+  } catch (err) {
+    const classified = classifyAiDiagnosticError(err);
+    recordProviderFailure({
+      provider,
+      configured: cfg.configured,
+      model: cfg.model,
+      latencyMs: Date.now() - startedAt,
+      errorCode: classified.code,
+      errorMessage: classified.message,
+      httpStatus: classified.httpStatus,
+      source: "live_call",
+    });
+    throw err;
+  }
+}
+
 async function runMultiProviderChat(params: {
   prompt: string;
   systemInstruction?: string;
@@ -677,54 +884,122 @@ async function runMultiProviderChat(params: {
   jsonMode?: boolean;
   thinkingLevel?: "minimal" | "low" | "medium" | "high";
   jsonSchema?: InteractionJsonSchema;
-}): Promise<{ text: string; provider: "openai" | "deepseek" | "openrouter" | "gemini"; model: string }> {
-  // OpenAI leads pedagogical synthesis and clear learner-facing explanations.
-  if (process.env.OPENAI_API_KEY) {
+  role?: AiTaskRole;
+  feature?: string;
+  centralGeminiAlign?: boolean;
+  skipGemini?: boolean;
+  fallbackNote?: string;
+}): Promise<{
+  text: string;
+  provider: AiProviderId;
+  model: string;
+  specialistProvider?: AiProviderId | null;
+  centralSynthesized?: boolean;
+}> {
+  const role: AiTaskRole = params.role || "central_orchestration";
+  const feature = params.feature || role;
+  const totalStart = Date.now();
+
+  let ordered = buildOrderedProviders(role, getAiProviderConfig);
+  if (params.skipGemini) {
+    ordered = ordered.filter((p) => p !== "gemini");
+  }
+  if (ordered.length === 0) {
+    throw new Error("NO_AI_PROVIDER_CONFIGURED");
+  }
+
+  let primaryResult: { text: string; provider: AiProviderId; model: string; latencyMs: number } | null = null;
+  let lastError: unknown = null;
+  let attemptedIndex = 0;
+
+  for (let i = 0; i < ordered.length; i += 1) {
+    const provider = ordered[i];
     try {
-      return await runOpenAIChat({
-        prompt: params.prompt,
-        systemInstruction: params.systemInstruction,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
-      });
-    } catch {
-      // Continue to DeepSeek, then OpenRouter, then Gemini.
+      primaryResult = await runSingleProviderChat(provider, params);
+      attemptedIndex = i;
+      break;
+    } catch (err) {
+      lastError = err;
     }
   }
-  // DeepSeek provides the next reasoning route when OpenAI is unavailable.
-  if (process.env.DEEPSEEK_API_KEY) {
+
+  if (!primaryResult) {
+    throw lastError instanceof Error ? lastError : new Error("ALL_AI_PROVIDERS_FAILED");
+  }
+
+  const specialistProvider = primaryResult.provider !== "gemini" ? primaryResult.provider : null;
+  const fallbackUsed = Boolean(params.fallbackNote) || attemptedIndex > 0;
+
+  // Gemini remains the CENTRAL orchestrator: when a specialist responded AND Gemini is available
+  // (not cooling down) AND central alignment is requested, Gemini receives the specialist contribution
+  // and issues the final response aligned with AEHS's mission.
+  if (
+    params.centralGeminiAlign &&
+    primaryResult.provider !== "gemini" &&
+    !params.skipGemini &&
+    getAiProviderConfig("gemini").configured &&
+    !isProviderInCooldown("gemini") &&
+    !params.jsonMode &&
+    !params.jsonSchema
+  ) {
     try {
-      return await runDeepSeekChat({
-        prompt: params.prompt,
+      const synthesis = await runGeminiInteraction({
+        input: `Tu es l'orchestrateur CENTRAL de l'Académie AEHS.
+Un moteur spécialisé (${AI_ROLE_MATRIX[primaryResult.provider].roleTitle} — ${primaryResult.provider}) a préparé cette analyse :
+"""
+${primaryResult.text.slice(0, 8000)}
+"""
+Consigne initiale de la fonctionnalité (${feature}) :
+${params.prompt.slice(0, 3000)}
+
+Consolide et affine la réponse finale en français clair, fidèle à l'objectif pédagogique AEHS, sans inventer de faits ni mentionner les moteurs internes.`,
         systemInstruction: params.systemInstruction,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
+        thinkingLevel: "low",
+        timeoutMs: 18_000,
+        skipFallback: true,
       });
+      recordRoutingTrace({
+        feature,
+        role,
+        specialistProvider,
+        centralProvider: "gemini",
+        finalProvider: "gemini",
+        centralSynthesized: true,
+        fallbackUsed,
+        latencyMs: Date.now() - totalStart,
+        note: params.fallbackNote,
+      });
+      return {
+        text: synthesis.text,
+        provider: "gemini",
+        model: AI_MODEL,
+        specialistProvider,
+        centralSynthesized: true,
+      };
     } catch {
-      // Continue to OpenRouter, then Gemini, if DeepSeek is unavailable.
+      // Keep the already-verified specialist answer if Gemini synthesis fails transiently
     }
   }
-  if (process.env.OPENROUTER_API_KEY) {
-    try {
-      const orResult = await runOpenRouterChat({
-        prompt: params.prompt,
-        systemInstruction: params.systemInstruction,
-        model: params.preferredModel,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
-      });
-      return orResult;
-    } catch {
-      // Fallback transparently to Gemini server-side when OpenRouter is unreachable or rate-limited
-    }
-  }
-  const gemResult = await runGeminiInteraction({
-    input: params.prompt,
-    systemInstruction: params.systemInstruction,
-    thinkingLevel: params.thinkingLevel || "medium",
-    jsonSchema: params.jsonSchema,
+
+  recordRoutingTrace({
+    feature,
+    role,
+    specialistProvider,
+    centralProvider: primaryResult.provider === "gemini" ? "gemini" : null,
+    finalProvider: primaryResult.provider,
+    centralSynthesized: primaryResult.provider === "gemini",
+    fallbackUsed,
+    latencyMs: Date.now() - totalStart,
+    note: params.fallbackNote,
   });
-  return { text: gemResult.text, provider: "gemini", model: AI_MODEL };
+
+  return {
+    text: primaryResult.text,
+    provider: primaryResult.provider,
+    model: primaryResult.model,
+    specialistProvider,
+    centralSynthesized: primaryResult.provider === "gemini",
+  };
 }
 
 const EXAM_SESSION_SECRET =
@@ -947,18 +1222,23 @@ Réponds directement, intelligemment et avec un raisonnement clair en français 
       learnerAge <= 11 || stageCategory === "maternelle" || stageCategory === "primaire"
         ? "low"
         : "medium";
-    const result = await runGeminiInteraction({
-      input: prompt,
+    const routed = await runMultiProviderChat({
+      prompt,
       systemInstruction,
       thinkingLevel: tutorThinkingLevel,
+      role: "pedagogy_synthesis",
+      feature: "/api/tutor",
+      centralGeminiAlign: true,
     });
 
     return res.json({
       success: true,
       liveAI: true,
-      modelUsed: AI_MODEL,
-      answer: result.text,
-      reasoningSummary: result.thoughtSummary || undefined,
+      modelUsed: routed.model,
+      providerUsed: routed.provider,
+      centralOrchestrator: "gemini",
+      answer: routed.text,
+      reasoningSummary: undefined,
     });
   } catch (error) {
     return sendAiError(res, error, "/api/tutor");
@@ -1030,6 +1310,8 @@ Règles strictes de notation et traçabilité :
       input: prompt,
       systemInstruction,
       thinkingLevel: "medium",
+      role: "pedagogy_synthesis",
+      feature: "/api/workshop-feedback",
       jsonSchema: {
         type: "object",
         properties: {
@@ -2343,6 +2625,8 @@ Rédige en français un diagnostic exécutif raisonné et personnalisé.`;
     const result = await runGeminiInteraction({
       input: prompt,
       thinkingLevel: "medium",
+      role: "pedagogy_synthesis",
+      feature: "/api/director-ai",
       jsonSchema: {
         type: "object",
         properties: {
@@ -2459,6 +2743,8 @@ Réponds en JSON strict en français avec un raisonnement véritablement adapté
     const result = await runGeminiInteraction({
       input: prompt,
       thinkingLevel: "medium",
+      role: "pedagogy_synthesis",
+      feature: "/api/professor-chat",
       jsonSchema: {
         type: "object",
         properties: {
@@ -3209,7 +3495,7 @@ app.post("/api/ai-contest", checkAiRateLimit, async (req, res) => {
   let independentReview = "";
   let finalVerdict: "confirmee" | "ajustee" | "escaladee_humain" = "escaladee_humain";
   let status = "Transmis pour vérification humaine complémentaire (décision initiale conservée)";
-  let reviewProvider: "deepseek" | "openrouter" | "gemini" | "fallback" = "fallback";
+  let reviewProvider: "openai" | "deepseek" | "openrouter" | "gemini" | "fallback" = "fallback";
   let reviewModel = "deterministic";
 
   try {
@@ -3231,6 +3517,8 @@ Si le cas manque de preuve ou dépasse un contrôle automatique, recommande 'esc
       temperature: 0.1,
       jsonMode: true,
       thinkingLevel: "high",
+      role: "independent_jury",
+      feature: "/api/ai-contest",
       jsonSchema: {
         type: "object",
         properties: {
@@ -3313,6 +3601,8 @@ Produis l'avis contradictoire et précis de 4 rôles experts :
       systemInstruction:
         "Tu animes une délibération contradictoire concise et rigoureuse entre 4 experts spécialisés (2-3 phrases max par expert). Ne modifie aucun calcul déterministe fourni et n'invente jamais une loi ou un tarif officiel. Français clair sans markdown.",
       thinkingLevel: "medium",
+      role: "deep_reasoning",
+      feature: "/api/ai-deliberate",
       timeoutMs: 42_000,
       jsonSchema: {
         type: "object",
@@ -5234,7 +5524,7 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
     summary: "Conformité de structure vérifiée localement (en attente d’API).",
     strengths: ["Effort de structuration présent"],
     improvements: ["Approfondir les chiffres et justifications"],
-    provider: "deterministic" as "deepseek" | "openrouter" | "gemini" | "deterministic",
+    provider: "deterministic" as "openai" | "deepseek" | "openrouter" | "gemini" | "deterministic",
     model: "deterministic",
   };
 
@@ -5243,7 +5533,7 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
     summary: "Contrôle d’exigence méthodologique local (en attente d’API).",
     strengths: ["Base exploitable"],
     improvements: ["Renforcer la rigueur démonstrative et la vérification des sources"],
-    provider: "deterministic" as "openrouter" | "gemini" | "deterministic",
+    provider: "deterministic" as "openai" | "deepseek" | "openrouter" | "gemini" | "deterministic",
     model: "deterministic",
   };
 
@@ -5256,6 +5546,8 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
       temperature: 0.2,
       jsonMode: true,
       thinkingLevel: "medium",
+      role: "pedagogy_synthesis",
+      feature: "/api/dual-evaluate (bienveillant)",
     }),
     runMultiProviderChat({
       prompt: `Rôle : ÉVALUATEUR EXIGEANT (traque les failles logiques, affirmations sans preuve, erreurs chiffrées et approximations).\n${basePrompt}`,
@@ -5265,6 +5557,8 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
       temperature: 0.1,
       jsonMode: true,
       thinkingLevel: "high",
+      role: "deep_reasoning",
+      feature: "/api/dual-evaluate (exigeant)",
     }),
   ]);
 
@@ -5336,7 +5630,13 @@ app.post("/api/long-doc/evaluate", checkAiRateLimit, async (req, res) => {
       )
     );
 
-    if (i < aiChunkLimit && (process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY)) {
+    if (
+      i < aiChunkLimit &&
+      (process.env.OPENAI_API_KEY ||
+        process.env.DEEPSEEK_API_KEY ||
+        process.env.OPENROUTER_API_KEY ||
+        process.env.GEMINI_API_KEY)
+    ) {
       try {
         const aiChunk = await runMultiProviderChat({
           prompt: `Évalue objectivement CETTE section (${i + 1}/${extracted.sections.length}) d'un long document intitulé "${title}" (${stageTitle}).
@@ -5625,65 +5925,337 @@ app.post("/api/exam/submit", (req, res) => {
 // Diagnostic history is stored in the existing durable admin audit log.
 // ============================================================================
 type AiProviderDiagnostic = {
-  provider: "openai" | "deepseek" | "gemini" | "openrouter";
+  provider: AiProviderId;
+  displayName: string;
+  envVar: string;
   configured: boolean;
   status: "operational" | "not_configured" | "error";
   model: string;
+  resolvedModel: string | null;
+  modelAccessible: boolean | null;
   latencyMs: number | null;
+  httpStatus: number | null;
   testedAtIso: string;
   errorCode?: string;
   errorMessage?: string;
 };
 
-function classifyAiDiagnosticError(err: unknown): { code: string; message: string } {
-  const raw = err instanceof Error ? err.message : String(err || "UNKNOWN_ERROR");
-  const status = raw.match(/(?:HTTP_|status\s*:?\s*)(\d{3})/i)?.[1];
-  if (/MISSING_.*API_KEY/.test(raw)) return { code: "MISSING_KEY", message: "Clé API absente côté serveur." };
-  if (status === "401" || status === "403") return { code: "AUTHENTICATION", message: "Clé refusée ou accès fournisseur non autorisé." };
-  if (status === "402") return { code: "CREDIT_OR_BILLING", message: "Crédit, facturation ou solde fournisseur insuffisant." };
-  if (status === "429") return { code: "RATE_LIMIT_OR_QUOTA", message: "Limite de débit ou quota fournisseur atteint." };
-  if (status === "404") return { code: "MODEL_NOT_FOUND", message: "Modèle indisponible ou identifiant de modèle incorrect." };
-  if (/timeout|aborted|AI_TIMEOUT/i.test(raw)) return { code: "TIMEOUT", message: "Le fournisseur n'a pas répondu dans le délai imparti." };
-  if (/EMPTY_RESPONSE/.test(raw)) return { code: "EMPTY_RESPONSE", message: "Le fournisseur a répondu sans contenu exploitable." };
-  return { code: status ? `UPSTREAM_${status}` : "UPSTREAM_ERROR", message: "Échec de communication avec le fournisseur. Consulter les journaux serveur sécurisés." };
+const AI_PROVIDER_META: Record<AiProviderId, { displayName: string; envVar: string }> = {
+  gemini: { displayName: AI_ROLE_MATRIX.gemini.displayName, envVar: AI_ROLE_MATRIX.gemini.envVar },
+  openrouter: { displayName: AI_ROLE_MATRIX.openrouter.displayName, envVar: AI_ROLE_MATRIX.openrouter.envVar },
+  deepseek: { displayName: AI_ROLE_MATRIX.deepseek.displayName, envVar: AI_ROLE_MATRIX.deepseek.envVar },
+  openai: { displayName: AI_ROLE_MATRIX.openai.displayName, envVar: AI_ROLE_MATRIX.openai.envVar },
+};
+
+function getAiProviderConfig(provider: AiProviderId): { configured: boolean; model: string } {
+  if (provider === "openai") {
+    return {
+      configured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini",
+    };
+  }
+  if (provider === "deepseek") {
+    return {
+      configured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
+      model: DEEPSEEK_MODEL,
+    };
+  }
+  if (provider === "openrouter") {
+    return {
+      configured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+      model: process.env.OPENROUTER_JURY_MODEL?.trim() || OPENROUTER_JURY_MODEL,
+    };
+  }
+  return {
+    configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    model: AI_MODEL,
+  };
 }
 
-async function testAiProvider(provider: AiProviderDiagnostic["provider"]): Promise<AiProviderDiagnostic> {
+function classifyAiDiagnosticError(
+  err: unknown,
+  httpStatusHint?: number | null,
+  detailHint?: string
+): { code: string; message: string; httpStatus: number | null } {
+  const raw = err instanceof Error ? err.message : String(err || "UNKNOWN_ERROR");
+  const combined = `${raw} ${detailHint || ""}`;
+  const statusMatch = raw.match(/(?:HTTP_|status\s*:?\s*|^|\s)(\d{3})(?:\s|:|$)/i)?.[1];
+  const httpStatus = httpStatusHint ?? (statusMatch ? Number(statusMatch) : null);
+
+  if (/MISSING_.*API_KEY/.test(raw)) {
+    return { code: "MISSING_KEY", message: "Clé API absente dans l'environnement serveur.", httpStatus: null };
+  }
+  if (
+    httpStatus === 401 ||
+    httpStatus === 403 ||
+    /invalid_api_key|api_key_invalid|authentication fails|permission_denied|unauthorized/i.test(combined)
+  ) {
+    return { code: "AUTHENTICATION", message: "Clé API refusée ou accès non autorisé par le fournisseur.", httpStatus };
+  }
+  if (
+    httpStatus === 402 ||
+    /insufficient_quota|insufficient balance|insufficient credits|requires more credits|billing|payment required/i.test(combined)
+  ) {
+    return { code: "CREDIT_OR_BILLING", message: "Crédit, facturation ou solde du fournisseur insuffisant.", httpStatus };
+  }
+  if (httpStatus === 429 || /rate limit|resource_exhausted|quota exceeded|too many requests/i.test(combined)) {
+    const isDailyFreeTier = /free tier|per day|daily/i.test(combined);
+    return {
+      code: "RATE_LIMIT_OR_QUOTA",
+      message: isDailyFreeTier
+        ? "Quota quotidien du niveau gratuit atteint chez ce fournisseur."
+        : "Limite de débit ou quota temporairement atteint.",
+      httpStatus: 429,
+    };
+  }
+  if (httpStatus === 404 || /model_not_found|does not exist|not found|unknown model/i.test(combined)) {
+    return { code: "MODEL_NOT_FOUND", message: "Modèle introuvable ou inaccessible avec cette clé.", httpStatus: 404 };
+  }
+  if (/timeout|aborted|AI_TIMEOUT/i.test(raw)) {
+    return { code: "TIMEOUT", message: "Le fournisseur n'a pas répondu dans le délai imparti.", httpStatus };
+  }
+  if (/EMPTY_RESPONSE/.test(raw)) {
+    return { code: "EMPTY_RESPONSE", message: "Réponse reçue sans contenu exploitable.", httpStatus };
+  }
+  return {
+    code: httpStatus ? `UPSTREAM_${httpStatus}` : "UPSTREAM_ERROR",
+    message: "Échec de communication avec le fournisseur IA.",
+    httpStatus,
+  };
+}
+
+function extractSafeUpstreamErrorDetail(payload: unknown): string {
+  if (!payload || typeof payload !== "object") return "";
+  const p = payload as Record<string, unknown>;
+  const errObj = p.error && typeof p.error === "object" ? (p.error as Record<string, unknown>) : null;
+  const code = typeof errObj?.code === "string" ? errObj.code : "";
+  const type = typeof errObj?.type === "string" ? errObj.type : "";
+  const message = typeof errObj?.message === "string" ? errObj.message : typeof p.message === "string" ? p.message : "";
+  // Strip anything resembling a bearer token or API key before classifying
+  return `${code} ${type} ${message}`.replace(/(?:sk|AIza|or-v1)-[A-Za-z0-9_-]{8,}/g, "[REDACTED]").slice(0, 260);
+}
+
+async function checkOpenAICompatibleModelAccessible(
+  modelsUrl: string,
+  apiKey: string,
+  targetModel: string,
+  timeoutMs = 8_000
+): Promise<{ accessible: boolean | null; httpStatus: number | null; detail: string }> {
+  try {
+    const resp = await fetch(modelsUrl, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => null);
+      return { accessible: null, httpStatus: resp.status, detail: extractSafeUpstreamErrorDetail(errBody) };
+    }
+    const data = (await resp.json()) as { data?: Array<{ id?: string }> };
+    if (!Array.isArray(data.data)) {
+      return { accessible: null, httpStatus: resp.status, detail: "" };
+    }
+    const found = data.data.some((m) => m.id === targetModel);
+    return { accessible: found, httpStatus: resp.status, detail: "" };
+  } catch {
+    return { accessible: null, httpStatus: null, detail: "" };
+  }
+}
+
+async function testOpenAICompatibleProvider(params: {
+  provider: "openai" | "deepseek" | "openrouter";
+  chatUrl: string;
+  modelsUrl: string;
+  apiKey: string;
+  model: string;
+  extraHeaders?: Record<string, string>;
+}): Promise<{ resolvedModel: string; httpStatus: number; modelAccessible: boolean }> {
+  const response = await fetch(params.chatUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.apiKey}`,
+      "Content-Type": "application/json",
+      ...(params.extraHeaders || {}),
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: [{ role: "user", content: "Réponds uniquement : AEHS_OK" }],
+      max_tokens: 16,
+      temperature: 0,
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    const errPayload = await response.json().catch(() => null);
+    const detail = extractSafeUpstreamErrorDetail(errPayload);
+    const err = new Error(`${params.provider.toUpperCase()}_HTTP_${response.status}`) as Error & {
+      httpStatus?: number;
+      detail?: string;
+    };
+    err.httpStatus = response.status;
+    err.detail = detail;
+    throw err;
+  }
+
+  const payload = (await response.json()) as {
+    model?: string;
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = payload.choices?.[0]?.message?.content?.trim() || "";
+  if (!content) {
+    throw new Error(`${params.provider.toUpperCase()}_EMPTY_RESPONSE`);
+  }
+  return {
+    resolvedModel: payload.model || params.model,
+    httpStatus: response.status,
+    modelAccessible: true,
+  };
+}
+
+async function testAiProvider(provider: AiProviderId): Promise<AiProviderDiagnostic> {
   const testedAtIso = new Date().toISOString();
   const startedAt = Date.now();
-  const config = {
-    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: OPENAI_DEFAULT_MODEL },
-    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: DEEPSEEK_MODEL },
-    gemini: { configured: Boolean(process.env.GEMINI_API_KEY), model: AI_MODEL },
-    openrouter: { configured: Boolean(process.env.OPENROUTER_API_KEY), model: process.env.OPENROUTER_JURY_MODEL || OPENROUTER_JURY_MODEL },
-  }[provider];
+  const meta = AI_PROVIDER_META[provider];
+  const config = getAiProviderConfig(provider);
+
   if (!config.configured) {
-    return { provider, configured: false, status: "not_configured", model: config.model, latencyMs: null, testedAtIso, errorCode: "MISSING_KEY", errorMessage: "Clé API absente côté serveur." };
+    return {
+      provider,
+      displayName: meta.displayName,
+      envVar: meta.envVar,
+      configured: false,
+      status: "not_configured",
+      model: config.model,
+      resolvedModel: null,
+      modelAccessible: null,
+      latencyMs: null,
+      httpStatus: null,
+      testedAtIso,
+      errorCode: "MISSING_KEY",
+      errorMessage: `Clé ${meta.envVar} absente dans l'environnement serveur.`,
+    };
   }
+
   try {
-    const prompt = "Réponds uniquement : AEHS_OK";
+    let resolvedModel = config.model;
+    let httpStatus = 200;
+    let modelAccessible = true;
+
     if (provider === "openai") {
-      await runOpenAIChat({ prompt, model: config.model, maxTokens: 16, temperature: 0, timeoutMs: 20_000 });
-    } else if (provider === "deepseek") {
-      // A minimal compatible request avoids optional reasoning parameters during diagnostics.
-      const response = await fetch(DEEPSEEK_BASE_URL, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: config.model, messages: [{ role: "user", content: prompt }], max_tokens: 16, temperature: 0 }),
-        signal: AbortSignal.timeout(20_000),
+      const result = await testOpenAICompatibleProvider({
+        provider: "openai",
+        chatUrl: OPENAI_CHAT_COMPLETIONS_URL,
+        modelsUrl: "https://api.openai.com/v1/models",
+        apiKey: process.env.OPENAI_API_KEY!.trim(),
+        model: config.model,
       });
-      if (!response.ok) throw new Error(`DEEPSEEK_HTTP_${response.status}`);
-      const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-      if (!payload.choices?.[0]?.message?.content?.trim()) throw new Error("DEEPSEEK_EMPTY_RESPONSE");
+      resolvedModel = result.resolvedModel;
+      httpStatus = result.httpStatus;
+      modelAccessible = result.modelAccessible;
+    } else if (provider === "deepseek") {
+      const result = await testOpenAICompatibleProvider({
+        provider: "deepseek",
+        chatUrl: DEEPSEEK_BASE_URL,
+        modelsUrl: "https://api.deepseek.com/models",
+        apiKey: process.env.DEEPSEEK_API_KEY!.trim(),
+        model: config.model,
+      });
+      resolvedModel = result.resolvedModel;
+      httpStatus = result.httpStatus;
+      modelAccessible = result.modelAccessible;
     } else if (provider === "openrouter") {
-      await runOpenRouterChat({ prompt, model: config.model, maxTokens: 16, temperature: 0, timeoutMs: 20_000 });
+      const result = await testOpenAICompatibleProvider({
+        provider: "openrouter",
+        chatUrl: OPENROUTER_BASE_URL,
+        modelsUrl: "https://openrouter.ai/api/v1/models",
+        apiKey: process.env.OPENROUTER_API_KEY!.trim(),
+        model: config.model,
+        extraHeaders: { "X-Title": "Academie AEHS" },
+      });
+      resolvedModel = result.resolvedModel;
+      httpStatus = result.httpStatus;
+      modelAccessible = result.modelAccessible;
     } else {
-      await runGeminiInteraction({ input: prompt, timeoutMs: 20_000 });
+      await runGeminiInteraction({ input: "Réponds uniquement : AEHS_OK", thinkingLevel: "minimal", timeoutMs: 20_000 });
+      resolvedModel = AI_MODEL;
+      httpStatus = 200;
+      modelAccessible = true;
     }
-    return { provider, configured: true, status: "operational", model: config.model, latencyMs: Date.now() - startedAt, testedAtIso };
+
+    return {
+      provider,
+      displayName: meta.displayName,
+      envVar: meta.envVar,
+      configured: true,
+      status: "operational",
+      model: config.model,
+      resolvedModel,
+      modelAccessible,
+      latencyMs: Date.now() - startedAt,
+      httpStatus,
+      testedAtIso,
+    };
   } catch (err) {
-    const classified = classifyAiDiagnosticError(err);
-    return { provider, configured: true, status: "error", model: config.model, latencyMs: Date.now() - startedAt, testedAtIso, ...classified };
+    const typedErr = err as Error & { httpStatus?: number; detail?: string };
+    const classified = classifyAiDiagnosticError(err, typedErr.httpStatus, typedErr.detail);
+
+    // Best-effort model check when chat completion fails on OpenAI-compatible providers
+    let modelAccessible: boolean | null = classified.code === "MODEL_NOT_FOUND" ? false : null;
+    if (
+      modelAccessible === null &&
+      provider !== "gemini" &&
+      classified.code !== "AUTHENTICATION" &&
+      classified.code !== "MISSING_KEY"
+    ) {
+      const modelCheck =
+        provider === "openai"
+          ? await checkOpenAICompatibleModelAccessible(
+              "https://api.openai.com/v1/models",
+              process.env.OPENAI_API_KEY!.trim(),
+              config.model
+            )
+          : provider === "deepseek"
+          ? await checkOpenAICompatibleModelAccessible(
+              "https://api.deepseek.com/models",
+              process.env.DEEPSEEK_API_KEY!.trim(),
+              config.model
+            )
+          : await checkOpenAICompatibleModelAccessible(
+              "https://openrouter.ai/api/v1/models",
+              process.env.OPENROUTER_API_KEY!.trim(),
+              config.model
+            );
+      if (modelCheck.accessible !== null) {
+        modelAccessible = modelCheck.accessible;
+      }
+    }
+
+    return {
+      provider,
+      displayName: meta.displayName,
+      envVar: meta.envVar,
+      configured: true,
+      status: "error",
+      model: config.model,
+      resolvedModel: null,
+      modelAccessible,
+      latencyMs: Date.now() - startedAt,
+      httpStatus: classified.httpStatus,
+      testedAtIso,
+      errorCode: classified.code,
+      errorMessage: classified.message,
+    };
+  }
+}
+
+function parseDiagnosticHistoryEntry(nextValue: string | undefined): AiProviderDiagnostic[] {
+  if (!nextValue) return [];
+  try {
+    const parsed = JSON.parse(nextValue);
+    return Array.isArray(parsed) ? (parsed as AiProviderDiagnostic[]) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -5691,58 +6263,240 @@ app.get("/api/admin/ai-diagnostics", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const claims = await verifyFirebaseIdToken(req);
   if (!claims || !hasAdminPermission(claims, "manage_security")) {
-    return res.status(403).json({ success: false, error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée." });
+    return res.status(403).json({
+      success: false,
+      error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée.",
+    });
   }
-  const providers = {
-    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4.1-mini" },
-    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: process.env.DEEPSEEK_MODEL || "deepseek-chat" },
-    gemini: { configured: Boolean(process.env.GEMINI_API_KEY), model: AI_MODEL },
-    openrouter: { configured: Boolean(process.env.OPENROUTER_API_KEY), model: process.env.OPENROUTER_JURY_MODEL || OPENROUTER_JURY_MODEL },
-  };
-  const history = storeManager.getState().adminGovernance.auditLogs
-    .filter((entry) => entry.action === "ai_provider_diagnostic")
+
+  const snapshot = getProviderRuntimeSnapshot(getAiProviderConfig);
+  const providers = snapshot.providers.map((p) => ({
+    provider: p.provider,
+    displayName: p.roleMeta.displayName,
+    envVar: p.roleMeta.envVar,
+    configured: p.configured,
+    model: p.model,
+    roleTitle: p.roleMeta.roleTitle,
+    roleDescription: p.roleMeta.roleDescription,
+    assignedFeatures: p.roleMeta.assignedFeatures,
+    isCentral: p.roleMeta.isCentral,
+    runtime: {
+      status: p.status,
+      resolvedModel: p.resolvedModel,
+      modelAccessible: p.modelAccessible,
+      totalCalls: p.totalCalls,
+      successCalls: p.successCalls,
+      errorCalls: p.errorCalls,
+      lastLatencyMs: p.lastLatencyMs,
+      avgLatencyMs: p.avgLatencyMs,
+      httpStatus: p.httpStatus,
+      errorCode: p.errorCode,
+      errorMessage: p.errorMessage,
+      lastUsedAtIso: p.lastUsedAtIso,
+      lastSuccessAtIso: p.lastSuccessAtIso,
+      lastTestedAtIso: p.lastTestedAtIso,
+      cooldownUntilIso: p.cooldownUntilMs ? new Date(p.cooldownUntilMs).toISOString() : null,
+      cooldownReason: p.cooldownReason,
+      lastProbeSource: p.lastProbeSource,
+    },
+  }));
+
+  const history = storeManager
+    .getState()
+    .adminGovernance.auditLogs.filter((entry) => entry.action === "ai_provider_diagnostic")
     .slice(0, 30)
-    .map((entry) => ({ id: entry.id, createdAtIso: entry.createdAtIso, actorEmail: entry.actorEmail, result: entry.nextValue ? JSON.parse(entry.nextValue) : [] }));
-  return res.json({ success: true, providers, history, note: "La présence d'une clé ne prouve pas son fonctionnement : utiliser POST /api/admin/ai-diagnostics/test pour lancer un test réel." });
+    .map((entry) => ({
+      id: entry.id,
+      createdAtIso: entry.createdAtIso,
+      actorEmail: entry.actorEmail,
+      results: parseDiagnosticHistoryEntry(entry.nextValue),
+    }));
+
+  const latestByProvider: Partial<Record<AiProviderId, AiProviderDiagnostic>> = {};
+  for (const h of history) {
+    for (const r of h.results) {
+      if (r && r.provider && !latestByProvider[r.provider]) {
+        latestByProvider[r.provider] = r;
+      }
+    }
+  }
+
+  return res.json({
+    success: true,
+    providers,
+    latestByProvider,
+    history,
+    orchestration: {
+      centralProvider: snapshot.centralProvider,
+      autoFallbackEnabled: true,
+      roleRoutingTable: snapshot.roleRoutingTable,
+      recentRoutes: snapshot.recentRoutes,
+    },
+    note: "Gemini reste le cerveau central qui orchestre et valide les objectifs AEHS. Les 3 moteurs spécialisés fonctionnent en temps réel et prennent automatiquement le relais en cas de quota ou d'indisponibilité.",
+  });
 });
 
 app.post("/api/admin/ai-diagnostics/test", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const claims = await verifyFirebaseIdToken(req);
   if (!claims || !hasAdminPermission(claims, "manage_security")) {
-    return res.status(403).json({ success: false, error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée." });
+    return res.status(403).json({
+      success: false,
+      error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée.",
+    });
   }
-  const requested = Array.isArray(req.body?.providers) ? req.body.providers : ["openai", "deepseek", "gemini", "openrouter"];
-  const allowed = new Set(["openai", "deepseek", "gemini", "openrouter"]);
-  const selected = [...new Set(requested.filter((p: unknown): p is AiProviderDiagnostic["provider"] => typeof p === "string" && allowed.has(p)))];
-  if (selected.length === 0) return res.status(400).json({ success: false, error: "Aucun fournisseur valide sélectionné." });
+
+  const allProviders: AiProviderId[] = ["gemini", "openrouter", "deepseek", "openai"];
+  const requested = Array.isArray(req.body?.providers) ? req.body.providers : allProviders;
+  const allowed = new Set<AiProviderId>(allProviders);
+  const selected: AiProviderId[] = Array.from(
+    new Set(
+      requested.filter((p: unknown): p is AiProviderId => typeof p === "string" && allowed.has(p as AiProviderId))
+    )
+  );
+  if (selected.length === 0) {
+    return res.status(400).json({ success: false, error: "Aucun fournisseur valide sélectionné." });
+  }
+
   const results = await Promise.all(selected.map((provider) => testAiProvider(provider)));
-  const summary = results.map(({ provider, configured, status, model, latencyMs, testedAtIso, errorCode }) => ({
-    provider, configured, status, model, latencyMs, testedAtIso, ...(errorCode ? { errorCode } : {}),
-  }));
+  for (const r of results) {
+    if (r.status === "operational") {
+      recordProviderSuccess({
+        provider: r.provider,
+        configured: r.configured,
+        model: r.model,
+        resolvedModel: r.resolvedModel,
+        latencyMs: r.latencyMs ?? 0,
+        httpStatus: r.httpStatus,
+        modelAccessible: r.modelAccessible,
+        source: "manual_test",
+      });
+    } else if (r.configured) {
+      recordProviderFailure({
+        provider: r.provider,
+        configured: r.configured,
+        model: r.model,
+        latencyMs: r.latencyMs ?? 0,
+        errorCode: r.errorCode || "UPSTREAM_ERROR",
+        errorMessage: r.errorMessage || "Échec du test fournisseur.",
+        httpStatus: r.httpStatus,
+        modelAccessible: r.modelAccessible,
+        source: "manual_test",
+      });
+    }
+  }
   const store = storeManager.getState();
   store.adminGovernance.auditLogs.unshift({
     id: crypto.randomUUID(),
     actorEmail: claims.email,
     actorRole: resolveAdminRole(claims) || "super_admin",
     action: "ai_provider_diagnostic",
-    target: "all_ai_providers",
-    nextValue: JSON.stringify(summary),
+    target: selected.length === 4 ? "all_ai_providers" : selected.join(","),
+    nextValue: JSON.stringify(results),
     reason: "Test de connectivité réel des fournisseurs IA AEHS.",
     result: results.every((r) => r.status === "operational") ? "success" : "denied",
     createdAtIso: new Date().toISOString(),
   });
   store.adminGovernance.auditLogs = store.adminGovernance.auditLogs.slice(0, 500);
   await storeManager.enqueueSave();
-  return res.json({ success: true, results, testedCount: results.length, operationalCount: results.filter((r) => r.status === "operational").length });
+
+  return res.json({
+    success: true,
+    results,
+    testedCount: results.length,
+    operationalCount: results.filter((r) => r.status === "operational").length,
+  });
 });
 
+// Zero-cost real-time metadata probe for OpenAI, DeepSeek & OpenRouter (GET /models only, $0.00 token cost)
+// Gemini health updates passively on real calls & manual diagnostic tests to preserve free-tier daily quota.
+async function runZeroCostAiHealthProbe(): Promise<void> {
+  const targets: Array<{ provider: "openai" | "deepseek" | "openrouter"; modelsUrl: string; envKey: string }> = [
+    { provider: "openai", modelsUrl: "https://api.openai.com/v1/models", envKey: "OPENAI_API_KEY" },
+    { provider: "deepseek", modelsUrl: "https://api.deepseek.com/models", envKey: "DEEPSEEK_API_KEY" },
+    { provider: "openrouter", modelsUrl: "https://openrouter.ai/api/v1/models", envKey: "OPENROUTER_API_KEY" },
+  ];
+
+  await Promise.allSettled(
+    targets.map(async (t) => {
+      const apiKey = process.env[t.envKey]?.trim();
+      const cfg = getAiProviderConfig(t.provider);
+      if (!apiKey) return;
+      const startedAt = Date.now();
+      const check = await checkOpenAICompatibleModelAccessible(t.modelsUrl, apiKey, cfg.model, 8_000);
+      const latencyMs = Date.now() - startedAt;
+      if (check.httpStatus && check.httpStatus >= 200 && check.httpStatus < 300) {
+        if (check.accessible === false) {
+          recordProviderFailure({
+            provider: t.provider,
+            configured: true,
+            model: cfg.model,
+            latencyMs,
+            errorCode: "MODEL_NOT_FOUND",
+            errorMessage: `Clé valide mais modèle '${cfg.model}' absent de la liste retournée par ${t.provider}.`,
+            httpStatus: 404,
+            modelAccessible: false,
+            source: "metadata_probe",
+          });
+        } else {
+          recordProviderSuccess({
+            provider: t.provider,
+            configured: true,
+            model: cfg.model,
+            resolvedModel: cfg.model,
+            latencyMs,
+            httpStatus: check.httpStatus,
+            modelAccessible: check.accessible,
+            source: "metadata_probe",
+          });
+        }
+      } else if (check.httpStatus) {
+        const classified = classifyAiDiagnosticError(
+          new Error(`${t.provider.toUpperCase()}_HTTP_${check.httpStatus}`),
+          check.httpStatus,
+          check.detail
+        );
+        recordProviderFailure({
+          provider: t.provider,
+          configured: true,
+          model: cfg.model,
+          latencyMs,
+          errorCode: classified.code,
+          errorMessage: classified.message,
+          httpStatus: classified.httpStatus,
+          modelAccessible: null,
+          source: "metadata_probe",
+        });
+      }
+    })
+  );
+}
+
+let aiHealthMonitorStarted = false;
+function startAiHealthMonitor(): void {
+  if (aiHealthMonitorStarted) return;
+  aiHealthMonitorStarted = true;
+  const bootTimer = setTimeout(() => {
+    void runZeroCostAiHealthProbe();
+  }, 6_000);
+  bootTimer.unref?.();
+  const intervalTimer = setInterval(() => {
+    void runZeroCostAiHealthProbe();
+  }, 10 * 60_000);
+  intervalTimer.unref?.();
+}
+
 app.get("/api/health", (_req, res) => {
+  const snapshot = getProviderRuntimeSnapshot(getAiProviderConfig);
   res.json({
     ok: true,
     service: "academie-aehs-api",
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
-    openRouterConfigured: Boolean(process.env.OPENROUTER_API_KEY),
+    centralProvider: "gemini",
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    openRouterConfigured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+    deepSeekConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
+    openAiConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    operationalProvidersCount: snapshot.providers.filter((p) => p.status === "operational").length,
     enginesCount: AI_ENGINES.length,
     competencyRegistryVersion: COMPETENCY_REGISTRY_VERSION,
     regulatorySourcesCount: OFFICIAL_RDC_OHADA_REGISTRY.length,
@@ -5851,6 +6605,7 @@ self.addEventListener('activate', (event) => {
 
   httpServer.listen(Number(port), "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${port}`);
+    startAiHealthMonitor();
   });
 }
 

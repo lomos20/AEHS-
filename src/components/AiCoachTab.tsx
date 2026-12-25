@@ -278,28 +278,28 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-4 shadow-xs">
+      <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-4 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
+            <p className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">
               9 Professeurs Spécialisés · Diagnostic d’Erreurs · Rattrapage Vérifié
             </p>
-            <h1 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1">
+            <h1 className="text-2xl font-bold font-display text-[#0F172A] dark:text-[#F1F5F9] mt-1">
               Tuteur IA Diagnostic & Collège des Professeurs
             </h1>
-            <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
+            <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
               Calibré pour {life.learnerName} ({life.age} ans · {currentStage.title}). Posez vos questions, analysez vos erreurs ou générez un rattrapage ciblé.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#F0F2F5] dark:bg-[#3A3B3C] rounded-xl shrink-0">
+          <div className="flex items-center gap-1 p-1 bg-[#EFF3F8] dark:bg-[#182235] rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setMode('ask')}
               className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 mode === 'ask'
-                  ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#4599FF] shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
+                  ? 'bg-white dark:bg-[#111927] text-[#0F4C81] dark:text-[#38BDF8] shadow-sm'
+                  : 'text-[#475569] dark:text-[#94A3B8]'
               }`}
             >
               Poser une question
@@ -309,8 +309,8 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
               onClick={() => setMode('transmettre')}
               className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 mode === 'transmettre'
-                  ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#4599FF] shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
+                  ? 'bg-white dark:bg-[#111927] text-[#0F4C81] dark:text-[#38BDF8] shadow-sm'
+                  : 'text-[#475569] dark:text-[#94A3B8]'
               }`}
             >
               Transmettre à l’IA (AEHS 4)
@@ -341,20 +341,20 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
         )}
 
         {/* 6 Diagnostic Tutor Modes */}
-        <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-2.5">
+        <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#1877F2]" />
+            <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
               <span>6 Modes du Tuteur IA Personnalisé</span>
             </span>
-            <label className="flex items-center gap-1.5 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+            <label className="flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
               <Calendar className="w-3.5 h-3.5" />
               <span>Échéance examen :</span>
               <input
                 type="date"
                 value={examDateIso}
                 onChange={(e) => setExamDateIso(e.target.value)}
-                className="px-2 py-1 rounded border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-[11px]"
+                className="px-2 py-1 rounded border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-[11px]"
               />
             </label>
           </div>
@@ -370,12 +370,12 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                   onClick={() => handleRunTutorMode(m.id)}
                   className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#1877F2] dark:text-[#4599FF]'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/60'
+                      ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/60 dark:hover:border-[#38BDF8]/60'
                   }`}
                 >
                   <div className="text-[11px] font-bold leading-tight">{m.label}</div>
-                  <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
+                  <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] mt-1">
                     {m.shortDesc}
                   </div>
                 </button>
@@ -384,15 +384,15 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
           <div>
-            <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+            <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
               Professeur / Persona IA
             </label>
             <select
               value={personaId}
               onChange={(e) => setPersonaId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {PROFESSOR_PERSONAS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -403,13 +403,13 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1">
+            <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
               Matière ciblée
             </label>
             <select
               value={selectedCourseName}
               onChange={(e) => setSelectedCourseName(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {currentStage.courses.map((c) => (
                 <option key={c.id} value={c.name}>
@@ -426,7 +426,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
               className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 ${
                 socraticStrict
                   ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-                  : 'border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                  : 'border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -438,33 +438,33 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
 
       {/* Diagnostic / Remediation Result Panel */}
       {(tutorModeLoading || tutorModeResult) && (
-        <div className="rounded-xl border border-[#1877F2]/40 bg-white dark:bg-[#242526] p-5 space-y-4 shadow-xs">
+        <div className="rounded-xl border border-[#BFD9F2] dark:border-[#264366] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
           {tutorModeLoading ? (
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Analyse déterministe et génération validée côté serveur...
             </div>
           ) : tutorModeResult ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E6EB] dark:border-[#3E4042] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9E1EC] dark:border-[#243146] pb-3">
                 <div>
-                  <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
+                  <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                     {tutorModeResult.mode === 'eloquence_coach' ? (
-                      <Mic className="w-4 h-4 text-[#1877F2]" />
+                      <Mic className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     ) : tutorModeResult.mode === 'plan_7_days' ? (
-                      <Calendar className="w-4 h-4 text-[#1877F2]" />
+                      <Calendar className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     ) : tutorModeResult.mode === 'drill_error' || tutorModeResult.mode === 'custom_mock_exam' ? (
-                      <Target className="w-4 h-4 text-[#1877F2]" />
+                      <Target className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     ) : (
-                      <BookOpen className="w-4 h-4 text-[#1877F2]" />
+                      <BookOpen className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     )}
                     <span>{tutorModeResult.title}</span>
                   </div>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                     {tutorModeResult.summary}
                   </p>
                 </div>
                 {tutorModeResult.offlineStaticFallback && (
-                  <span className="text-[10px] font-semibold px-2 py-1 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]">
+                  <span className="text-[10px] font-semibold px-2 py-1 rounded bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]">
                     Repli banque statique vérifiée
                   </span>
                 )}
@@ -475,10 +475,10 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                   {tutorModeResult.blocks.map((blk, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1 text-xs"
+                      className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235]/60 border border-[#D9E1EC] dark:border-[#243146] space-y-1 text-xs"
                     >
-                      <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">{blk.heading}</div>
-                      <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">{blk.content}</p>
+                      <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">{blk.heading}</div>
+                      <p className="text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">{blk.content}</p>
                     </div>
                   ))}
                 </div>
@@ -508,7 +508,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mr-1 flex items-center gap-1">
+        <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] mr-1 flex items-center gap-1">
           <HelpCircle className="w-3.5 h-3.5" /> Pistes :
         </span>
         {promptSuggestions.map((sug, idx) => (
@@ -516,14 +516,14 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
             key={idx}
             type="button"
             onClick={() => (mode === 'transmettre' ? setInputQuery(sug) : handleSend(sug))}
-            className="px-3 py-1.5 bg-white dark:bg-[#242526] hover:bg-[#E7F3FF] dark:hover:bg-[#263951] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] text-xs font-medium rounded-xl transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-white dark:bg-[#111927] hover:bg-[#EBF3FA] dark:hover:bg-[#162B44] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-medium rounded-xl transition-colors cursor-pointer"
           >
             {sug}
           </button>
         ))}
       </div>
 
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 space-y-6 min-h-[400px] max-h-[600px] flex flex-col justify-between shadow-xs">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-6 min-h-[400px] max-h-[600px] flex flex-col justify-between shadow-xs">
         <div className="space-y-4 overflow-y-auto pr-2 flex-1">
           {messages.map((msg, idx) => (
             <div
@@ -531,19 +531,19 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
               className={`flex items-start gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}
             >
               <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                   msg.sender === 'ai'
-                    ? 'bg-[#1877F2] text-white'
-                    : 'bg-[#3A3B3C] text-white'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-[#182235] text-white'
                 }`}
               >
                 {msg.sender === 'ai' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
               </div>
               <div
-                className={`max-w-[82%] rounded-2xl px-4 py-3 space-y-2 text-sm ${
+                className={`max-w-[82%] rounded-xl px-4 py-3 space-y-2 text-sm ${
                   msg.sender === 'user'
-                    ? 'bg-[#1877F2] text-white'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'bg-[#0F4C81] text-white'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] border border-[#D9E1EC] dark:border-[#243146]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-4 text-[11px] opacity-80">
@@ -566,7 +566,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                   <button
                     type="button"
                     onClick={() => speakText(msg.text, { lang: preferredLang })}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1877F2] dark:text-[#4599FF] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>Écouter la réponse</span>
@@ -574,18 +574,18 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                 )}
 
                 {msg.sender === 'ai' && (msg.reasoning || (msg.sources && msg.sources.length > 0)) && (
-                  <div className="pt-1 border-t border-[#CED0D4] dark:border-[#3E4042]">
+                  <div className="pt-1 border-t border-[#D9E1EC] dark:border-[#243146]">
                     <button
                       type="button"
                       onClick={() =>
                         setExpandedExplainIdx((cur) => (cur === idx ? null : idx))
                       }
-                      className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer"
                     >
                       {expandedExplainIdx === idx ? 'Masquer l’explicabilité' : 'Pourquoi cette réponse ?'}
                     </button>
                     {expandedExplainIdx === idx && (
-                      <div className="mt-2 p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-xs space-y-1 text-[#050505] dark:text-[#E4E6EB]">
+                      <div className="mt-2 p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-xs space-y-1 text-[#0F172A] dark:text-[#F1F5F9]">
                         {msg.reasoning && (
                           <p>
                             <strong>Démarche :</strong> {msg.reasoning}
@@ -605,7 +605,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           ))}
 
           {loading && (
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Le professeur spécialisé prépare votre explication vérifiée...
             </div>
           )}
@@ -616,7 +616,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
             e.preventDefault();
             handleSend();
           }}
-          className="pt-4 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-2"
+          className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2"
         >
           {voiceError && (
             <div className="text-xs text-rose-600 dark:text-rose-400">{voiceError}</div>
@@ -631,7 +631,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                   ? `Expliquez avec vos propres mots le cours "${selectedCourseName}" pour être évalué(e)...`
                   : 'Posez votre question au professeur spécialisé...'
               }
-              className="flex-1 px-4 py-3 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-sm text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+              className="flex-1 px-4 py-3 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
               disabled={loading}
             />
             <VoiceMicButton
@@ -646,7 +646,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
             <button
               type="submit"
               disabled={loading || !inputQuery.trim()}
-              className="px-5 py-3 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors cursor-pointer flex items-center gap-2 shrink-0"
+              className="px-5 py-3 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] font-semibold text-sm rounded-xl transition-colors cursor-pointer flex items-center gap-2 shrink-0"
             >
               <span>{mode === 'transmettre' ? 'Enseigner' : 'Envoyer'}</span>
               <Send className="w-4 h-4" />

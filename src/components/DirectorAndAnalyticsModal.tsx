@@ -301,13 +301,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
-      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146]">
           <div>
-            <h2 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Direction Académique IA, Présence Live & Support
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Académie AEHS · 100% Gratuit · Suivi Cognitif & Télémétrie Utilisateurs
             </p>
           </div>
@@ -315,13 +315,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="p-2 rounded-lg text-[#65676B] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]"
+            className="p-2 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 px-6 py-3 bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#E4E6EB] dark:border-[#3E4042]">
+        <div className="flex flex-wrap gap-1.5 px-6 py-3 bg-[#EFF3F8] dark:bg-[#0B111B] border-b border-[#D9E1EC] dark:border-[#243146]">
           {[
             { id: 'director', label: 'Directeur IA (7 Axes)', icon: <Brain className="w-3.5 h-3.5" /> },
             { id: 'presence', label: 'Utilisateurs & Déconnexion', icon: <Users className="w-3.5 h-3.5" /> },
@@ -334,10 +334,10 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 tab === item.id
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] shadow-sm'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               {item.icon}
@@ -349,12 +349,12 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {tab === 'director' && (
             <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     Parcours différencié actif ({currentStage.title})
                   </div>
-                  <div className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                  <div className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                     Rythme :{' '}
                     {life.learningTrack === 'accelere'
                       ? 'Accéléré (Excellence)'
@@ -363,7 +363,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                       : 'Standard'}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="number"
                     min={0}
@@ -371,13 +371,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     value={diagnosticScoreInput}
                     onChange={(e) => setDiagnosticScoreInput(e.target.value)}
                     placeholder="Score test % (optionnel)"
-                    className="w-40 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="w-40 px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <button
                     type="button"
                     disabled={directorLoading}
                     onClick={handleRunDirector}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${directorLoading ? 'animate-spin' : ''}`} />
                     {directorLoading ? 'Audit...' : 'Actualiser le Profil IA'}
@@ -389,7 +389,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                         onClose();
                         onOpenInitialDiagnostic();
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1877F2]/40 bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#BFD9F2] dark:border-[#264366] bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >
                       Test 15 Q.
                     </button>
@@ -401,34 +401,34 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                 {cognitiveAxes.map((ax) => (
                   <div
                     key={ax.label}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40 space-y-1.5"
+                    className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] space-y-1.5"
                   >
-                    <div className="flex justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       <span>{ax.label}</span>
                       <span className="tabular-nums font-mono">{ax.val}/100</span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                      <div className="h-full bg-[#1877F2]" style={{ width: `${ax.val}%` }} />
+                    <div className="h-2 rounded-full bg-[#EFF3F8] dark:bg-[#182235] overflow-hidden">
+                      <div className="h-full bg-[#0F4C81] dark:bg-[#38BDF8]" style={{ width: `${ax.val}%` }} />
                     </div>
                   </div>
                 ))}
               </div>
 
               {(directorReport || cog.lastSummary) && (
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-2">
-                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2">
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Synthèse du Directeur Pédagogique IA
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-slate-300">
+                  <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9]">
                     {directorReport || cog.lastSummary}
                   </p>
                   {talents.length > 0 && (
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                    <p className="text-xs text-[#047857] dark:text-emerald-400">
                       Talents détectés : {talents.join(' · ')}
                     </p>
                   )}
                   {risks.length > 0 && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                    <p className="text-xs text-[#B45309] dark:text-amber-400">
                       Points de vigilance : {risks.join(' · ')}
                     </p>
                   )}
@@ -440,13 +440,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
           {tab === 'presence' && (
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Suivi des Utilisateurs Inscrits, Actifs, Connectés & Durée de Déconnexion
                 </h3>
                 <button
                   type="button"
                   onClick={loadPresence}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${presenceLoading ? 'animate-spin' : ''}`} />
                   Actualiser
@@ -454,50 +454,50 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Utilisateurs Inscrits</div>
-                  <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-1">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Utilisateurs Inscrits</div>
+                  <div className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-1">
                     {totalRegistered}
                   </div>
                 </div>
-                <div className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C]">
-                  <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Actifs (24 heures)</div>
-                  <div className="text-2xl font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums mt-1">
+                <div className="p-4 rounded-xl border border-[#BFD9F2] dark:border-[#264366] bg-[#EBF3FA] dark:bg-[#162B44]">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Actifs (24 heures)</div>
+                  <div className="text-2xl font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-1">
                     {active24h}
                   </div>
                 </div>
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Connectés en Direct</div>
-                  <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Connectés en Direct</div>
+                  <div className="text-2xl font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-1">
                     {connectedNow}
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+              <div className="overflow-x-auto border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400">
+                  <thead className="bg-[#EFF3F8] dark:bg-[#0B111B] text-[#475569] dark:text-[#94A3B8]">
                     <tr>
                       <th className="py-2.5 px-3 font-semibold">Apprenant</th>
                       <th className="py-2.5 px-3 font-semibold">Niveau</th>
                       <th className="py-2.5 px-3 font-semibold">Statut / Durée de déconnexion</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
                     {presenceList.map((rec) => (
                       <tr key={rec.uid}>
-                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">
+                        <td className="py-2.5 px-3 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           {rec.isMinor ? 'Apprenant Mode Enfant' : rec.displayLabel}
                           {!rec.isMinor && rec.username ? (
-                            <span className="text-slate-500 ml-1">(@{rec.username})</span>
+                            <span className="text-[#475569] dark:text-[#94A3B8] ml-1">(@{rec.username})</span>
                           ) : null}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{rec.stageTitle}</td>
+                        <td className="py-2.5 px-3 text-[#475569] dark:text-[#94A3B8]">{rec.stageTitle}</td>
                         <td
                           className={`py-2.5 px-3 font-semibold tabular-nums ${
                             isPresenceOnline(rec)
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              ? 'text-[#047857] dark:text-emerald-400'
+                              : 'text-[#B45309] dark:text-amber-400'
                           }`}
                         >
                           {formatDisconnectionDuration(rec)}
@@ -506,7 +506,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     ))}
                     {presenceList.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="py-6 text-center text-slate-500 dark:text-slate-400">
+                        <td colSpan={3} className="py-6 text-center text-[#475569] dark:text-[#94A3B8]">
                           Aucune donnée de présence enregistrée pour le moment.
                         </td>
                       </tr>
@@ -515,8 +515,8 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                 </table>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-3">
-                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-3">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Annuaire Public @username (Comptes 13+ uniquement)
                 </div>
                 <div className="flex gap-2">
@@ -525,12 +525,12 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     value={usernameSearch}
                     onChange={(e) => setUsernameSearch(e.target.value)}
                     placeholder="Rechercher un @username ou nom..."
-                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <button
                     type="button"
                     onClick={handleSearchDirectory}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
                   >
                     <Search className="w-3.5 h-3.5" /> Rechercher
                   </button>
@@ -540,9 +540,9 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     {usernameHits.map((u) => (
                       <div
                         key={u.username}
-                        className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
+                        className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-xs"
                       >
-                        <strong className="text-slate-900 dark:text-slate-100">@{u.username}</strong> —{' '}
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">@{u.username}</strong> —{' '}
                         {u.displayName} ({u.stageTitle})
                       </div>
                     ))}
@@ -554,15 +554,15 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
 
           {tab === 'support' && (
             <div className="space-y-5">
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-3">
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Déposer une Réclamation, Contestation de Note ou Suggestion
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <select
                     value={claimCategory}
                     onChange={(e) => setClaimCategory(e.target.value as SupportClaimRecord['category'])}
-                    className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
                   >
                     <option value="note_jury">Contestation de note / Jury IA</option>
                     <option value="contenu_cours">Signalement de cours insuffisant</option>
@@ -574,7 +574,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     value={claimSubject}
                     onChange={(e) => setClaimSubject(e.target.value)}
                     placeholder="Objet précis de votre dossier"
-                    className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                 </div>
                 <textarea
@@ -582,13 +582,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                   value={claimDesc}
                   onChange={(e) => setClaimDesc(e.target.value)}
                   placeholder="Expliquez clairement la situation afin que le Service Client IA examine et arbitre votre requête..."
-                  className="w-full p-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                  className="w-full p-3 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
                 />
                 <button
                   type="button"
                   disabled={claimSubmitting || !claimSubject.trim() || !claimDesc.trim()}
                   onClick={handleSubmitClaim}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {claimSubmitting ? 'Arbitrage IA en cours...' : 'Soumettre au Service Client IA'}
@@ -596,8 +596,8 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
               </div>
 
               {/* Contestation d'une décision IA (AI Accountability Lab) */}
-              <div className="p-4 rounded-xl border border-[#1877F2]/30 bg-[#E7F3FF]/50 dark:bg-[#263951]/40 space-y-3">
-                <h4 className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="p-4 rounded-xl border border-[#BFD9F2] dark:border-[#264366] bg-[#EBF3FA] dark:bg-[#162B44] space-y-3">
+                <h4 className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   AEHS AI Accountability · Contester une décision ou note IA (Conservation du score initial)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -606,14 +606,14 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                     value={contestCourseInput}
                     onChange={(e) => setContestCourseInput(e.target.value)}
                     placeholder="Cours ou épreuve concernée"
-                    className="px-3 py-2 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526]"
+                    className="px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <input
                     type="text"
                     value={contestScoreInput}
                     onChange={(e) => setContestScoreInput(e.target.value)}
                     placeholder="Score initial attribué (ex: 11/20)"
-                    className="px-3 py-2 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526]"
+                    className="px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                 </div>
                 <textarea
@@ -621,7 +621,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                   value={contestReasonInput}
                   onChange={(e) => setContestReasonInput(e.target.value)}
                   placeholder="Expliquez l'erreur technique ou de correction constatée..."
-                  className="w-full p-2.5 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526]"
+                  className="w-full p-2.5 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9]"
                 />
                 <button
                   type="button"
@@ -651,34 +651,34 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                       setContestNotice('Erreur réseau lors de l’envoi de la contestation.');
                     }
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
                 >
                   Contester une décision IA
                 </button>
                 {contestNotice && (
-                  <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <div className="text-xs font-semibold text-[#047857] dark:text-emerald-300">
                     {contestNotice}
                   </div>
                 )}
               </div>
 
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <h4 className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
                   Historique de vos Dossiers ({claims.length})
                 </h4>
                 {claims.map((c) => (
                   <div
                     key={c.id}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40 space-y-2"
+                    className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] space-y-2"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <strong className="text-slate-900 dark:text-slate-100">{c.subject}</strong>
-                      <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{c.subject}</strong>
+                      <span className="text-[#047857] dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> {c.status}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">{c.description}</p>
-                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200">
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{c.description}</p>
+                    <div className="p-2.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                       <strong>Décision Service Client IA :</strong> {c.aiResolution}
                     </div>
                   </div>
@@ -693,27 +693,27 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                 {engines.map((eng) => (
                   <div
                     key={eng.id}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-1"
+                    className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-1"
                   >
-                    <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <div className="text-xs font-semibold text-[#047857] dark:text-emerald-400">
                       {eng.costTier}
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">{eng.name}</h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">{eng.domain}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Contrôle : {eng.accuracyGuard}</p>
+                    <h4 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{eng.name}</h4>
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{eng.domain}</p>
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Contrôle : {eng.accuracyGuard}</p>
                   </div>
                 ))}
               </div>
 
               {freeTools.length > 0 && (
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40 space-y-2">
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] space-y-2">
+                  <h4 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Ambassadeur IA — Écosystème Libre & Gratuit Intégré
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {freeTools.map((ft, idx) => (
-                      <div key={idx} className="text-xs text-slate-700 dark:text-slate-300">
-                        <strong>{ft.name}</strong> — {ft.role} ({ft.access})
+                      <div key={idx} className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{ft.name}</strong> — {ft.role} ({ft.access})
                       </div>
                     ))}
                   </div>
@@ -721,13 +721,13 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
               )}
 
               <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 space-y-2 text-xs">
-                <div className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
+                <div className="font-bold text-[#047857] dark:text-emerald-200 flex items-center justify-between gap-2">
                   <span>Santé Système & Stockage Hors-Ligne</span>
                   <span className="font-mono">
                     {healthStatus?.ok ? 'API Opérationnelle' : 'Vérification API...'}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-slate-700 dark:text-slate-300 tabular-nums">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                   <div>Moteurs IA enregistrés : <strong>{healthStatus?.enginesCount ?? engines.length}</strong></div>
                   <div>Passerelle Gemini : <strong>{healthStatus?.aiConfigured ? 'Active' : 'Mode Secours Déterministe'}</strong></div>
                   <div>Cache IndexedDB : <strong>{cacheStats ? `${formatFrenchCount(cacheStats.cachedStagesCount, 'palier')}, ${formatFrenchCount(cacheStats.cachedNotesCount, 'fiche')}` : 'Prêt'}</strong></div>
@@ -736,36 +736,36 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
 
               {/* Chantier 8 : AEHS FinOps Intelligence & Observabilité Technique */}
               {observability && (
-                <div className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-3 text-xs">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#0B111B] space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+                    <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                       AEHS FinOps & Observabilité Serveur (Gratuité 100% Maintenue)
                     </div>
-                    <span className="font-mono text-[#65676B] dark:text-[#B0B3B8]">
+                    <span className="font-mono text-[#475569] dark:text-[#94A3B8]">
                       Latence moy. : {observability.avgLatencyMs} ms
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="font-sans text-[#65676B] dark:text-[#B0B3B8]">Requêtes mesurées</div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="font-sans text-[#475569] dark:text-[#94A3B8]">Requêtes mesurées</div>
                       <div className="font-bold">{observability.totalRequests}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="font-sans text-[#65676B] dark:text-[#B0B3B8]">Erreurs HTTP</div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="font-sans text-[#475569] dark:text-[#94A3B8]">Erreurs HTTP</div>
                       <div className="font-bold">{observability.totalErrors}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="font-sans text-[#65676B] dark:text-[#B0B3B8]">Appels IA mesurés</div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="font-sans text-[#475569] dark:text-[#94A3B8]">Appels IA mesurés</div>
                       <div className="font-bold">{observability.aiCalls}</div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="font-sans text-[#65676B] dark:text-[#B0B3B8]">Factures Cloud API</div>
-                      <div className="font-bold text-amber-700 dark:text-amber-400">
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="font-sans text-[#475569] dark:text-[#94A3B8]">Factures Cloud API</div>
+                      <div className="font-bold text-[#B45309] dark:text-amber-400">
                         {observability.externalProviderBilling.status}
                       </div>
                     </div>
                   </div>
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     <strong>Estimations de soutenabilité (gratuité préservée) :</strong> 1k apprenants ~${observability.costScenariosUsdPerMonth.users1000}/m · 10k ~${observability.costScenariosUsdPerMonth.users10000}/m · 50k ~${observability.costScenariosUsdPerMonth.users50000}/m · 100k ~${observability.costScenariosUsdPerMonth.users100000}/m. {observability.externalProviderBilling.note}
                   </div>
                 </div>
@@ -786,91 +786,91 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
             const totalSat = m.satisfaction.trop_long + m.satisfaction.juste_bien + m.satisfaction.trop_rapide;
             return (
               <div className="space-y-4">
-                <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] p-4 space-y-1">
-                  <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-4 space-y-1">
+                  <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Validation de l’apprentissage adaptatif (indicateurs pilote)
                   </div>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     Permet de comparer avant et après modification : une séance plus courte n’est validée que si la maîtrise durable reste élevée.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Temps moyen / séance</div>
-                    <div className="text-lg font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Temps moyen / séance</div>
+                    <div className="text-lg font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                       {fmtDuration(m.avgSessionDurationSec)}
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       {m.sessionsCompleted} séance(s) validée(s)
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Taux de répétition</div>
-                    <div className="text-lg font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Taux de répétition</div>
+                    <div className="text-lg font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-0.5">
                       {m.repetitionRatePct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       Mémoire au niveau du cours
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Taux de réussite (1er essai)</div>
-                    <div className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Taux de réussite (1er essai)</div>
+                    <div className="text-lg font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
                       {m.successRatePct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       {m.totalEvaluations} évaluation(s)
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Taux d’abandon</div>
-                    <div className="text-lg font-mono font-bold text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Taux d’abandon</div>
+                    <div className="text-lg font-mono font-bold text-[#B45309] dark:text-amber-400 tabular-nums mt-0.5">
                       {m.abandonmentRatePct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       {m.sessionsStarted} lancée(s)
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Maîtrise durable</div>
-                    <div className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Maîtrise durable</div>
+                    <div className="text-lg font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
                       {m.durableMasteryPct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       Notions reprises avec succès
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Correction rapide vs IA</div>
-                    <div className="text-lg font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Correction rapide vs IA</div>
+                    <div className="text-lg font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                       {m.deterministicSharePct}% / {m.aiSharePct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       Économie IA estimée : ~{m.estimatedAiSavingsUsd.toFixed(3)} $
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Progression après remédiation</div>
-                    <div className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Progression après remédiation</div>
+                    <div className="text-lg font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
                       {m.remediationImprovementPct}%
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
                       Utilisation tuteur IA : {m.tutorCalls}
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]">
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       Satisfaction sur la durée ({totalSat} retour{totalSat > 1 ? 's' : ''})
                     </div>
                     <div className="flex flex-wrap items-center gap-2 mt-1.5 font-mono text-[11px] tabular-nums">
-                      <span className="text-amber-700 dark:text-amber-400">
+                      <span className="text-[#B45309] dark:text-amber-400">
                         Long : {m.satisfaction.trop_long}
                       </span>
-                      <span className="text-emerald-700 dark:text-emerald-400">
+                      <span className="text-[#047857] dark:text-emerald-400">
                         Bien : {m.satisfaction.juste_bien}
                       </span>
-                      <span className="text-[#1877F2] dark:text-[#4599FF]">
+                      <span className="text-[#0F4C81] dark:text-[#38BDF8]">
                         Rapide : {m.satisfaction.trop_rapide}
                       </span>
                     </div>
@@ -882,11 +882,11 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
 
           {tab === 'discipline' && (
             <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-[#E7F3FF]/70 dark:bg-[#263951]/40 border border-[#1877F2]/30 space-y-1">
-                <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="p-4 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] space-y-1">
+                <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   Chapitre 9 · Procédure Contradictoire, Protection de l’Apprenant &amp; Droit au Recours
                 </div>
-                <p className="text-[#050505] dark:text-[#E4E6EB]">
+                <p className="text-[#0F172A] dark:text-[#F1F5F9]">
                   Un signal algorithmique seul ne suffit jamais à établir une faute : l’IA détecte et classe, mais toute décision sérieuse ou très grave est prise par un humain habilité après droit à la défense et voie d’appel distincte.
                 </p>
               </div>
@@ -896,18 +896,18 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                 </div>
               )}
               {myCases.length === 0 ? (
-                <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]">
                   Aucun dossier d’enquête ou incident enregistré sur votre compte.
                 </div>
               ) : (
                 myCases.map((c) => (
                   <div
                     key={c.id}
-                    className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2.5"
+                    className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold">{c.id} · Niveau {c.level}</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold">{c.status}</span>
+                      <span className="px-2 py-0.5 rounded bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold">{c.status}</span>
                     </div>
                     <div>{c.explanationToLearner || c.summary}</div>
                     <div className="flex gap-2">
@@ -916,7 +916,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                         placeholder="Présenter ma défense (≥ 15 caractères)"
                         value={discDefenseDrafts[c.id] || ''}
                         onChange={(e) => setDiscDefenseDrafts((p) => ({ ...p, [c.id]: e.target.value }))}
-                        className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                        className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146]"
                       />
                       <button
                         type="button"
@@ -932,7 +932,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                           setDiscNotice(d.success ? `Défense enregistrée sur ${c.id}.` : d.error);
                           await loadMyDisciplineCases();
                         }}
-                        className="px-3 py-1.5 rounded bg-[#1877F2] text-white font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer"
                       >
                         Envoyer défense
                       </button>
@@ -943,7 +943,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                         placeholder="Déposer un appel formel (≥ 15 caractères)"
                         value={discAppealDrafts[c.id] || ''}
                         onChange={(e) => setDiscAppealDrafts((p) => ({ ...p, [c.id]: e.target.value }))}
-                        className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                        className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146]"
                       />
                       <button
                         type="button"
@@ -959,7 +959,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
                           setDiscNotice(d.success ? `Appel ${d.appeal?.id} enregistré pour réexamen.` : d.error);
                           await loadMyDisciplineCases();
                         }}
-                        className="px-3 py-1.5 rounded bg-slate-800 text-white font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded bg-[#0F172A] dark:bg-[#243146] text-white font-bold cursor-pointer"
                       >
                         Faire appel
                       </button>
@@ -978,15 +978,15 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
 const SyntheticAcademyQuickCard: React.FC = () => {
   const [audit, setAudit] = useState<SyntheticAuditSummary | null>(null);
   return (
-    <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] p-4 space-y-2 text-xs">
+    <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-4 space-y-2 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           Synthetic Academy · Audit qualité des questions (déterministe)
         </div>
         <button
           type="button"
           onClick={() => setAudit(runSyntheticAcademyAudit(16))}
-          className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-semibold cursor-pointer"
+          className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-semibold cursor-pointer"
         >
           Lancer l’audit synthétique
         </button>
@@ -996,11 +996,11 @@ const SyntheticAcademyQuickCard: React.FC = () => {
           <div className="font-mono">
             {audit.stagesScanned} niveaux · {audit.coursesScanned} cours · {audit.questionsScanned} questions · {audit.issuesFound.length} alerte(s)
           </div>
-          <div className="text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="text-[#475569] dark:text-[#94A3B8]">
             Distribution des bonnes réponses : A={audit.correctIndexDistribution[0] || 0} · B={audit.correctIndexDistribution[1] || 0} · C={audit.correctIndexDistribution[2] || 0} · D={audit.correctIndexDistribution[3] || 0}
           </div>
           {audit.issuesFound.slice(0, 5).map((iss, idx) => (
-            <div key={idx} className="p-2 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
+            <div key={idx} className="p-2 rounded bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
               <strong>[{iss.severity}] {iss.courseName} :</strong> {iss.detail} ({iss.questionSnippet})
             </div>
           ))}

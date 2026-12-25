@@ -869,56 +869,56 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
               : 'bg-red-50/75 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-950 dark:text-red-100'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">
-              {entry.ok ? '✓' : entry.timedOut ? '⏱ Temps écoulé ·' : '✕'} Q{idx + 1} · {entry.title}
-            </span>
-            <span className="px-2 py-0.5 rounded bg-white/80 dark:bg-[#242526] border border-current/15 text-[10px] font-semibold">
-              {entry.mode === 'manual' ? 'Saisie manuelle' : 'QCM'}
-            </span>
-          </div>
-          <div className="text-[11px]">
-            <strong>Votre réponse :</strong> {entry.userAnswer}
-          </div>
-          {!entry.ok && (
-            <div className="text-[11px]">
-              <strong>Réponse attendue :</strong> {entry.expectedAnswer}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold">
+                  {entry.ok ? '✓' : entry.timedOut ? '⏱ Temps écoulé ·' : '✕'} Q{idx + 1} · {entry.title}
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#111927] border border-current/15 text-[10px] font-semibold">
+                  {entry.mode === 'manual' ? 'Saisie manuelle' : 'QCM'}
+                </span>
+              </div>
+              <div className="text-[11px]">
+                <strong>Votre réponse :</strong> {entry.userAnswer}
+              </div>
+              {!entry.ok && (
+                <div className="text-[11px]">
+                  <strong>Réponse attendue :</strong> {entry.expectedAnswer}
+                </div>
+              )}
+              {entry.aiFeedback && (
+                <div className="text-[11px] italic opacity-95">
+                  <strong>Correction IA :</strong> {entry.aiFeedback}
+                </div>
+              )}
+              <div className="text-[11px] opacity-90 pt-0.5 border-t border-current/10">
+                <strong>Explication :</strong> {entry.explanation}
+              </div>
             </div>
-          )}
-          {entry.aiFeedback && (
-            <div className="text-[11px] italic opacity-95">
-              <strong>Correction IA :</strong> {entry.aiFeedback}
-            </div>
-          )}
-          <div className="text-[11px] opacity-90 pt-0.5 border-t border-current/10">
-            <strong>Explication :</strong> {entry.explanation}
-          </div>
+          ))}
         </div>
-      ))}
-    </div>
   );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-3 sm:p-4">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
               <Award className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
-                Examen QI Anti-IA : Mix QCM & Manuel — {currentStage.title}
+              <h2 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                Examen QI Anti-IA : Mix QCM &amp; Manuel — {currentStage.title}
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Passage vers : {nextStage.title} · Seuil strict 80%
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer shrink-0"
+            className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer shrink-0"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -929,13 +929,13 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
           {isNextStageAlreadyUnlocked ? (
             <div className="py-4 text-center space-y-4">
-              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+              <div className="w-16 h-16 mx-auto rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-[#047857] dark:text-emerald-300 flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
-                Maîtrise confirmée & passage validé (verrouillé)
+              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Palier déjà validé (verrouillé)
               </h3>
-              <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] max-w-md mx-auto">
+              <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto">
                 La classe « {nextStage.title} » est débloquée dans votre dossier.
                 {savedReview ? ` Score obtenu : ${savedReview.score}%.` : ''}
               </p>
@@ -945,7 +945,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowUnlockedCorrection((v) => !v)}
-                    className="px-4 py-2.5 bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#D7E9FD] text-[#1877F2] dark:text-[#4599FF] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2.5 bg-[#EBF3FA] dark:bg-[#162B44] hover:bg-[#D7E9FD] text-[#0F4C81] dark:text-[#38BDF8] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Eye className="w-4 h-4" />
                     <span>
@@ -958,7 +958,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   Fermer
                 </button>
@@ -966,7 +966,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
 
               {showUnlockedCorrection && savedReview && (
                 <div className="pt-2 space-y-3">
-                  <div className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                     Correction archivée du{' '}
                     {new Date(savedReview.completedAt).toLocaleString('fr-FR')}
                   </div>
@@ -976,18 +976,18 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
             </div>
           ) : evaluatingManual ? (
             <div className="py-12 text-center space-y-3">
-              <Loader2 className="w-10 h-10 mx-auto animate-spin text-[#1877F2]" />
-              <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
-                Correction en cours (QCM & réponses manuelles)...
+              <Loader2 className="w-10 h-10 mx-auto animate-spin text-[#0F4C81] dark:text-[#38BDF8]" />
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Correction en cours (QCM &amp; réponses manuelles)...
               </h3>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] max-w-sm mx-auto">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-sm mx-auto">
                 Vérification de chaque réponse écrite par rapport aux exigences de {currentStage.title}.
               </p>
             </div>
           ) : !examSubmitted && currentItem ? (
             <div className="space-y-4">
-              <div className="p-3.5 bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 rounded-xl text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF] shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
                 <span>
                   Tirage aléatoire anti-répétition : l’application programme automatiquement un mélange de <strong>QCM</strong> et de <strong>réponses manuelles</strong> ({defaultTimeLimit}s par épreuve), matrices visuelles et audits piégés variés.
                   {usedFallbackNotice ? ' (Série renouvelée en excluant la dernière correction.)' : ''}
@@ -996,8 +996,8 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
 
               {juryRequiredAndPending ? (
                 <div className="p-6 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl flex flex-col items-center text-center gap-3 text-xs text-amber-950 dark:text-amber-200">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center">
-                    <Users className="w-6 h-6 text-amber-700 dark:text-amber-300" />
+                  <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center">
+                    <Users className="w-6 h-6 text-[#B45309] dark:text-amber-300" />
                   </div>
                   <div className="space-y-1 max-w-md">
                     <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">
@@ -1014,7 +1014,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                         onClose();
                         onOpenJury();
                       }}
-                      className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl cursor-pointer whitespace-nowrap"
+                      className="px-4 py-2.5 bg-[#B45309] hover:bg-amber-800 text-white font-semibold rounded-lg cursor-pointer whitespace-nowrap"
                     >
                       Passer devant le Jury IA (Étape 4)
                     </button>
@@ -1022,10 +1022,10 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                 </div>
               ) : (
               <>
-              <div className="space-y-4 bg-[#F0F2F5] dark:bg-[#3A3B3C] p-4 sm:p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] select-none">
+              <div className="space-y-4 bg-[#EFF3F8] dark:bg-[#182235] p-4 sm:p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] select-none">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[#65676B] dark:text-[#B0B3B8]">
+                    <span className="text-[#475569] dark:text-[#94A3B8]">
                       Épreuve {currentQIndex + 1} / {examItems.length}
                       {currentItem.kind === 'visual_matrix'
                         ? ' · Matrice Visuelle'
@@ -1037,7 +1037,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                       className={`px-2 py-0.5 rounded-md font-sans text-[10px] font-bold inline-flex items-center gap-1 ${
                         isCurrentManual
                           ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
-                          : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border border-[#1877F2]/30'
+                          : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border border-[#BFD9F2] dark:border-[#264366]'
                       }`}
                     >
                       {isCurrentManual ? (
@@ -1055,7 +1055,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                   </div>
                   <span
                     className={`flex items-center gap-1 font-bold ${
-                      secondsLeft <= 10 ? 'text-red-700 dark:text-red-400' : 'text-[#1877F2] dark:text-[#4599FF]'
+                      secondsLeft <= 10 ? 'text-red-700 dark:text-red-400' : 'text-[#0F4C81] dark:text-[#38BDF8]'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" />
@@ -1079,7 +1079,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                   <div className="space-y-3 select-text">
                     <ProtectedTextCanvas text={currentItem.q.question} fontSize={15} />
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                      <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Rédigez votre réponse exacte ci-dessous :
                       </label>
                       <textarea
@@ -1096,7 +1096,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                             ? 'Écris le chiffre ou le mot juste...'
                             : 'Saisissez votre résultat précis ou votre explication courte...'
                         }
-                        className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                         autoFocus
                       />
                     </div>
@@ -1112,10 +1112,10 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                             key={optIdx}
                             type="button"
                             onClick={() => handleSelectOption(optIdx)}
-                            className={`w-full text-left p-3.5 rounded-xl text-xs font-medium transition-all border cursor-pointer ${
+                            className={`w-full text-left p-3.5 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
                               isSelected
-                                ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                                : 'bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2]/50'
+                                ? 'bg-[#0F4C81] text-white border-[#0F4C81] dark:bg-[#38BDF8] dark:text-[#0B111B] dark:border-[#38BDF8]'
+                                : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/60'
                             }`}
                           >
                             <span className="font-mono font-bold mr-2">
@@ -1131,17 +1131,17 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   Avancement strict sans retour arrière
                 </div>
                 <button
                   type="button"
                   onClick={handleNextOrSubmit}
                   disabled={!canProceed}
-                  className={`px-5 py-2.5 text-white text-xs font-semibold rounded-xl disabled:opacity-50 cursor-pointer ${
+                  className={`px-5 py-2.5 text-white text-xs font-semibold rounded-lg disabled:opacity-50 cursor-pointer ${
                     currentQIndex < examItems.length - 1
-                      ? 'bg-[#1877F2] hover:bg-[#166FE5]'
-                      : 'bg-emerald-700 hover:bg-emerald-800'
+                      ? 'bg-[#0F4C81] hover:bg-[#0B3B66]'
+                      : 'bg-[#047857] hover:bg-[#065F46]'
                   }`}
                 >
                   {currentQIndex < examItems.length - 1
@@ -1155,30 +1155,30 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
           ) : (
             <div className="py-3 text-center space-y-5">
               <div
-                className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center text-2xl font-mono font-bold border tabular-nums ${
+                className={`w-20 h-20 mx-auto rounded-xl flex items-center justify-center text-2xl font-mono font-bold border tabular-nums ${
                   passed
-                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                    : 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300 border-amber-300 dark:border-amber-700'
                 }`}
               >
                 {score}%
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center justify-center gap-2">
+                <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center gap-2">
                   {passed ? (
                     <>
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+                      <CheckCircle2 className="w-5 h-5 text-[#047857] dark:text-emerald-400" />
                       <span>Maîtrise Confirmée (Mérite ≥ 80%)</span>
                     </>
                   ) : (
                     <>
-                      <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400" />
+                      <AlertCircle className="w-5 h-5 text-[#B45309] dark:text-amber-400" />
                       <span>Compétences encore insuffisantes (&lt; 80%)</span>
                     </>
                   )}
                 </h3>
-                <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto leading-relaxed">
                   {passed
                     ? juryRequiredAndPending
                       ? 'Écrit, saisie manuelle, matrice visuelle et audit réussis ! Validez maintenant votre Soutenance Orale devant le Jury en direct.'
@@ -1199,7 +1199,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                       onPassExam();
                       onClose();
                     }}
-                    className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-3 bg-[#047857] hover:bg-[#065F46] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer"
                   >
                     <span>
                       {isNextStageAlreadyUnlocked
@@ -1215,7 +1215,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                       onClose();
                       onOpenJury();
                     }}
-                    className="px-6 py-3 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-3 bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer"
                   >
                     <Users className="w-4 h-4" />
                     <span>Passer la Soutenance Orale devant le Jury</span>
@@ -1232,7 +1232,7 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                       setCurrentQIndex(0);
                       setSecondsLeft(defaultTimeLimit);
                     }}
-                    className="px-6 py-3 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-3 bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Tirer une toute nouvelle série (anti-triche)</span>

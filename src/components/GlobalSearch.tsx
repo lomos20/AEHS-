@@ -316,26 +316,26 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+        className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-3 sm:p-4 border-b border-[#E4E6EB] dark:border-[#3E4042] space-y-3">
+        <div className="p-3 sm:p-4 border-b border-[#D9E1EC] dark:border-[#243146] space-y-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex-1 flex items-center gap-2.5 bg-[#F0F2F5] dark:bg-[#3A3B3C] rounded-full px-3.5 py-2">
-              <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] shrink-0" />
+            <div className="flex-1 flex items-center gap-2.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl px-3.5 py-2">
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] shrink-0" />
               <input
                 type="text"
                 autoFocus
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Rechercher un membre par nom, cours, chapitre, exercice, outil..."
-                className="w-full text-sm bg-transparent text-[#050505] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none"
+                className="w-full text-sm bg-transparent text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#475569] dark:placeholder-[#94A3B8] focus:outline-none"
               />
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+              className="w-9 h-9 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors shrink-0"
               aria-label="Fermer la recherche"
             >
               <X className="w-4 h-4" />
@@ -356,10 +356,10 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 key={f.id}
                 type="button"
                 onClick={() => setFilterKind(f.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                   filterKind === f.id
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#BFD9F2] dark:border-[#264366] text-[#0F4C81] dark:text-[#38BDF8]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
                 }`}
               >
                 {f.label}
@@ -368,14 +368,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
           </div>
         </div>
 
-        <div className="overflow-y-auto divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+        <div className="overflow-y-auto divide-y divide-[#D9E1EC] dark:divide-[#243146]">
           {hits.length === 0 ? (
             <div className="p-8 text-center space-y-2">
-              <FileText className="w-8 h-8 text-[#65676B] dark:text-[#B0B3B8] mx-auto" />
-              <div className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <FileText className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+              <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aucun résultat correspondant
               </div>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Essayez un autre mot-clé : Maternelle, Clarisse, Cours, Projet ou Exercices.
               </p>
             </div>
@@ -389,16 +389,16 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 onClick={hit.onSelect}
                 className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
                   hit.locked
-                    ? 'opacity-65 cursor-not-allowed bg-[#F0F2F5]/70 dark:bg-[#18191A]/60'
-                    : 'hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer'
+                    ? 'opacity-65 cursor-not-allowed bg-[#EFF3F8]/70 dark:bg-[#0B111B]/60'
+                    : 'hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                    className={`relative w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       hit.locked
-                        ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B]'
-                        : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                        ? 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8]'
+                        : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
                     }`}
                   >
                     {hit.locked ? (
@@ -407,8 +407,8 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
                       <>
                         <span className="text-[11px] font-bold">{hit.avatarInitials}</span>
                         <span
-                          className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#242526] ${
-                            hit.statusDotOnline ? 'bg-[#31A24C]' : 'bg-[#8D949E]'
+                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#111927] ${
+                            hit.statusDotOnline ? 'bg-[#047857]' : 'bg-[#94A3B8]'
                           }`}
                         />
                       </>
@@ -423,17 +423,17 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
                     )}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-[#65676B] dark:text-[#B0B3B8] truncate">
+                    <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] truncate">
                       {hit.kindLabel}
                     </div>
-                    <div className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                    <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                       {hit.title}
                     </div>
                     <div
                       className={`text-xs truncate ${
                         hit.locked
                           ? 'font-semibold text-amber-700 dark:text-amber-400'
-                          : 'text-[#65676B] dark:text-[#B0B3B8]'
+                          : 'text-[#475569] dark:text-[#94A3B8]'
                       }`}
                     >
                       {hit.subtitle}
@@ -445,7 +445,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
                     {hit.lockLabel}
                   </span>
                 ) : (
-                  <ArrowRight className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] shrink-0" />
                 )}
               </button>
             ))

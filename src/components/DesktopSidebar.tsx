@@ -38,12 +38,12 @@ interface DesktopSidebarProps {
   isFounder?: boolean;
 }
 
-const TAB_ICONS: Record<PrimaryTabId, { Icon: React.ComponentType<{ className?: string }>; colorClass: string }> = {
-  accueil: { Icon: Home, colorClass: 'text-[#1877F2]' },
-  etudier: { Icon: BookOpen, colorClass: 'text-emerald-600 dark:text-emerald-400' },
-  ressources: { Icon: Library, colorClass: 'text-[#1877F2] dark:text-[#4599FF]' },
-  defis: { Icon: Trophy, colorClass: 'text-amber-500' },
-  plus: { Icon: LayoutGrid, colorClass: 'text-[#1877F2] dark:text-[#4599FF]' },
+const TAB_ICONS: Record<PrimaryTabId, { Icon: React.ComponentType<{ className?: string }> }> = {
+  accueil: { Icon: Home },
+  etudier: { Icon: BookOpen },
+  ressources: { Icon: Library },
+  defis: { Icon: Trophy },
+  plus: { Icon: LayoutGrid },
 };
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
@@ -67,15 +67,15 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
   return (
     <aside
-      aria-label="Raccourcis Facebook Académie AEHS"
-      className="hidden md:flex md:flex-col md:w-20 lg:w-[270px] shrink-0 bg-[#F0F2F5] dark:bg-[#18191A] sticky top-14 h-[calc(100vh-3.5rem)] justify-between p-2 lg:px-2.5 lg:py-3 overflow-y-auto no-print"
+      aria-label="Barre de navigation Atelier AEHS"
+      className="hidden md:flex md:flex-col md:w-20 lg:w-[264px] shrink-0 bg-white dark:bg-[#111927] border-r border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-15 h-[calc(100vh-3.75rem)] justify-between p-2.5 lg:p-3.5 overflow-y-auto no-print"
     >
-      <div className="space-y-1">
-        {/* Profile Row (Facebook Left-Rail Top Entry) */}
+      <div className="space-y-4">
+        {/* Identity & Active Stage Instrument Card */}
         <button
           type="button"
           onClick={onOpenProfile}
-          className="w-full flex items-center justify-center lg:justify-start gap-3 px-2 py-2 rounded-lg hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center lg:justify-start gap-3 p-2.5 rounded-xl bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 dark:hover:border-[#38BDF8]/40 transition-colors cursor-pointer"
           title={life.learnerName}
         >
           {safeAvatar ? (
@@ -83,117 +83,121 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               src={safeAvatar}
               alt={life.learnerName}
               referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-full object-cover border border-[#CED0D4] dark:border-[#3E4042] shrink-0"
+              className="w-9 h-9 rounded-lg object-cover border border-[#E2E6EC] dark:border-[#1F2A3C] shrink-0"
             />
           ) : (
-            <span className="w-9 h-9 rounded-full bg-[#1877F2] text-white flex items-center justify-center shrink-0">
-              <UserIcon className="w-4.5 h-4.5" />
+            <span className="w-9 h-9 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] flex items-center justify-center shrink-0">
+              <UserIcon className="w-4 h-4" />
             </span>
           )}
           <div className="hidden lg:block text-left min-w-0">
-            <div className="text-[14px] font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+            <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] truncate">
               {life.learnerName}
             </div>
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] truncate">
+            <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] truncate">
               {currentStageTitle}
             </div>
           </div>
         </button>
 
-        {/* Primary Shortcuts */}
-        <nav className="space-y-0.5 pt-1">
-          {PRIMARY_TABS.map((tab) => {
-            const { Icon, colorClass } = TAB_ICONS[tab.id];
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onSelectTab(tab.id)}
-                title={tab.label}
-                className={`w-full flex items-center justify-center lg:justify-between gap-3 px-2 py-2 rounded-lg text-[14px] transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] font-semibold'
-                    : 'text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 font-medium'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-full bg-white dark:bg-[#242526] border border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-center shrink-0">
-                    <Icon className={`w-4.5 h-4.5 ${isActive ? 'text-[#1877F2] dark:text-[#4599FF]' : colorClass}`} />
+        {/* Primary Workspaces */}
+        <div className="space-y-1">
+          <div className="hidden lg:block px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475467] dark:text-[#94A3B8]">
+            Espaces de travail
+          </div>
+          <nav className="space-y-1">
+            {PRIMARY_TABS.map((tab) => {
+              const { Icon } = TAB_ICONS[tab.id];
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onSelectTab(tab.id)}
+                  title={tab.label}
+                  className={`w-full flex items-center justify-center lg:justify-between gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+                      : 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235]'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive
+                          ? 'text-white dark:text-[#0B111B]'
+                          : 'text-[#0F4C81] dark:text-[#38BDF8]'
+                      }`}
+                    />
+                    <span className="hidden lg:inline truncate">{tab.label}</span>
                   </span>
-                  <span className="hidden lg:inline truncate">{tab.label}</span>
-                </span>
-                {tab.id === 'defis' && challengesBadgeCount > 0 && (
-                  <span className="hidden lg:inline-flex min-w-[20px] h-5 px-1.5 rounded-full bg-[#E41E3F] text-white text-[11px] font-bold items-center justify-center tabular-nums">
-                    {challengesBadgeCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+                  {tab.id === 'defis' && challengesBadgeCount > 0 && (
+                    <span
+                      className={`hidden lg:inline-flex min-w-[20px] h-5 px-1.5 rounded-md text-[10px] font-mono font-bold items-center justify-center tabular-nums ${
+                        isActive
+                          ? 'bg-white/20 text-white dark:bg-[#0B111B]/20 dark:text-[#0B111B]'
+                          : 'bg-[#B45309] dark:bg-[#F59E0B] text-white dark:text-[#0B111B]'
+                      }`}
+                    >
+                      {challengesBadgeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-        {/* Facebook-style Divider & Quick Study Shortcuts */}
-        <div className="hidden lg:block pt-2 mt-2 border-t border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-          <div className="px-2 py-1 text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8]">
-            Vos raccourcis d’étude
+        {/* Atelier Direct Accesses */}
+        <div className="hidden lg:block pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
+          <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475467] dark:text-[#94A3B8]">
+            Accès directs Atelier
           </div>
           <button
             type="button"
             onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' })}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[13px] font-medium text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] flex items-center justify-center shrink-0">
-              <GraduationCap className="w-4 h-4" />
-            </span>
+            <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
             <span className="truncate">Les 16 Paliers</span>
           </button>
           <button
             type="button"
             onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' })}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[13px] font-medium text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Bot className="w-4 h-4" />
-            </span>
-            <span className="truncate">Professeurs IA</span>
+            <Bot className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+            <span className="truncate">Mentorat Maïeutique IA</span>
           </button>
           <button
             type="button"
             onClick={() => onSelectAction({ kind: 'route', service: 'workshops' })}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[13px] font-medium text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Briefcase className="w-4 h-4" />
-            </span>
-            <span className="truncate">Stages & Missions</span>
+            <Briefcase className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
+            <span className="truncate">Stages & Ateliers</span>
           </button>
           <button
             type="button"
             onClick={() => onSelectAction({ kind: 'route', service: 'journal' })}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[13px] font-medium text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] flex items-center justify-center shrink-0">
-              <Calendar className="w-4 h-4" />
-            </span>
-            <span className="truncate">Journal de Vie</span>
+            <Calendar className="w-4 h-4 text-[#475467] dark:text-[#94A3B8] shrink-0" />
+            <span className="truncate">Journal de Parcours</span>
           </button>
           {onOpenMembers && (
             <button
               type="button"
               onClick={onOpenMembers}
-              className="w-full flex items-center justify-between gap-2 px-2 py-2 rounded-lg text-[13px] font-medium text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4" />
-                </span>
-                <span className="truncate">Membres en ligne</span>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Users className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+                <span className="truncate">Cohorte en ligne</span>
               </span>
               {onlineMembersCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#31A24C] dark:text-emerald-400 tabular-nums shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-[#31A24C]" />
+                <span className="font-mono text-[11px] font-bold text-[#047857] dark:text-[#10B981] tabular-nums shrink-0">
                   {onlineMembersCount}
                 </span>
               )}
@@ -201,24 +205,26 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           )}
         </div>
 
-        {/* Compact Progress Card */}
-        <div className="hidden lg:block mt-3 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-3 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-          <div className="flex items-center justify-between text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-            <span>Progression palier</span>
-            <span className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+        {/* Compact Stage Readout */}
+        <div className="hidden lg:block rounded-xl bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] p-3 space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-[#475467] dark:text-[#94A3B8]">
+            <span>Maîtrise du palier</span>
+            <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
               {stageProgressPct}%
             </span>
           </div>
-          <div className="h-1.5 bg-[#E4E6EB] dark:bg-[#3A3B3C] rounded-full overflow-hidden">
+          <div className="h-1.5 bg-[#E2E6EC] dark:bg-[#1F2A3C] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#1877F2] rounded-full transition-all"
+              className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-full transition-all"
               style={{ width: `${Math.min(100, Math.max(4, stageProgressPct))}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-            <span>Jour {life.virtualDay} · {life.age} ans</span>
+          <div className="flex items-center justify-between text-[11px] text-[#475467] dark:text-[#94A3B8] tabular-nums">
+            <span>
+              Jour {life.virtualDay} · {life.age} ans
+            </span>
             <span
-              className="inline-flex items-center gap-1 font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums"
+              className="inline-flex items-center gap-1 font-mono font-bold text-[#B45309] dark:text-[#F59E0B]"
               title={
                 isFounder
                   ? 'Coins illustratifs Fondateur uniquement (non éligibles aux retraits financiers)'
@@ -229,19 +235,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               {life.aehsCoins ?? 0} {isFounder ? 'AC illustratifs' : 'AC'}
             </span>
           </div>
-          <div className="text-[10px] font-mono text-[#65676B] dark:text-[#B0B3B8] truncate">
+          <div className="text-[10px] font-mono text-[#475467] dark:text-[#94A3B8] truncate">
             {clock.timeZone} · {clock.formattedTime}
           </div>
         </div>
       </div>
 
-      {/* Bottom Secondary Comfort & Theme Controls */}
-      <div className="space-y-0.5 pt-2 border-t border-[#CED0D4] dark:border-[#3E4042]">
+      {/* Bottom Accessibility & Appearance */}
+      <div className="space-y-1 pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
         <button
           type="button"
           onClick={onOpenAccessibility}
           title="Confort & Accessibilité"
-          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2 py-2 rounded-lg text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#475467] dark:text-[#94A3B8] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="w-4 h-4 shrink-0" />
           <span className="hidden lg:inline truncate">Confort & Accessibilité</span>
@@ -250,12 +256,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           type="button"
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
-          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2 py-2 rounded-lg text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] hover:bg-[#E4E6EB]/70 dark:hover:bg-[#3A3B3C]/70 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#475467] dark:text-[#94A3B8] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
         >
           {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+            <Sun className="w-4 h-4 text-[#F59E0B] shrink-0" />
           ) : (
-            <Moon className="w-4 h-4 text-[#050505] shrink-0" />
+            <Moon className="w-4 h-4 text-[#0F4C81] shrink-0" />
           )}
           <span className="hidden lg:inline truncate">
             {theme === 'dark' ? 'Mode Clair' : 'Mode Sombre'}

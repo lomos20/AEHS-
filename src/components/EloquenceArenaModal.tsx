@@ -484,14 +484,14 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-4xl max-h-[94vh] overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-4xl max-h-[94vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-start sm:items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-[#D9E1EC] dark:border-[#243146] flex items-start sm:items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+            <h2 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
               Atelier d’Éloquence Politique, Pédagogie & Gestion de Crise (Direct)
             </h2>
-            <p className="text-[11px] sm:text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+            <p className="text-[11px] sm:text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
               Orateur : {learnerName} · {passedModes.length} / 3 tribunes validées · Seuil : {PASSING_THRESHOLD}/20
             </p>
           </div>
@@ -504,10 +504,10 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 setVoiceEnabled((v) => !v);
               }}
               aria-label={voiceEnabled ? 'Couper la voix' : 'Activer la voix'}
-              className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+              className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             >
               {voiceEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                <Volume2 className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
               ) : (
                 <VolumeX className="w-4 h-4" />
               )}
@@ -515,7 +515,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+              className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
               aria-label="Fermer"
             >
               <X className="w-5 h-5" />
@@ -524,7 +524,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
         </div>
 
         {/* 3 Mode Selectors */}
-        <div className="px-4 sm:px-6 py-2.5 bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#E4E6EB] dark:border-[#3E4042] grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="px-4 sm:px-6 py-2.5 bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] grid grid-cols-1 sm:grid-cols-3 gap-2">
           {MODE_PRESETS.map((mode) => {
             const Icon = mode.icon;
             const active = selectedMode === mode.id;
@@ -536,8 +536,8 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 onClick={() => setSelectedMode(mode.id)}
                 className={`p-2.5 sm:p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                    : 'bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2]/60'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                    : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/60 dark:hover:border-[#38BDF8]/60'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-bold gap-2">
@@ -548,14 +548,14 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                   {done && (
                     <CheckCircle2
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        active ? 'text-blue-200' : 'text-emerald-700 dark:text-emerald-400'
+                        active ? 'text-white/80 dark:text-[#0B111B]' : 'text-[#047857] dark:text-emerald-400'
                       }`}
                     />
                   )}
                 </div>
                 <div
                   className={`text-[11px] mt-1 line-clamp-2 ${
-                    active ? 'text-blue-100' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                    active ? 'text-white/85 dark:text-[#0B111B]/85' : 'text-[#475569] dark:text-[#94A3B8]'
                   }`}
                 >
                   {mode.subtitle}
@@ -566,34 +566,34 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
         </div>
 
         {/* Live Rubric Strip */}
-        <div className="px-4 sm:px-6 py-2.5 bg-[#E7F3FF] dark:bg-[#263951] border-b border-[#CED0D4] dark:border-[#3E4042] flex flex-col gap-1.5 text-xs">
+        <div className="px-4 sm:px-6 py-2.5 bg-[#EBF3FA] dark:bg-[#162B44] border-b border-[#BFD9F2] dark:border-[#264366] flex flex-col gap-1.5 text-xs">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <span className="text-[#050505] dark:text-[#E4E6EB] leading-snug line-clamp-2 flex-1 min-w-[200px]">
+            <span className="text-[#0F172A] dark:text-[#F1F5F9] leading-snug line-clamp-2 flex-1 min-w-[200px]">
               <strong>Thème :</strong> {currentPreset.topicPrompt}
             </span>
-            <span className="font-mono text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] tabular-nums shrink-0">
+            <span className="font-mono text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums shrink-0">
               Tour {round}/{MAX_ROUNDS}
             </span>
           </div>
 
           {scores ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               <span>Éloquence : <strong>{scores.eloquence}/20</strong></span>
               <span>Rigueur : <strong>{scores.rigor}/20</strong></span>
               <span>Sang-froid : <strong>{scores.composure}/20</strong></span>
-              <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 Moyenne : {scores.overall}/20
               </span>
             </div>
           ) : (
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               En attente de votre première intervention orale — aucune note n’est attribuée avant votre réponse.
             </div>
           )}
         </div>
 
         {/* Feed */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white dark:bg-[#242526]">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white dark:bg-[#111927]">
           {turns
             .filter((t) => t.text.trim().length > 0)
             .map((t, i) => (
@@ -601,10 +601,10 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 key={i}
                 className={`flex flex-col ${t.role === 'candidate' ? 'items-end' : 'items-start'}`}
               >
-                <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8] mb-1">
+                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] mb-1">
                   {t.speaker}
                   {typeof t.overallOn20 === 'number' && (
-                    <span className="ml-2 font-mono text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                    <span className="ml-2 font-mono text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                       ({t.overallOn20}/20)
                     </span>
                   )}
@@ -612,19 +612,19 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 <div
                   className={`max-w-[92%] sm:max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed space-y-2 ${
                     t.role === 'candidate'
-                      ? 'bg-[#1877F2] text-white'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{t.text}</p>
 
                   {t.scores && (
-                    <div className="pt-2 border-t border-[#CED0D4] dark:border-[#4E4F50] space-y-1.5 text-[11px]">
-                      <div className="font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                        <ClipboardCheck className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+                    <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] space-y-1.5 text-[11px]">
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                        <ClipboardCheck className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
                         <span>Correction justifiée sur grille</span>
                       </div>
-                      <div className="space-y-1 text-[#050505]/90 dark:text-[#E4E6EB]/90">
+                      <div className="space-y-1 text-[#0F172A]/90 dark:text-[#F1F5F9]/90">
                         <div>
                           <span className="font-mono font-bold">Éloquence ({t.scores.eloquence}/20)</span>
                           {t.criteriaFeedback?.eloquence ? ` : ${t.criteriaFeedback.eloquence}` : ''}
@@ -639,7 +639,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                         </div>
                       </div>
                       {t.corrections && t.corrections.length > 0 && (
-                        <ul className="list-disc list-inside space-y-0.5 pt-1 text-[#050505]/85 dark:text-[#E4E6EB]/85">
+                        <ul className="list-disc list-inside space-y-0.5 pt-1 text-[#0F172A]/85 dark:text-[#F1F5F9]/85">
                           {t.corrections.map((c, ci) => (
                             <li key={ci}>{c}</li>
                           ))}
@@ -652,7 +652,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
             ))}
 
           {loading && (
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] italic">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8] italic">
               {hasOpeningTurn
                 ? 'Analyse détaillée de votre argumentation en cours...'
                 : 'Ouverture de la tribune en direct...'}
@@ -667,7 +667,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                   type="button"
                   onClick={handleRetryFailed}
                   disabled={loading}
-                  className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto"
+                  className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Réessayer</span>
@@ -727,7 +727,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 <button
                   type="button"
                   onClick={() => startSession(selectedMode)}
-                  className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Nouvelle prise de parole</span>
@@ -735,7 +735,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   Fermer
                 </button>
@@ -748,7 +748,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
         {!finalVerdict && (
           <form
             onSubmit={handleSubmitTurn}
-            className="p-3 sm:p-4 border-t border-[#E4E6EB] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] flex flex-col gap-2.5"
+            className="p-3 sm:p-4 border-t border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] flex flex-col gap-2.5"
           >
             <textarea
               rows={3}
@@ -761,7 +761,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                   ? "Exposez votre argumentation à l'oral ou saisissez votre discours structuré..."
                   : 'Patientez pendant l’ouverture de la tribune...'
               }
-              className="w-full min-h-[76px] px-3.5 py-2.5 text-sm bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#8A8D91] focus:outline-none focus:ring-2 focus:ring-[#1877F2] disabled:opacity-60 resize-y"
+              className="w-full min-h-[76px] px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#475569] dark:placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8] disabled:opacity-60 resize-y"
             />
 
             <div className="flex items-center justify-between gap-2">
@@ -772,25 +772,25 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
                 className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50 ${
                   isListening
                     ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]'
+                    : 'bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 {isListening ? (
                   <MicOff className="w-4 h-4" />
                 ) : (
-                  <Mic className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <Mic className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                 )}
                 <span>{isListening ? 'Arrêter' : 'Parler (Direct)'}</span>
               </button>
 
-              <span className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums hidden sm:inline">
+              <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums hidden sm:inline">
                 {answerDraft.length}/900
               </span>
 
               <button
                 type="submit"
                 disabled={loading || !hasOpeningTurn || !answerDraft.trim()}
-                className="px-4 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-4 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Intervenir</span>

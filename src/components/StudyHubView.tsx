@@ -6,6 +6,7 @@ import {
   BookOpen,
   Bot,
   Brain,
+  Briefcase,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -15,7 +16,6 @@ import {
   Layers,
   Lock,
   NotebookPen,
-  Briefcase,
 } from 'lucide-react';
 import {
   ACADEMIC_STAGES,
@@ -206,14 +206,14 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Sub-navigation + Quick Study Tools (Facebook Surface & Pill Tabs) */}
-      <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-xs">
+      {/* Atelier Study Toolbar */}
+      <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-xs">
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
           {(
             [
               { id: 'classe', label: 'Ma Classe', Icon: BookOpen },
               { id: 'paliers', label: '16 Paliers', Icon: GraduationCap },
-              { id: 'coach', label: 'Professeurs IA', Icon: Bot },
+              { id: 'coach', label: 'Mentors IA', Icon: Bot },
               { id: 'tutoriel', label: 'Projet Fil Rouge', Icon: Layers },
               { id: 'archives', label: 'Archives', Icon: Archive },
             ] as const
@@ -225,10 +225,10 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onChangeSubView(tab.id)}
-                className={`min-h-[42px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center sm:justify-start gap-2 transition-colors cursor-pointer ${
+                className={`min-h-[42px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center sm:justify-start gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -238,16 +238,16 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E4E6EB] dark:border-[#3E4042]">
+        <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#D9E1EC] dark:border-[#243146]">
           <button
             type="button"
             disabled={!memoryAccess.allowed}
             onClick={memoryAccess.allowed ? onOpenSpacedRepetition : undefined}
             title={memoryAccess.allowed ? 'Répétition espacée' : memoryAccess.reason}
-            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               memoryAccess.allowed
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[#047857] dark:text-emerald-300 cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
             }`}
           >
             {memoryAccess.allowed ? (
@@ -256,7 +256,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
               <Lock className="w-3.5 h-3.5 shrink-0" />
             )}
             <span>
-              Répétition espacée
+              Rappels espacés
               {!memoryAccess.allowed
                 ? ` (Palier ${memoryAccess.requiredStageOrder})`
                 : dueMemoryCount > 0
@@ -269,14 +269,14 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             disabled={!notebookAccess.allowed}
             onClick={notebookAccess.allowed ? onOpenPersonalNotebook : undefined}
             title={notebookAccess.allowed ? 'Cahier personnel' : notebookAccess.reason}
-            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               notebookAccess.allowed
-                ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
             }`}
           >
             {notebookAccess.allowed ? (
-              <NotebookPen className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+              <NotebookPen className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
             ) : (
               <Lock className="w-3.5 h-3.5 shrink-0" />
             )}
@@ -289,14 +289,14 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             disabled={!enterpriseAccess.allowed}
             onClick={enterpriseAccess.allowed ? onOpenEnterpriseSimulator : undefined}
             title={enterpriseAccess.allowed ? 'Simulateurs multi-entreprises' : enterpriseAccess.reason}
-            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               enterpriseAccess.allowed
-                ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[#B45309] dark:text-amber-300 cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
             }`}
           >
             {enterpriseAccess.allowed ? (
-              <Briefcase className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <Briefcase className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400" />
             ) : (
               <Lock className="w-3.5 h-3.5 shrink-0" />
             )}
@@ -314,35 +314,36 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-100">
               <div className="space-y-1 max-w-2xl">
                 <div className="font-bold flex items-center gap-1.5 text-sm">
-                  <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                  <Lock className="w-4 h-4 text-[#B45309] dark:text-amber-400" />
                   <span>Test QI d’entrée obligatoire pour débloquer {viewingStage.title}</span>
                 </div>
                 <p>
-                  Avant de commencer les cours de cette nouvelle classe, vous devez passer le test QI de positionnement sur ses notions fondamentales. Vos archives des années précédentes restent librement consultables.
+                  Avant de démarrer les séances de cette nouvelle classe, passez le test QI de positionnement sur ses notions clés. Vos archives antérieures demeurent accessibles librement.
                 </p>
               </div>
               {onOpenEntryDiagnostic && (
                 <button
                   type="button"
                   onClick={onOpenEntryDiagnostic}
-                  className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 rounded-lg bg-[#B45309] hover:bg-amber-800 text-white font-semibold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Passer le test QI d’entrée →
                 </button>
               )}
             </div>
           )}
+
           {/* Level Selector & Class Overview */}
-          <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
+          <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div className="space-y-1">
-                <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
-                  Niveau · {getStageCycleLabel(viewingStage)} · {viewingStage.years}
+                <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
+                  Niveau Atelier · {getStageCycleLabel(viewingStage)} · {viewingStage.years}
                 </div>
-                <h1 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {viewingStage.title}
                 </h1>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] max-w-2xl">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-2xl">
                   {viewingStage.description}
                 </p>
               </div>
@@ -358,28 +359,26 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                     onSelectViewingStage(e.target.value);
                     setSemesterFilter('all');
                   }}
-                  className="min-h-[42px] px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+                  className="min-h-[42px] px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
                 >
-                  {ACADEMIC_STAGES.filter((st) => isStageAccessible(st)).map(
-                    (st) => (
-                      <option key={st.id} value={st.id}>
-                        Palier {st.order} · {st.title}
-                        {st.id === life.currentStageId
-                          ? ' (Actuelle)'
-                          : st.order < currentStage.order
-                          ? ' (Révision)'
-                          : ''}
-                      </option>
-                    )
-                  )}
+                  {ACADEMIC_STAGES.filter((st) => isStageAccessible(st)).map((st) => (
+                    <option key={st.id} value={st.id}>
+                      Palier {st.order} · {st.title}
+                      {st.id === life.currentStageId
+                        ? ' (Actuelle)'
+                        : st.order < currentStage.order
+                        ? ' (Révision)'
+                        : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
 
             {isReviewingPreviousStage && (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 text-xs">
-                <div className="text-[#050505] dark:text-[#E4E6EB] min-w-0">
-                  <strong className="text-[#1877F2] dark:text-[#4599FF]">Mode révision :</strong>{' '}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 text-xs">
+                <div className="text-[#0F172A] dark:text-[#F1F5F9] min-w-0">
+                  <strong className="text-[#0F4C81] dark:text-[#38BDF8]">Mode révision :</strong>{' '}
                   vous consultez librement une classe précédente ({viewingStage.title}). Vos cours et exercices restent accessibles à tout moment.
                 </div>
                 <button
@@ -388,7 +387,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                     onSelectViewingStage(currentStage.id);
                     setSemesterFilter('all');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold shrink-0 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold shrink-0 cursor-pointer whitespace-nowrap"
                 >
                   Revenir à {currentStage.title}
                 </button>
@@ -396,7 +395,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             )}
 
             {hasSemesters && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
                 {[
                   { val: 'all', label: `Toutes les matières (${viewingStage.courses.length})` },
                   { val: 1, label: 'Semestre 1' },
@@ -406,10 +405,10 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                     key={String(tab.val)}
                     type="button"
                     onClick={() => setSemesterFilter(tab.val as 'all' | 1 | 2)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                       semesterFilter === tab.val
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
-                        : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]'
                     }`}
                   >
                     {tab.label}
@@ -420,66 +419,58 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           </section>
 
           {/* Tronc Unifié AEHS + Apprentissage Entrelacé */}
-          <section className="rounded-xl bg-[#E7F3FF]/70 dark:bg-[#263951]/40 border border-[#1877F2]/30 p-4 sm:p-5 space-y-2.5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
-                <Compass className="w-4 h-4" />
-                <span>Tronc Souverain Unifié AEHS — Parcours Unique Sans Option</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <section className="lg:col-span-5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/25 dark:border-[#38BDF8]/25 p-4 sm:p-5 space-y-2.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
+                  <Compass className="w-4 h-4 shrink-0" />
+                  <span>Tronc Souverain Unifié AEHS</span>
+                </div>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-[#047857] dark:bg-emerald-950/70 dark:text-emerald-300">
+                  Entrelacement actif
+                </span>
               </div>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                Apprentissage Entrelacé (Interleaved) Actif
-              </span>
-            </div>
-            <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
-              Tous les apprenants suivent un parcours unique unifié combinant l’alternance de matières (comptabilité, droit OHADA, mathématiques appliquées et stratégie) pour stimuler la mémorisation long terme par <strong>l’apprentissage entrelacé</strong> et la révision spiralaire permanente.
-            </p>
-          </section>
+              <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                Parcours unique combinant l’alternance raisonnée (comptabilité, droit OHADA, logique mathématique et stratégie) par <strong>maïeutique active</strong> et révision spiralaire.
+              </p>
+            </section>
 
-          {(() => {
-            const links = getLinksForStage(viewingStage.order);
-            const nextComp = getRecommendedNextCompetency(viewingStage.order, []);
-            if (links.length === 0) return null;
-            const bridge = links[0];
-            return (
-              <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-2.5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
-                    <Layers className="w-4 h-4" />
-                    <span>Pont Interdisciplinaire & Compétence Clé</span>
-                  </div>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]">
-                    Cap : {nextComp.title}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
-                      {bridge.fromDomain} → {bridge.toDomain}
+            {(() => {
+              const links = getLinksForStage(viewingStage.order);
+              const nextComp = getRecommendedNextCompetency(viewingStage.order, []);
+              if (links.length === 0) return null;
+              const bridge = links[0];
+              return (
+                <section className="lg:col-span-7 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-2.5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
+                      <Layers className="w-4 h-4" />
+                      <span>Pont Interdisciplinaire · {bridge.fromDomain} → {bridge.toDomain}</span>
                     </div>
-                    <p className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
-                      {bridge.pedagogicalReason}
-                    </p>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
+                      Cap : {nextComp.title}
+                    </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-                    <div className="font-bold text-emerald-700 dark:text-emerald-400">
-                      Projet Intégrateur & Réalité
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">Raison pédagogique</div>
+                      <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">{bridge.pedagogicalReason}</p>
                     </div>
-                    <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
-                      {bridge.integrativeProject}
-                    </p>
-                    <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-                      Ancrage terrain : {nextComp.realWorldAnchor}
-                    </p>
+                    <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+                      <div className="font-bold text-[#047857] dark:text-emerald-400">Ancrage réel</div>
+                      <p className="text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">{bridge.integrativeProject}</p>
+                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">{nextComp.realWorldAnchor}</p>
+                    </div>
                   </div>
-                </div>
-              </section>
-            );
-          })()}
+                </section>
+              );
+            })()}
+          </div>
 
           {/* Career Posture Selector (Stage 16) */}
           {viewingStage.category === 'carriere' && (
-            <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
-              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3 shadow-xs">
+              <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                 <Briefcase className="w-4 h-4" />
                 <span>Posture de carrière active</span>
               </div>
@@ -514,14 +505,14 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                       }
                       className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
                         selected
-                          ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] ring-1 ring-[#1877F2]'
-                          : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042]'
+                          ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] ring-1 ring-[#0F4C81] dark:ring-[#38BDF8]'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146]'
                       }`}
                     >
-                      <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {track.title}
                       </div>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">{track.desc}</p>
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{track.desc}</p>
                     </button>
                   );
                 })}
@@ -532,10 +523,10 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           {/* Subject -> Chapter Hierarchy Grid */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
-                Matières & Chapitres ({displayedCourses.length})
+              <h2 className="font-display text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Matières & Ateliers ({displayedCourses.length})
               </h2>
-              <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+              <span className="text-xs text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
                 {getStageCompletedHours(viewingStage.id)}h / {viewingStage.totalHours}h
               </span>
             </div>
@@ -564,49 +555,49 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                 return (
                   <div
                     key={course.id}
-                    className={`rounded-xl bg-white dark:bg-[#242526] border p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.08)] ${
+                    className={`rounded-xl bg-white dark:bg-[#111927] border p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-xs ${
                       isCourseLocked
-                        ? 'border-[#CED0D4] dark:border-[#3E4042] opacity-80'
+                        ? 'border-[#D9E1EC] dark:border-[#243146] opacity-80'
                         : isCourseDone
                         ? 'border-emerald-300 dark:border-emerald-700'
                         : sessionsDoneCount > 0
                         ? 'border-amber-300 dark:border-amber-700'
-                        : 'border-[#CED0D4] dark:border-[#3E4042]'
+                        : 'border-[#D9E1EC] dark:border-[#243146]'
                     }`}
                   >
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
                         <span className="truncate">
                           <span className="font-mono">{course.code}</span>
                           {' · '}
                           {skillDomainLabels[course.skillDomain]}
                         </span>
                         {isCourseLocked ? (
-                          <span className="text-[#65676B] dark:text-[#B0B3B8] font-semibold flex items-center gap-1 shrink-0">
+                          <span className="text-[#475569] dark:text-[#94A3B8] font-semibold flex items-center gap-1 shrink-0">
                             <Lock className="w-3.5 h-3.5" /> Verrouillé
                           </span>
                         ) : isCourseDone ? (
-                          <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
+                          <span className="text-[#047857] dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Validé
                           </span>
                         ) : sessionsDoneCount > 0 ? (
-                          <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1 shrink-0">
+                          <span className="text-[#B45309] dark:text-amber-400 font-semibold flex items-center gap-1 shrink-0">
                             <AlertTriangle className="w-3.5 h-3.5" /> {missingCount} manq.
                           </span>
                         ) : null}
                       </div>
 
-                      <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+                      <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                         {course.name}
                       </h3>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
                         {isCourseLocked && seqAccess.blockingCourse
                           ? `Validez d’abord le cours précédent (« ${seqAccess.blockingCourse.name} ») pour débloquer ce cours.`
                           : course.description}
                       </p>
 
                       {/* Expandable Chapter Plan */}
-                      <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                      <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
                         <button
                           type="button"
                           disabled={isCourseLocked}
@@ -616,12 +607,12 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                           }}
                           className={`w-full flex items-center justify-between text-xs font-semibold py-1 ${
                             isCourseLocked
-                              ? 'text-[#8A8D91] cursor-not-allowed'
-                              : 'text-[#1877F2] dark:text-[#4599FF] cursor-pointer'
+                              ? 'text-[#64748B] cursor-not-allowed'
+                              : 'text-[#0F4C81] dark:text-[#38BDF8] cursor-pointer'
                           }`}
                         >
                           <span>
-                            Plan & Chapitres ({sessionsDoneCount}/{course.sessions.length})
+                            Plan & Séances ({sessionsDoneCount}/{course.sessions.length})
                           </span>
                           {isCourseLocked ? (
                             <Lock className="w-3.5 h-3.5" />
@@ -656,19 +647,19 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                                   }}
                                   className={`w-full p-2.5 rounded-lg border text-left text-xs transition-colors flex items-center justify-between gap-2 ${
                                     isSessionLocked
-                                      ? 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-60 cursor-not-allowed'
+                                      ? 'bg-[#EFF3F8] dark:bg-[#0B111B] border-[#D9E1EC] dark:border-[#243146] opacity-60 cursor-not-allowed'
                                       : done
                                       ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 cursor-pointer'
-                                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
+                                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] cursor-pointer'
                                   }`}
                                 >
-                                  <span className="truncate font-medium text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                                    {isSessionLocked && <Lock className="w-3 h-3 shrink-0 text-[#65676B]" />}
+                                  <span className="truncate font-medium text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                                    {isSessionLocked && <Lock className="w-3 h-3 shrink-0 text-[#475569]" />}
                                     <span>
                                       {sIdx + 1}. {ses.title.replace(/^Séance \d+\s*:\s*/, '')}
                                     </span>
                                   </span>
-                                  <span className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8] shrink-0 tabular-nums">
+                                  <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8] shrink-0 tabular-nums">
                                     {done ? 'OK' : isSessionLocked ? 'Verrouillé' : `${ses.durationHours}h`}
                                   </span>
                                 </button>
@@ -679,8 +670,8 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="space-y-3 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-                      <div className="flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="space-y-3 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
                         <span className="flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           <span>
@@ -691,19 +682,19 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                               : formatFrenchCount(course.sessions.length, 'chapitre')}
                           </span>
                         </span>
-                        <span className="font-mono font-semibold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+                        <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                           {hoursDone}h / {course.totalHours}h
                         </span>
                       </div>
 
-                      <div className="h-1.5 bg-[#E4E6EB] dark:bg-[#3A3B3C] rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-[#D9E1EC] dark:bg-[#182235] rounded-md overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${
+                          className={`h-full rounded-md transition-all ${
                             isCourseDone
-                              ? 'bg-emerald-600'
+                              ? 'bg-[#047857]'
                               : sessionsDoneCount > 0
-                              ? 'bg-amber-500'
-                              : 'bg-[#1877F2]'
+                              ? 'bg-[#B45309]'
+                              : 'bg-[#0F4C81] dark:bg-[#38BDF8]'
                           }`}
                           style={{
                             width: `${Math.min(100, Math.round((hoursDone / course.totalHours) * 100))}%`,
@@ -719,10 +710,10 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                         }}
                         className={`w-full min-h-[44px] py-2.5 px-4 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-2 ${
                           isCourseLocked
-                            ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] cursor-not-allowed'
+                            ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] cursor-not-allowed'
                             : sessionsDoneCount > 0 && !isCourseDone
-                            ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
-                            : 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
+                            ? 'bg-[#B45309] hover:bg-amber-800 text-white cursor-pointer'
+                            : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-sky-300 text-white dark:text-[#0B111B] cursor-pointer'
                         }`}
                       >
                         {isCourseLocked ? <Lock className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />}
@@ -733,7 +724,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                             ? 'Revoir & Exercices'
                             : sessionsDoneCount > 0
                             ? `Continuer (${sessionsDoneCount}/${course.sessions.length})`
-                            : 'Ouvrir plan & cours'}
+                            : 'Ouvrir atelier & cours'}
                         </span>
                       </button>
                     </div>
@@ -748,19 +739,19 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
       {/* VIEW 2: LES 16 PALIERS PAR CYCLE */}
       {activeSubView === 'paliers' && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Cursus Complet : 16 Paliers de la Maternelle au Doctorat
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                Chaque classe se débloque au mérite (heures, pratique, stage et examen QI ≥ 80 %).
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                Chaque classe se débloque au mérite (heures, pratique, stage, jury et examen QI ≥ 80 %).
               </p>
             </div>
             <select
               value={cycleFilter}
               onChange={(e) => setCycleFilter(e.target.value)}
-              className="min-h-[40px] px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="ALL">Tous les cycles</option>
               {CYCLE_ORDER.map((c) => (
@@ -774,7 +765,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           <div className="space-y-5">
             {groupedStages.map((group) => (
               <section key={group.cycle} className="space-y-2.5">
-                <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {group.cycle}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -794,45 +785,45 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                         key={stage.id}
                         className={`rounded-xl border p-4 flex flex-col justify-between gap-3 shadow-xs ${
                           isCurrent
-                            ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]'
+                            ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8]'
                             : isUnlocked
-                            ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
-                            : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75'
+                            ? 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146]'
+                            : 'bg-[#EFF3F8] dark:bg-[#0B111B] border-[#D9E1EC] dark:border-[#243146] opacity-75'
                         }`}
                       >
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                            <span className="text-[#475569] dark:text-[#94A3B8] font-medium tabular-nums">
                               Palier {stage.order} · {stage.ageLabel} · {stage.totalHours}h
                             </span>
                             {isCurrent ? (
-                              <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">Classe actuelle</span>
+                              <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Classe actuelle</span>
                             ) : isUnlocked ? (
                               missingCount > 0 ? (
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                <span className="font-semibold text-[#B45309] dark:text-amber-400">
                                   {missingCount} manq.
                                 </span>
                               ) : (
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                <span className="font-semibold text-[#047857] dark:text-emerald-400">
                                   Validé
                                 </span>
                               )
                             ) : (
-                              <span className="text-[#65676B] flex items-center gap-1">
+                              <span className="text-[#475569] flex items-center gap-1">
                                 <Lock className="w-3.5 h-3.5" /> À mériter
                               </span>
                             )}
                           </div>
-                          <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                          <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                             {stage.title}
                           </div>
-                          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] line-clamp-2">
+                          <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2">
                             {stage.subtitle}
                           </p>
                         </div>
 
-                        <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between">
-                          <span className="text-xs font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                        <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between">
+                          <span className="text-xs font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
                             {doneHours}h / {stage.totalHours}h · {stage.courses.length} matières
                           </span>
                           {isUnlocked && (
@@ -842,7 +833,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                                 onSelectViewingStage(stage.id);
                                 onChangeSubView('classe');
                               }}
-                              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                             >
                               <span>{isPastStage ? 'Revoir' : 'Ouvrir'}</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -858,20 +849,20 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           </div>
 
           {/* Université Permanente & Évolution Continue (Ch. 11) */}
-          <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
+          <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   Université Permanente &amp; Moteur d’Évolution Continue (Ch. 11)
                 </div>
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                   10 Spécialisations Ouvertes &amp; Programmes Versionnés
                 </h3>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   Après les 16 paliers gratuits, poursuivez dans des domaines évolutifs. Toute suggestion IA reste un <strong>brouillon</strong> jusqu’à validation humaine éditoriale (versions archivées et restaurables).
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[11px] font-semibold">
+              <span className="px-2.5 py-1 rounded-md bg-[#EFF3F8] dark:bg-[#182235] text-[11px] font-semibold">
                 {evoSpecializations.length || 10} domaines actifs
               </span>
             </div>
@@ -881,12 +872,12 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                 {evoSpecializations.map((sp) => (
                   <div
                     key={sp.id}
-                    className="p-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+                    className="p-2.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]"
                   >
-                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB] truncate" title={sp.title}>
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate" title={sp.title}>
                       {sp.title}
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Cycle : {sp.cycleCadence}</div>
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Cycle : {sp.cycleCadence}</div>
                   </div>
                 ))}
               </div>
@@ -898,34 +889,34 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                 value={evoTopic}
                 onChange={(e) => setEvoTopic(e.target.value)}
                 placeholder="Proposer une actualisation scientifique / normative (ex: IA agentique, IFRS S1/S2)..."
-                className="flex-1 min-w-[240px] px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="flex-1 min-w-[240px] px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <button
                 type="submit"
                 disabled={evoLoading || evoTopic.trim().length < 4}
-                className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white font-bold cursor-pointer whitespace-nowrap"
               >
                 {evoLoading ? 'Veille en cours...' : 'Générer un brouillon IA (non publié)'}
               </button>
             </form>
             {evoStatusMsg && (
-              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{evoStatusMsg}</div>
+              <div className="text-xs font-semibold text-[#047857] dark:text-emerald-300">{evoStatusMsg}</div>
             )}
 
             {evoVersions.length > 0 && (
               <div className="space-y-1.5 text-xs">
-                <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Historique récent des révisions de cours ({evoVersions.length})
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {evoVersions.slice(0, 4).map((v) => (
                     <div
                       key={v.id}
-                      className="p-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] flex items-start justify-between gap-2"
+                      className="p-2.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex items-start justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="font-bold truncate">v{v.versionNumber} · {v.title}</div>
-                        <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           Responsable : {v.editorialOwner} · Statut : <strong>{v.status}</strong>
                         </div>
                       </div>
@@ -938,7 +929,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
         </div>
       )}
 
-      {/* VIEW 3: PROFESSEURS IA & COACH */}
+      {/* VIEW 3: MENTORS IA */}
       {activeSubView === 'coach' && (
         <AiCoachTab life={life} currentStage={currentStage} onRewardCoins={onRewardCoins} />
       )}

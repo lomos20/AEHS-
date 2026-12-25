@@ -17,8 +17,6 @@ import {
   Mic,
   Layers,
   Award,
-  Eye,
-  Briefcase,
   SlidersHorizontal,
 } from 'lucide-react';
 import { TutorialProjectHub } from './TutorialProjectHub';
@@ -110,7 +108,6 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
   );
   const canAccessBeyond = effectiveStageOrder >= 9;
   const canAccessEloquence = effectiveStageOrder >= 5;
-  const canAccessGeneralJury = effectiveStageOrder >= 9;
 
   const [hubTab, setHubTab] = useState<'tutorial' | 'aligned' | 'beyond'>(() =>
     initialTab === 'beyond' && !canAccessBeyond ? 'aligned' : initialTab
@@ -374,21 +371,21 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Mode Switch */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
               <Compass className="w-4 h-4" />
-              <span>Projets Tutoriels, Stages & Missions d’État · AEHS</span>
+              <span>Projets Tutoriels, Stages Pratiques & Missions d’État · Atelier AEHS</span>
             </div>
-            <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Hub des Projets Tutoriels (Maternelle → Fin d’études), Stages & Soutenances
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Atelier des Stages, Projets Tutoriels & Soutenances
             </h2>
-            <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
-              Réalisez pas à pas le Projet Tutoriel de chaque palier (16 projets progressifs de la 1re Maternelle à la Vie Professionnelle), validez vos stages de classe et explorez les Missions d’État.
+            <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+              Réalisez pas à pas le Projet Tutoriel de chaque palier (16 projets progressifs de la 1re Maternelle à la Vie Professionnelle), validez vos stages de terrain et explorez les Missions d’État.
             </p>
-            <div className="mt-2 inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-              <span>Stage simulé AEHS — environnement virtuel pédagogique (ne constitue pas une attestation de stage professionnel réel). Les « jours » sont pédagogiques : avancez à votre rythme.</span>
+            <div className="mt-2 inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-[11px] font-semibold text-[#B45309] dark:text-amber-200">
+              <span>Stage simulé AEHS — environnement virtuel pédagogique (ne constitue pas une attestation de stage professionnel réel). Avancez à votre rythme.</span>
             </div>
           </div>
           {onOpenEloquence && (
@@ -401,14 +398,14 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                   ? 'Atelier Éloquence, Politique & Crise'
                   : 'Débloqué au Palier 5 · 3e & 4e Primaire'
               }
-              className={`px-4 py-2.5 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-4 py-2.5 border text-xs font-semibold rounded-lg flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                 canAccessEloquence
-                  ? 'bg-[#1877F2] hover:bg-[#166FE5] border-[#1877F2] text-white cursor-pointer'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+                  ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] border-transparent text-white cursor-pointer'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] cursor-not-allowed opacity-75'
               }`}
             >
               {canAccessEloquence ? (
-                <Mic className="w-4 h-4 text-white" />
+                <Mic className="w-4 h-4" />
               ) : (
                 <Lock className="w-4 h-4 shrink-0" />
               )}
@@ -421,29 +418,29 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+        <div className="flex flex-wrap gap-2 pt-3 border-t border-[#D9E1EC] dark:border-[#243146]">
           <button
             type="button"
             onClick={() => setHubTab('tutorial')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               hubTab === 'tutorial'
-                ? 'bg-[#1877F2] text-white'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Projet Tutoriel (Maternelle → Fin d’études)</span>
+            <span>Projet Tutoriel (16 Paliers)</span>
           </button>
           <button
             type="button"
             onClick={() => setHubTab('aligned')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               hubTab === 'aligned'
-                ? 'bg-[#1877F2] text-white'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
             }`}
           >
-            Stages & Projets du Parcours (Rythme des Classes)
+            Stages & Projets du Parcours
           </button>
           <button
             type="button"
@@ -454,12 +451,12 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                 ? 'Missions d’État hors classe'
                 : 'Débloqué au Palier 9 · 5e & 6e Humanités'
             }
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               !canAccessBeyond
-                ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] cursor-not-allowed opacity-75'
+                ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] cursor-not-allowed opacity-75'
                 : hubTab === 'beyond'
-                ? 'bg-[#1877F2] text-white cursor-pointer'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] cursor-pointer'
             }`}
           >
             {canAccessBeyond ? (
@@ -501,11 +498,11 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
             />
           )}
 
-          {/* Sub-Filters: Stage d'observation, Pratique professionnelle, Stage professionnel, Compatibles */}
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
-              <SlidersHorizontal className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
-              <span>Filtrer par nature d’expérience académique :</span>
+          {/* Sub-Filters */}
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <SlidersHorizontal className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+              <span>Filtrer par expérience académique :</span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -514,7 +511,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                 { id: 'observation', label: 'Stages d’observation (Maternelle/Primaire)' },
                 { id: 'pratique', label: 'Pratiques professionnelles (PME/Ateliers)' },
                 { id: 'pro', label: 'Stages professionnels (L1–Doctorat)' },
-                { id: 'compatible', label: '★ Uniquement mes compétences compatibles' },
+                { id: 'compatible', label: 'Compétences compatibles' },
               ].map((filterItem) => {
                 const active = internshipFilter === filterItem.id;
                 return (
@@ -522,10 +519,10 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                     key={filterItem.id}
                     type="button"
                     onClick={() => setInternshipFilter(filterItem.id as any)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#1877F2] text-white'
-                        : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB]'
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                     }`}
                   >
                     {filterItem.label}
@@ -583,24 +580,24 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
               return (
                 <div
                   key={stage.id}
-                  className={`rounded-2xl p-5 border flex flex-col justify-between space-y-4 transition-all ${
+                  className={`rounded-xl p-5 border flex flex-col justify-between space-y-4 transition-all ${
                     isDone
-                      ? 'bg-emerald-50/40 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800'
+                      ? 'bg-emerald-50/40 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800'
                       : canParticipate
-                      ? 'bg-white dark:bg-[#242526] border-[#1877F2]/40 dark:border-[#4599FF]/40 shadow-sm'
-                      : 'bg-[#F0F2F5]/80 dark:bg-[#18191A]/50 border-[#CED0D4] dark:border-[#3E4042] opacity-80'
+                      ? 'bg-white dark:bg-[#111927] border-[#0F4C81]/35 dark:border-[#38BDF8]/35 shadow-xs'
+                      : 'bg-[#EFF3F8]/80 dark:bg-[#0B111B]/60 border-[#D9E1EC] dark:border-[#243146] opacity-80'
                   }`}
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between text-xs gap-2">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
+                          className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${
                             req?.category === 'stage_observation'
-                              ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30'
+                              ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border-[#0F4C81]/25'
                               : req?.category === 'pratique_pro'
-                              ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                              : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30'
+                              ? 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                              : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border-[#0F4C81]/25'
                           }`}
                         >
                           {req?.category === 'stage_observation'
@@ -609,52 +606,51 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                             ? 'Pratique Professionnelle'
                             : 'Stage Professionnel'}
                         </span>
-                        <span className="text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                        <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                           {stage.ageLabel}
                         </span>
                       </div>
 
                       {isDone ? (
-                        <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
+                        <span className="text-[#047857] dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Accompli
                         </span>
                       ) : !isUnlocked ? (
-                        <span className="text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-1 shrink-0">
+                        <span className="text-[#475569] dark:text-[#94A3B8] flex items-center gap-1 shrink-0">
                           <Lock className="w-3.5 h-3.5" /> Classe fermée
                         </span>
                       ) : !isCompetencyReady ? (
-                        <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1 shrink-0 text-[11px]">
+                        <span className="text-[#B45309] dark:text-amber-400 font-semibold flex items-center gap-1 shrink-0 text-[11px] tabular-nums">
                           <Lock className="w-3.5 h-3.5" /> Compétences à consolider ({compat.pct}%)
                         </span>
                       ) : (
-                        <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1 shrink-0 text-[11px]">
+                        <span className="text-[#047857] dark:text-emerald-400 font-bold flex items-center gap-1 shrink-0 text-[11px]">
                           <Sparkles className="w-3.5 h-3.5" /> Compatible & Disponible
                         </span>
                       )}
                     </div>
 
                     <div>
-                      <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                      <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {stage.workshop.title}
                       </h3>
-                      <div className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] mt-0.5">
+                      <div className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] mt-0.5">
                         Domaine : {req?.domain || stage.workshop.location}
                       </div>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed mt-1">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed mt-1">
                         {stage.workshop.description}
                       </p>
                     </div>
 
-                    {/* Competency Readiness / Humble Proposal Feedback */}
                     {!isCompetencyReady ? (
-                      <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                          <span>Jauge d’adéquation aux compétences :</span>
-                          <span className="font-mono">{compat.pct}%</span>
+                      <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-[#B45309] dark:text-amber-200">
+                          <span>Jauge d’adéquation :</span>
+                          <span className="font-mono tabular-nums">{compat.pct}%</span>
                         </div>
-                        <div className="h-1.5 bg-amber-200 dark:bg-amber-900/60 rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-amber-200 dark:bg-amber-900/60 rounded-md overflow-hidden">
                           <div
-                            className="h-full bg-amber-600 rounded-full transition-all"
+                            className="h-full bg-[#B45309] rounded-md transition-all"
                             style={{ width: `${compat.pct}%` }}
                           />
                         </div>
@@ -666,9 +662,9 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
+                      <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
                         <div className="font-bold flex items-center gap-1.5 text-[11px]">
-                          <Award className="w-3.5 h-3.5 text-emerald-600" />
+                          <Award className="w-3.5 h-3.5 text-[#047857]" />
                           <span>Profil compatible validé en toute humilité</span>
                         </div>
                         <p className="text-[11px] leading-relaxed italic">
@@ -678,8 +674,8 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
+                  <div className="pt-3 border-t border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-[#475569] dark:text-[#94A3B8] truncate max-w-[200px]">
                       {stage.title}
                     </span>
                     <div className="flex items-center gap-2">
@@ -716,12 +712,12 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                                 ? 'Terminez d’abord le stage ET le projet tutoriel de cette classe'
                                 : 'Passer la soutenance officielle devant les 3 membres du Jury IA'
                             }
-                            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                            className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 ${
                               isJuryDone
-                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 cursor-pointer'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[#047857] dark:text-emerald-300 cursor-pointer'
                                 : canOpenJury
-                                ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 cursor-pointer'
-                                : 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] cursor-not-allowed opacity-70'
+                                ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                                : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] cursor-not-allowed opacity-70'
                             }`}
                           >
                             {isJuryDone ? (
@@ -748,12 +744,12 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                         type="button"
                         onClick={() => handleOpenWorkshop(stage)}
                         disabled={!canParticipate}
-                        className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           !canParticipate
-                            ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] cursor-not-allowed'
+                            ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] cursor-not-allowed'
                             : isDone
-                            ? 'bg-[#050505] dark:bg-[#3A3B3C] hover:opacity-90 text-white'
-                            : 'bg-[#1877F2] hover:bg-[#166FE5] text-white'
+                            ? 'bg-[#0F172A] dark:bg-[#182235] hover:opacity-90 text-white'
+                            : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white'
                         }`}
                       >
                         {!isCompetencyReady
@@ -771,7 +767,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
         </div>
       ) : canAccessBeyond ? (
         <div className="space-y-4">
-          <div className="p-4 bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 rounded-xl text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+          <div className="p-4 bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
             <strong>Missions d’État & Haute Immersion :</strong> Ces stages d’immersion de haut rang (Banque Centrale, ZLECAf, M&A, Cyber-souveraineté, Thèse Doctorale) sont débloqués à partir des Humanités (Palier 9).
           </div>
 
@@ -783,31 +779,31 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
               return (
                 <div
                   key={mission.id}
-                  className={`rounded-2xl p-5 border flex flex-col justify-between space-y-4 ${
+                  className={`rounded-xl p-5 border flex flex-col justify-between space-y-4 ${
                     isDone
                       ? 'bg-emerald-50/40 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800'
-                      : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
+                      : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146]'
                   }`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs gap-2">
-                      <span className="text-[#1877F2] dark:text-[#4599FF] font-semibold truncate">
+                      <span className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold truncate">
                         {mission.categoryLabel}
                       </span>
-                      <span className="font-mono text-[#65676B] dark:text-[#B0B3B8] shrink-0">{mission.difficulty}</span>
+                      <span className="font-mono text-[#475569] dark:text-[#94A3B8] shrink-0">{mission.difficulty}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">{mission.title}</h3>
-                    <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-medium">{mission.institution}</div>
-                    <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{mission.description}</p>
+                    <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">{mission.title}</h3>
+                    <div className="text-xs text-[#475569] dark:text-[#94A3B8] font-medium">{mission.institution}</div>
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{mission.description}</p>
                   </div>
 
-                  <div className="pt-3 border-t border-[#E4E6EB] dark:border-[#3E4042] flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-2">
                     {isDone ? (
-                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                      <span className="text-xs font-semibold text-[#047857] dark:text-emerald-400 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Mission validée
                       </span>
                     ) : (
-                      <span className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Accès libre</span>
+                      <span className="text-xs text-[#475569] dark:text-[#94A3B8]">Accès libre</span>
                     )}
 
                     <div className="flex items-center gap-2">
@@ -823,10 +819,10 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                               topicPrompt: mission.situation,
                             })
                           }
-                          className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                             isJuryDone
-                              ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB]'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[#047857] dark:text-emerald-300'
+                              : 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                           }`}
                         >
                           <Users className="w-3.5 h-3.5" />
@@ -837,7 +833,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenMission(mission)}
-                        className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {isDone ? 'Voir rapport & note' : 'Ouvrir mission'}
                       </button>
@@ -849,12 +845,12 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-white">
-            <Lock className="w-4 h-4 text-amber-500" />
+        <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-white">
+            <Lock className="w-4 h-4 text-[#B45309]" />
             <span>Missions d’État verrouillées avant le Palier 9</span>
           </div>
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             Progressez dans vos classes actuelles et vos stages alignés pour débloquer les missions de haute gouvernance (Banque Centrale, ZLECAf, M&A, Thèse Doctorale) au Palier 9 · 5e & 6e Humanités.
           </p>
         </div>
@@ -862,14 +858,14 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
 
       {/* Modal for Workshop OR Beyond-Class Mission */}
       {(activeStage || activeMission) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
-            <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B111B]/70 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
+            <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between">
               <div>
-                <div className="text-xs text-[#1877F2] dark:text-[#4599FF] font-medium">
+                <div className="text-xs text-[#0F4C81] dark:text-[#38BDF8] font-medium">
                   {activeStage ? activeStage.workshop.location : activeMission?.institution}
                 </div>
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {activeStage ? activeStage.workshop.title : activeMission?.title}
                 </h3>
               </div>
@@ -879,30 +875,30 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                   setActiveStage(null);
                   setActiveMission(null);
                 }}
-                className="p-2 text-[#65676B] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+                className="p-2 text-[#475569] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
-              <div className="bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-2">
-                <div className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">Contexte & Enjeu Réel</div>
-                <p className="text-sm text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+              <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 space-y-2">
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Contexte & Enjeu Réel</div>
+                <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                   {activeStage ? activeStage.workshop.situation : activeMission?.situation}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">Livrables & Étapes</div>
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Livrables & Étapes</div>
                 <ul className="space-y-2">
                   {(activeStage ? activeStage.workshop.tasks : activeMission?.deliverables || []).map(
                     (task, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 text-xs text-[#050505] dark:text-[#E4E6EB] bg-white dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-3"
+                        className="flex items-start gap-2.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-lg p-3"
                       >
-                        <span className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF]">{idx + 1}.</span>
+                        <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">{idx + 1}.</span>
                         <span>{task}</span>
                       </li>
                     )
@@ -913,7 +909,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
               {isBlockedByPrep && activeStage && (
                 <div className="space-y-3">
                   <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                    <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <Lock className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                     <div>
                       <strong>Séance de pré-entraînement obligatoire requise :</strong> validez d’abord les 3 drills guidés + l’audit d’anomalie de {activeStage.title} ci-dessous avant de soumettre votre dossier de stage.
                     </div>
@@ -934,14 +930,14 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
               <form onSubmit={handleSubmit} className="space-y-3">
                 {isActiveAlreadyValidated && (
                   <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
                     <span>
                       Ce dossier a déjà été validé et confirmé dans votre parcours (consultation en lecture seule · nouvelle validation verrouillée).
                     </span>
                   </div>
                 )}
 
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   {activeStage
                     ? activeStage.workshop.reflectionPrompt
                     : activeMission?.reflectionPrompt}
@@ -998,7 +994,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                 {feedback && rubricResult && (
                   <div className="space-y-1.5">
                     {submittedAt && (
-                      <div className="text-[11px] font-medium text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
                         Dossier archivé le {formatSubmissionDate(submittedAt)} · consultable à tout moment via le document Word ci-dessus.
                       </div>
                     )}
@@ -1022,17 +1018,17 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
                       setActiveStage(null);
                       setActiveMission(null);
                     }}
-                    className="px-4 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg cursor-pointer"
                   >
                     Fermer
                   </button>
                   <button
                     type="submit"
                     disabled={isActiveAlreadyValidated || isBlockedByPrep || loading || !responseText.trim()}
-                    className={`px-5 py-2.5 text-xs font-semibold rounded-xl flex items-center gap-1.5 ${
+                    className={`px-5 py-2.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 ${
                       isActiveAlreadyValidated
-                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-400 cursor-not-allowed'
-                        : 'bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white cursor-pointer'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-400 cursor-not-allowed'
+                        : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white cursor-pointer'
                     }`}
                   >
                     {isActiveAlreadyValidated ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}

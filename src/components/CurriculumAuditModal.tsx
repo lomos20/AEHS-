@@ -110,18 +110,18 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl animate-fade-in my-8 max-h-[90vh] flex flex-col">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl animate-fade-in my-8 max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E4E6EB] dark:border-[#3E4042] shrink-0">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#D9E1EC] dark:border-[#243146] shrink-0">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+              <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
               <span>Contrôle de Conformité Académique & Protection des Acquis</span>
             </div>
-            <h2 className="text-xl font-extrabold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
               Mise à Niveau du Cursus de {learnerName}
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Vérification stricte de la complétion des cours ajoutés et mis à jour par l’Académie.
             </p>
           </div>
@@ -129,7 +129,7 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-[#65676B] hover:text-[#050505] dark:text-[#B0B3B8] dark:hover:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -137,7 +137,7 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
 
         {/* Data Persistence Guarantee Banner */}
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl p-4 text-xs text-emerald-950 dark:text-emerald-200 flex items-start gap-3 shrink-0">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-5 h-5 text-[#047857] dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="font-bold text-sm">Garantie Totale de Conservation des Données</div>
             <p className="leading-relaxed">
@@ -149,34 +149,34 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
 
         {/* Metric Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center shrink-0">
-          <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-3.5 space-y-1">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-medium">Séances Validées</div>
-            <div className="text-lg font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-3.5 space-y-1">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-medium">Séances Validées</div>
+            <div className="text-lg font-mono font-extrabold text-[#047857] dark:text-emerald-400 tabular-nums">
               {completedUnlockedSessions}
             </div>
           </div>
 
-          <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-3.5 space-y-1">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-medium">Séances au Programme</div>
-            <div className="text-lg font-mono font-extrabold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-3.5 space-y-1">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-medium">Séances au Programme</div>
+            <div className="text-lg font-mono font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {totalUnlockedSessions}
             </div>
           </div>
 
-          <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-3.5 space-y-1">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-medium">À Compléter</div>
+          <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-3.5 space-y-1">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-medium">À Compléter</div>
             <div
-              className={`text-lg font-mono font-extrabold ${
-                totalMissingSessions === 0 ? 'text-emerald-600' : 'text-amber-600'
+              className={`text-lg font-mono font-extrabold tabular-nums ${
+                totalMissingSessions === 0 ? 'text-[#047857] dark:text-emerald-400' : 'text-[#B45309] dark:text-amber-400'
               }`}
             >
               {totalMissingSessions}
             </div>
           </div>
 
-          <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-3.5 space-y-1">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-medium">Couverture Réelle</div>
-            <div className="text-lg font-mono font-extrabold text-[#1877F2] dark:text-[#4599FF]">
+          <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-3.5 space-y-1">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-medium">Couverture Réelle</div>
+            <div className="text-lg font-mono font-extrabold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
               {overallPct}%
             </div>
           </div>
@@ -184,9 +184,9 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
 
         {/* Scrollable Stage-by-Stage Detailed Status */}
         <div className="flex-1 overflow-y-auto space-y-4 pr-1 custom-scrollbar">
-          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+          <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-between">
             <span>État Détaillé des Paliers Débloqués</span>
-            <span className="text-slate-500 font-normal">
+            <span className="text-[#475569] dark:text-[#94A3B8] font-normal">
               {stageAudits.filter((s) => s.isFullyCompleted).length} / {stageAudits.length} paliers complets à 100%
             </span>
           </div>
@@ -197,32 +197,32 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
               className={`rounded-2xl p-5 border space-y-3 transition-colors ${
                 audit.isFullyCompleted
                   ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800'
-                  : 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700/70 shadow-xs'
+                  : 'bg-white dark:bg-[#0B111B] border-amber-300 dark:border-amber-700/70 shadow-xs'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
+                    <span className="font-display font-extrabold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
                       {audit.stage.title}
                     </span>
-                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
                       ({audit.stage.ageLabel})
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                     {audit.stageCompletedSessions} / {audit.stageTotalSessions} séances validées
                   </div>
                 </div>
 
                 <div>
                   {audit.isFullyCompleted ? (
-                    <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center gap-1 border border-emerald-400">
+                    <span className="px-3 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center gap-1 border border-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Validé à 100%</span>
                     </span>
                   ) : (
-                    <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs flex items-center gap-1 border border-amber-400">
+                    <span className="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold text-xs flex items-center gap-1 border border-amber-400">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>Mise à niveau : {formatFrenchCount(audit.missingCount, 'séance restante', 'séances restantes')}</span>
                     </span>
@@ -232,8 +232,8 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
 
               {/* List of missing courses / sessions if any */}
               {!audit.isFullyCompleted && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                  <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2">
+                  <div className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                     Séances à pratiquer pour finaliser ce palier :
                   </div>
                   <div className="space-y-1.5">
@@ -250,20 +250,20 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
                       return (
                         <div
                           key={course.id}
-                          className={`bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs ${
+                          className={`bg-[#EFF3F8] dark:bg-[#182235] p-3 rounded-xl border border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-3 text-xs ${
                             !seqAccess.allowed ? 'opacity-75' : ''
                           }`}
                         >
                           <div className="space-y-0.5 max-w-md">
-                            <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                               {seqAccess.allowed ? (
-                                <BookOpen className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+                                <BookOpen className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                               ) : (
-                                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                                <Lock className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8]" />
                               )}
                               <span>{course.name} ({course.code})</span>
                             </div>
-                            <div className="text-slate-500 dark:text-slate-400 text-[11px]">
+                            <div className="text-[#475569] dark:text-[#94A3B8] text-[11px]">
                               {seqAccess.allowed
                                 ? missingSessions.map((s) => s.title.replace(/^Séance \d+\s*:\s*/, '')).join(', ')
                                 : `Validez d'abord le cours précédent : « ${seqAccess.blockingCourse?.name} »`}
@@ -280,8 +280,8 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
                             }}
                             className={`px-3 py-1.5 font-bold text-xs rounded-lg flex items-center gap-1 transition-colors shrink-0 ${
                               seqAccess.allowed
-                                ? 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer shadow-xs'
-                                : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                                ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] cursor-pointer shadow-xs'
+                                : 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8] cursor-not-allowed'
                             }`}
                           >
                             {seqAccess.allowed ? (
@@ -307,8 +307,8 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
             {totalMissingSessions === 0
               ? '✨ Félicitations ! Votre cursus est rigoureusement à jour sur tous vos paliers ouverts.'
               : 'Cliquez sur « Étudier & Pratiquer » pour accéder directement aux séances à compléter.'}
@@ -316,7 +316,7 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
+            className="px-5 py-2.5 bg-[#0F172A] dark:bg-[#182235] hover:bg-[#1E293B] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
           >
             Fermer l'audit
           </button>

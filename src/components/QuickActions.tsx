@@ -39,26 +39,25 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         {
           id: 'qa_class',
           label: 'Ma Classe',
-          sublabel: 'Cours et jeux',
+          sublabel: 'Ateliers & jeux',
           iconName: 'BookOpen',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
           action: { kind: 'primary', tab: 'etudier', studyView: 'classe' },
         },
-
         {
           id: 'qa_tutoriel',
           label: 'Mon Projet',
           sublabel: 'Atelier créatif',
           iconName: 'Layers',
-          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400',
           action: { kind: 'primary', tab: 'etudier', studyView: 'tutoriel' },
         },
         {
           id: 'qa_coach',
-          label: 'Parler au Tuteur',
-          sublabel: 'Aide orale simple',
+          label: 'Tuteur Oral',
+          sublabel: 'Aide guidée simple',
           iconName: 'Bot',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400',
           action: { kind: 'primary', tab: 'etudier', studyView: 'coach' },
         },
       ];
@@ -68,10 +67,10 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       return [
         {
           id: 'qa_courses',
-          label: 'Mes Cours',
-          sublabel: 'Plan & séances',
+          label: 'Mes Matières',
+          sublabel: 'Plan & maïeutique',
           iconName: 'BookOpen',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
           action: { kind: 'primary', tab: 'etudier', studyView: 'classe' },
         },
         {
@@ -79,15 +78,15 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           label: 'Bibliothèque',
           sublabel: 'SYSCOHADA 1–9 & Lois',
           iconName: 'Library',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
           action: { kind: 'primary', tab: 'ressources', resourceTab: 'library' },
         },
         {
           id: 'qa_coach',
-          label: 'Professeurs IA',
+          label: 'Mentors IA',
           sublabel: 'Méthode Socrate',
           iconName: 'Bot',
-          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400',
           action: { kind: 'primary', tab: 'etudier', studyView: 'coach' },
         },
         {
@@ -95,7 +94,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           label: 'Multi-Entreprises',
           sublabel: 'Cas pratiques',
           iconName: 'Building2',
-          toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+          toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400',
           action: { kind: 'route', service: 'enterprise' },
         },
       ];
@@ -106,9 +105,9 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         {
           id: 'qa_director',
           label: 'Direction IA',
-          sublabel: 'Télémétrie live',
+          sublabel: 'Pilotage global',
           iconName: 'Activity',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
           action: { kind: 'modal', modal: 'director' },
         },
         {
@@ -116,7 +115,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           label: 'Audit Cursus',
           sublabel: 'Conformité',
           iconName: 'ClipboardCheck',
-          toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+          toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400',
           action: { kind: 'modal', modal: 'audit' },
         },
         {
@@ -124,7 +123,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           label: 'République AEHS',
           sublabel: 'Gouvernance',
           iconName: 'Landmark',
-          toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+          toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
           action: { kind: 'route', service: 'republic' },
         },
         {
@@ -132,20 +131,19 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           label: 'Outils Pro',
           sublabel: 'SYSCOHADA & DGI',
           iconName: 'Calculator',
-          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+          toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400',
           action: { kind: 'route', service: 'tools_syscohada' },
         },
       ];
     }
 
-    // Professionnel default
     return [
       {
         id: 'qa_ent',
         label: 'Entreprises',
         sublabel: 'Simulateur PME',
         iconName: 'Building2',
-        toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+        toneClass: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400',
         action: { kind: 'route', service: 'enterprise' },
       },
       {
@@ -153,7 +151,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         label: 'SYSCOHADA & Paie',
         sublabel: 'Suite financière',
         iconName: 'Calculator',
-        toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+        toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
         action: { kind: 'route', service: 'tools_syscohada' },
       },
       {
@@ -161,7 +159,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         label: 'Emploi & CV',
         sublabel: 'Offres & écarts',
         iconName: 'Briefcase',
-        toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+        toneClass: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400',
         action: { kind: 'route', service: 'career_search' },
       },
       {
@@ -169,7 +167,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         label: 'Jurys & Défis',
         sublabel: 'Soutenances',
         iconName: 'Trophy',
-        toneClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
+        toneClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
         action: { kind: 'primary', tab: 'defis' },
       },
     ];
@@ -178,10 +176,12 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   const isKids = uiMode === 'maternelle_primaire';
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-        {isKids ? 'Tes raccourcis rapides' : 'Accès rapide'}
-      </h2>
+    <section className="space-y-2.5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+          {isKids ? 'Tes raccourcis Atelier' : 'Accès directs Atelier'}
+        </h2>
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {actions.map((item) => {
           const access = checkServiceAccess(item.action, life, currentStage, { founderUnlimited });
@@ -195,18 +195,18 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
               onClick={() => {
                 if (!locked) onSelectAction(item.action);
               }}
-              className={`p-3.5 rounded-xl border text-left transition-colors flex items-center gap-3 min-h-[60px] shadow-xs ${
+              className={`p-3.5 rounded-xl border text-left transition-colors flex items-center gap-3 min-h-[62px] ${
                 locked
-                  ? 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
-                  : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
+                  ? 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
+                  : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] cursor-pointer shadow-xs'
               }`}
             >
               <span
                 className={`${
                   isKids ? 'w-11 h-11' : 'w-10 h-10'
-                } rounded-full flex items-center justify-center shrink-0 ${
+                } rounded-lg flex items-center justify-center shrink-0 ${
                   locked
-                    ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+                    ? 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8]'
                     : item.toneClass
                 }`}
               >
@@ -217,14 +217,14 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
                 )}
               </span>
               <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+                <div className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                   {item.label}
                 </div>
                 <div
                   className={`text-[11px] truncate ${
                     locked
-                      ? 'font-semibold text-amber-700 dark:text-amber-400'
-                      : 'text-[#65676B] dark:text-[#B0B3B8]'
+                      ? 'font-semibold text-[#B45309] dark:text-amber-400'
+                      : 'text-[#475569] dark:text-[#94A3B8]'
                   }`}
                 >
                   {locked ? `Palier ${access.requiredStageOrder} requis` : item.sublabel}

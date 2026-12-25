@@ -49,7 +49,7 @@ export function initNativeAndroid(): void {
 
   if (isNativeAndroid()) {
     StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#1877F2' }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#0F4C81' }).catch(() => {});
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
 
     CapApp.addListener('backButton', ({ canGoBack }) => {

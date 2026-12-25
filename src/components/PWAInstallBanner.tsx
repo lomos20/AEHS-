@@ -90,26 +90,26 @@ const InstallGuideModal: React.FC<{
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-            <Smartphone className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <Smartphone className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>Installer AEHS sur Smartphone (Android / APK)</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="p-1.5 rounded-lg text-[#65676B] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+            className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+        <div className="p-5 space-y-4 text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
           {isIOS ? (
-            <div className="p-3.5 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 space-y-1.5">
-              <div className="font-bold flex items-center gap-1.5 text-[#1877F2] dark:text-[#4599FF]">
+            <div className="p-3.5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5 text-[#0F4C81] dark:text-[#38BDF8]">
                 <Share2 className="w-3.5 h-3.5" />
                 <span>Installation sur iPhone / iPad (Safari)</span>
               </div>
@@ -135,9 +135,9 @@ const InstallGuideModal: React.FC<{
             </div>
           )}
 
-          <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
             <div className="font-bold">Option 2 — Générer un fichier .APK Android (PWABuilder)</div>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               Le manifeste PWA, le service worker hors ligne et les icônes 192px / 512px / maskable sont prêts. Après publication de l’application, copiez son lien public ci-dessous puis collez-le sur <strong>pwabuilder.com</strong> → <strong>Package for stores</strong> → <strong>Android (APK)</strong>.
             </p>
             {appUrl && (
@@ -146,12 +146,12 @@ const InstallGuideModal: React.FC<{
                   type="text"
                   readOnly
                   value={appUrl}
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] font-mono text-[10px]"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[10px]"
                 />
                 <button
                   type="button"
                   onClick={handleCopyUrl}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? 'Copié' : 'Copier'}</span>
@@ -163,7 +163,7 @@ const InstallGuideModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer transition-colors"
           >
             Compris
           </button>
@@ -190,7 +190,7 @@ export const PWAInstallButton: React.FC = () => {
             setShowGuide(true);
           }
         }}
-        className="px-2.5 sm:px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="px-2.5 sm:px-3 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         title="Installer AEHS sur votre smartphone ou générer un APK"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
@@ -215,13 +215,13 @@ export const PWAInstallCard: React.FC = () => {
 
   return (
     <>
-      <div className="rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+          <div className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>Installer AEHS sur Smartphone (Android / iOS / APK)</span>
           </div>
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             Installez l’application directement sur votre écran d’accueil (plein écran & hors ligne) ou obtenez un fichier .APK via PWABuilder.
           </p>
         </div>
@@ -235,7 +235,7 @@ export const PWAInstallCard: React.FC = () => {
               setShowGuide(true);
             }
           }}
-          className="px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
         >
           <Download className="w-4 h-4" />
           <span>{canInstall ? 'Installer l’App' : 'Voir le guide APK'}</span>
@@ -262,7 +262,7 @@ const ProdSWUpdater: React.FC = () => {
     <button
       type="button"
       onClick={() => updateServiceWorker(true)}
-      className="fixed bottom-4 right-4 z-40 px-3.5 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl shadow-lg flex items-center gap-2 cursor-pointer no-print"
+      className="fixed bottom-4 right-4 z-40 px-3.5 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl shadow-lg flex items-center gap-2 cursor-pointer no-print transition-colors"
     >
       <RefreshCw className="w-3.5 h-3.5" />
       <span>Mise à jour disponible — Actualiser</span>

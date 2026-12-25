@@ -83,7 +83,7 @@ const CATEGORY_META: Record<
   },
   weekly_quiz: {
     label: 'Bilan Hebdo',
-    badgeClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30 dark:border-[#4599FF]/30',
+    badgeClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border-[#BFD9F2] dark:border-[#264366]',
   },
   jury: {
     label: 'Jury Oral',
@@ -91,15 +91,15 @@ const CATEGORY_META: Record<
   },
   enterprise: {
     label: 'Entreprise',
-    badgeClass: 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042]',
+    badgeClass: 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146]',
   },
   eloquence: {
     label: 'Éloquence',
-    badgeClass: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30 dark:border-[#4599FF]/30',
+    badgeClass: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border-[#BFD9F2] dark:border-[#264366]',
   },
   study: {
     label: 'Étude',
-    badgeClass: 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] border-[#CED0D4] dark:border-[#3E4042]',
+    badgeClass: 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] border-[#D9E1EC] dark:border-[#243146]',
   },
 };
 
@@ -269,21 +269,21 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             {activeTab === 'leaderboard' ? (
-              <Trophy className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <Trophy className="w-5 h-5 text-[#B45309] dark:text-amber-400" />
             ) : activeTab === 'live' ? (
-              <Activity className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+              <Activity className="w-5 h-5 text-[#047857] dark:text-emerald-400" />
             ) : activeTab === 'portfolio' ? (
-              <Briefcase className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
+              <Briefcase className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
             ) : (
-              <SearchCheck className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
+              <SearchCheck className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
             )}
             <div>
-              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {activeTab === 'leaderboard'
                   ? 'Cohorte Réelle & Tableau d’Honneur AEHS'
                   : activeTab === 'live'
@@ -292,7 +292,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                   ? 'Portfolio Recruteur Vérifiable (13+ uniquement)'
                   : 'Registre Officiel de Vérification des Diplômes'}
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 {activeTab === 'leaderboard'
                   ? 'Classement souverain des utilisateurs réels par heures, jurys et bilans hebdomadaires.'
                   : activeTab === 'live'
@@ -307,7 +307,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-[#65676B] hover:text-[#050505] dark:text-[#B0B3B8] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+            className="p-2 text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -316,15 +316,15 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
 
         {/* Tabs */}
         {isAuthenticated && (
-          <div className="px-6 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center gap-6 text-xs font-semibold overflow-x-auto">
+          <div className="px-6 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center gap-6 text-xs font-semibold overflow-x-auto">
             {leaderboardAllowed && (
               <button
                 type="button"
                 onClick={() => setActiveTab('leaderboard')}
                 className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'leaderboard'
-                    ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                    : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                    ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                    : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 Classement Amis (Facultatif)
@@ -335,8 +335,8 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
               onClick={() => setActiveTab('live')}
               className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'live'
-                  ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                  : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                  : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Progression en Direct
@@ -346,8 +346,8 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
               onClick={() => setActiveTab('verify')}
               className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'verify'
-                  ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                  : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                  : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Vérifier un Diplôme AEHS
@@ -357,8 +357,8 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
               onClick={() => setActiveTab('portfolio')}
               className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'portfolio'
-                  ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                  : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                  : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Portfolio Recruteur (13+)
@@ -428,10 +428,10 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onToggleLeaderboardOptIn(!leaderboardOptIn)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                         leaderboardOptIn
-                          ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB]'
-                          : 'bg-[#1877F2] hover:bg-[#166FE5] text-white'
+                          ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
+                          : 'bg-[#0F4C81] hover:bg-[#0B3B66] text-white'
                       }`}
                     >
                       {leaderboardOptIn ? (
@@ -451,15 +451,15 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
               )}
 
               {loadingLeaders ? (
-                <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] py-8 text-center">
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8] py-8 text-center">
                   Chargement des apprenants réels en temps réel...
                 </div>
               ) : leaders.length === 0 ? (
-                <div className="p-6 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-xs text-[#65676B] dark:text-[#B0B3B8] text-center">
+                <div className="p-6 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-xs text-[#475569] dark:text-[#94A3B8] text-center">
                   Aucun apprenant réel n’est encore affiché ici. Activez la visibilité ci-dessus pour apparaître immédiatement en temps réel !
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-hidden">
+                <div className="divide-y divide-[#D9E1EC] dark:divide-[#243146] border border-[#D9E1EC] dark:border-[#243146] rounded-xl overflow-hidden">
                   {leaders.map((entry, idx) => {
                     const safePhoto = sanitizePhotoUrl(entry.photoUrl);
                     const isSelf = entry.uid === currentUid;
@@ -468,12 +468,12 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                         key={entry.uid}
                         className={`p-3.5 flex items-center justify-between gap-3 ${
                           isSelf
-                            ? 'bg-[#E7F3FF] dark:bg-[#263951]'
-                            : 'bg-white dark:bg-[#242526]'
+                            ? 'bg-[#EBF3FA] dark:bg-[#162B44]'
+                            : 'bg-white dark:bg-[#111927]'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-6 text-xs font-mono font-bold text-[#65676B] dark:text-[#B0B3B8] tabular-nums shrink-0">
+                          <span className="w-6 text-xs font-mono font-bold text-[#475569] dark:text-[#94A3B8] tabular-nums shrink-0">
                             #{idx + 1}
                           </span>
                           {safePhoto ? (
@@ -481,23 +481,23 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                               src={safePhoto}
                               alt={entry.displayName}
                               referrerPolicy="no-referrer"
-                              className="w-9 h-9 rounded-lg object-cover border border-[#CED0D4] dark:border-[#3E4042] shrink-0"
+                              className="w-9 h-9 rounded-lg object-cover border border-[#D9E1EC] dark:border-[#243146] shrink-0"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] flex items-center justify-center shrink-0">
                               <User className="w-4 h-4" />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+                            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                               {entry.displayName} {isSelf ? '(Vous)' : ''}
                             </div>
-                            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] truncate">
+                            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
                               {entry.currentStageTitle} · {formatFrenchCount(entry.juriesPassed, 'jury', 'jurys')} ·{' '}
                               {formatFrenchCount(entry.weeklyQuizzesPassed || 0, 'bilan hebdo', 'bilans hebdo')}
                             </div>
                             {entry.lastMilestone && (
-                              <div className="text-[11px] text-[#1877F2] dark:text-[#4599FF] truncate mt-0.5">
+                              <div className="text-[11px] text-[#0F4C81] dark:text-[#38BDF8] truncate mt-0.5">
                                 {entry.lastMilestone}
                               </div>
                             )}
@@ -505,10 +505,10 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                         </div>
 
                         <div className="text-right shrink-0">
-                          <div className="text-xs font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                          <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                             {entry.meritScore} pts
                           </div>
-                          <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                          <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
                             {entry.totalHours}h
                           </div>
                         </div>
@@ -538,8 +538,8 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                         key={ms.id}
                         className={`p-4 space-y-1.5 ${
                           isSelf
-                            ? 'bg-[#E7F3FF] dark:bg-[#263951]'
-                            : 'bg-white dark:bg-[#242526]'
+                            ? 'bg-[#EBF3FA] dark:bg-[#162B44]'
+                            : 'bg-white dark:bg-[#111927]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -549,18 +549,18 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                             >
                               {meta.label}
                             </span>
-                            <span className="font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+                            <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                               {ms.displayName} {isSelf ? '(Vous)' : ''}
                             </span>
                           </div>
-                          <span className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                          <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
                             {new Date(ms.createdAtMs).toLocaleDateString('fr-FR')}
                           </span>
                         </div>
-                        <div className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                        <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                           {ms.summary}
                         </div>
-                        <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           Palier : {ms.stageTitle}
                         </div>
                       </div>
@@ -572,14 +572,14 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
           ) : activeTab === 'portfolio' ? (
             <div className="space-y-5">
               {isAuthenticated && life && (
-                <div className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-3">
+                <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#0B111B] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                        <Briefcase className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                        <Briefcase className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                         <span>Mon Portfolio Public Vérifiable (Recruteurs)</span>
                       </div>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                         {isMinorProtected
                           ? 'Protection Mode Enfant (2–12 ans) : le portfolio public recruteur est strictement désactivé jusqu’à 13 ans.'
                           : life.portfolioOptIn && life.username
@@ -623,7 +623,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                               setPublishingPortfolio(false);
                             }
                           }}
-                          className="px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                          className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                         >
                           {publishingPortfolio ? 'Synchronisation...' : 'Publier / Actualiser'}
                         </button>
@@ -640,9 +640,9 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                                 setCopiedLink(true);
                                 window.setTimeout(() => setCopiedLink(false), 2000);
                               }}
-                              className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copiedLink ? <Check className="w-3.5 h-3.5 text-[#047857]" /> : <Copy className="w-3.5 h-3.5" />}
                               <span>{copiedLink ? 'Lien copié' : 'Copier le lien'}</span>
                             </button>
 
@@ -668,7 +668,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                                   setPublishingPortfolio(false);
                                 }
                               }}
-                              className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer"
+                              className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer"
                             >
                               Dépublier
                             </button>
@@ -678,7 +678,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                     )}
                   </div>
                   {portfolioMsg && (
-                    <div className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">{portfolioMsg}</div>
+                    <div className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">{portfolioMsg}</div>
                   )}
                 </div>
               )}
@@ -707,38 +707,38 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                   value={portfolioQuery}
                   onChange={(e) => setPortfolioQuery(e.target.value)}
                   placeholder="Consulter un portfolio par @identifiant (ex : joseph_k)"
-                  className="flex-1 min-w-[200px] px-3.5 py-2.5 text-sm font-mono bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-[#050505] dark:text-[#E4E6EB]"
+                  className="flex-1 min-w-[200px] px-3.5 py-2.5 text-sm font-mono bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-[#0F172A] dark:text-[#F1F5F9]"
                 />
                 <button
                   type="submit"
                   disabled={loadingPortfolio || !portfolioQuery.trim()}
-                  className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-50 text-white text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   {loadingPortfolio ? 'Recherche...' : 'Consulter le portfolio'}
                 </button>
               </form>
 
               {portfolioChecked && portfolioResult && (
-                <div className="p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 space-y-4">
+                <div className="p-5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                      <div className="text-xs font-semibold text-[#047857] dark:text-emerald-300 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Portfolio Recruteur AEHS Vérifié · @{portfolioResult.username}</span>
                       </div>
-                      <h3 className="text-lg font-bold text-[#050505] dark:text-white mt-0.5">
+                      <h3 className="text-lg font-bold text-[#0F172A] dark:text-white mt-0.5">
                         {portfolioResult.displayName}
                       </h3>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                         {portfolioResult.headline || portfolioResult.currentStageTitle}
                         {portfolioResult.location ? ` · ${portfolioResult.location}` : ''}
                       </p>
                     </div>
                     <div className="text-right text-xs font-mono">
-                      <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+                      <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                         Rang {portfolioResult.tierLabel}
                       </div>
-                      <div className="text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                      <div className="text-[#475569] dark:text-[#94A3B8] tabular-nums">
                         {portfolioResult.totalHours}h ·{' '}
                         {formatFrenchCount(portfolioResult.enterpriseCount, 'entreprise simulée', 'entreprises simulées')}
                       </div>
@@ -746,34 +746,34 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="text-[#65676B] dark:text-[#B0B3B8]">Académique</div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="text-[#475569] dark:text-[#94A3B8]">Académique</div>
                       <div className="font-bold tabular-nums">{portfolioResult.reputationIndices.academique}/100</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="text-[#65676B] dark:text-[#B0B3B8]">Entrepreneurial</div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="text-[#475569] dark:text-[#94A3B8]">Entrepreneurial</div>
                       <div className="font-bold tabular-nums">{portfolioResult.reputationIndices.entrepreneurial}/100</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="text-[#65676B] dark:text-[#B0B3B8]">Leadership</div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="text-[#475569] dark:text-[#94A3B8]">Leadership</div>
                       <div className="font-bold tabular-nums">{portfolioResult.reputationIndices.leadership}/100</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
-                      <div className="text-[#65676B] dark:text-[#B0B3B8]">Éthique</div>
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]">
+                      <div className="text-[#475569] dark:text-[#94A3B8]">Éthique</div>
                       <div className="font-bold tabular-nums">{portfolioResult.reputationIndices.ethique}/100</div>
                     </div>
                   </div>
 
                   {portfolioResult.attestedStages.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
-                        Paliers & Soutenances Validés :
+                      <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        Paliers &amp; Soutenances Validés :
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {portfolioResult.attestedStages.map((st, sIdx) => (
                           <span
                             key={sIdx}
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[11px] font-medium text-[#050505] dark:text-[#E4E6EB]"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]"
                           >
                             {st}
                           </span>
@@ -814,12 +814,12 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                   value={certQuery}
                   onChange={(e) => setCertQuery(e.target.value)}
                   placeholder="Ex : AEHS-STAGEM1-ABC12345"
-                  className="flex-1 min-w-[200px] px-3.5 py-2.5 text-sm font-mono bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                  className="flex-1 min-w-[200px] px-3.5 py-2.5 text-sm font-mono bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                 />
                 <button
                   type="submit"
                   disabled={loadingCert || !certQuery.trim()}
-                  className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-50 text-white text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {loadingCert ? 'Vérification...' : 'Vérifier le code'}
                 </button>

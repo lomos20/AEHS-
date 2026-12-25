@@ -269,65 +269,65 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
 
       {/* Capital & Solvency Formula Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-3">
-          <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-3">
+          <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
             Capital de lancement
           </div>
-          <div className="text-lg font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+          <div className="text-lg font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
             {fmtUsd(market?.launchCapitalUsd ?? AEHS_CAPITAL_MODEL.launchCapitalUsd)}
           </div>
-          <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
             {fmtUsd(market?.operationsCapitalUsd ?? AEHS_CAPITAL_MODEL.operationsCapitalUsd, 0)} projet ·{' '}
             {fmtUsd(market?.reserveUsd ?? AEHS_CAPITAL_MODEL.experimentalReserveUsd, 0)} réserve
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-3">
-          <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-3">
+          <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
             Réserve expérimentale (Rm)
           </div>
           <div className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
             {fmtUsd(market?.reserveUsd ?? AEHS_CAPITAL_MODEL.experimentalReserveUsd)}
           </div>
-          <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
             Séparée des fonds opérationnels
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-3">
-          <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-3">
+          <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
             Cagnotte mensuelle (Pm)
           </div>
-          <div className="text-lg font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums mt-0.5">
+          <div className="text-lg font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-0.5">
             {fmtUsd(market?.monthlyPoolUsd ?? 4)} / mois
           </div>
-          <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8] font-mono">
+          <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] font-mono">
             min(Bm {fmtUsd(market?.monthlyBudgetTargetUsd ?? 5, 0)}, 20%×Rm)
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-3">
-          <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-3">
+          <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
             Taux dynamique AC / USD
           </div>
           <div className="text-lg font-mono font-bold text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">
             {market ? `${market.spotRateUsd.toFixed(4)} $` : '—'}
           </div>
-          <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
             Flottant · jamais fixé à 1 $
           </div>
         </div>
       </div>
 
       {/* Trading-Style Dynamic AC/USD Chart */}
-      <div className="rounded-xl bg-white dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-4 space-y-3">
+      <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-              <Activity className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <Activity className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
               <span>Marché indicatif AEHS Coins · Taux flottant AC / USD</span>
             </div>
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
               Évolue selon les entrées réelles (abonnements), retraits (Pm) et offre éligible en circulation.
             </div>
           </div>
@@ -343,8 +343,8 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                 }}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
                   timeframe === tf
-                    ? 'bg-[#1877F2] text-white'
-                    : 'bg-[#F0F2F5] dark:bg-[#242526] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-white'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {tf}
@@ -354,7 +354,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
               type="button"
               onClick={() => void loadMarket()}
               title="Actualiser"
-              className="p-1.5 rounded-md bg-[#F0F2F5] dark:bg-[#242526] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1877F2] cursor-pointer"
+              className="p-1.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F4C81] dark:hover:text-[#38BDF8] cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -363,21 +363,21 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
 
         {/* Active Ticker Readout */}
         {activePoint && market && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#242526] text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[11px]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
-              <span className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {activePoint.dateLabel}
               </span>
               <span className="text-amber-700 dark:text-amber-400 font-bold">
                 1 AC = {activePoint.rateUsd.toFixed(4)} $
               </span>
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">
+              <span className="text-[#475569] dark:text-[#94A3B8]">
                 Rm {fmtUsd(activePoint.reserveUsd)}
               </span>
-              <span className="text-[#1877F2] dark:text-[#4599FF]">
+              <span className="text-[#0F4C81] dark:text-[#38BDF8]">
                 Pm {fmtUsd(activePoint.poolUsd)}
               </span>
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">
+              <span className="text-[#475569] dark:text-[#94A3B8]">
                 Offre {activePoint.eligibleSupplyAc} AC
               </span>
             </div>
@@ -416,8 +416,8 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             >
               <defs>
                 <linearGradient id="aehsRateGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#1877F2" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#1877F2" stopOpacity="0.02" />
+                  <stop offset="0%" stopColor="#0F4C81" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#0F4C81" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
 
@@ -433,7 +433,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                       x2={chartW - padR}
                       y2={y}
                       stroke="currentColor"
-                      className="text-[#CED0D4] dark:text-[#3E4042]"
+                      className="text-[#D9E1EC] dark:text-[#243146]"
                       strokeDasharray={t === 1 ? undefined : '3 3'}
                       strokeWidth="0.8"
                     />
@@ -441,7 +441,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                       x={padL - 6}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-[#65676B] dark:fill-[#B0B3B8] text-[9px] font-mono"
+                      className="fill-[#475569] dark:fill-[#94A3B8] text-[9px] font-mono"
                     >
                       {val.toFixed(4)}
                     </text>
@@ -488,7 +488,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
               <path
                 d={chartStats.linePath}
                 fill="none"
-                stroke="#1877F2"
+                stroke="#0F4C81"
                 strokeWidth="2.2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -502,7 +502,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                     y1={padT}
                     x2={activePtCoords.x}
                     y2={padT + innerH}
-                    stroke="#1877F2"
+                    stroke="#0F4C81"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                     opacity="0.7"
@@ -511,7 +511,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                     cx={activePtCoords.x}
                     cy={activePtCoords.y}
                     r="4.5"
-                    className="fill-[#1877F2] stroke-white dark:stroke-[#18191A]"
+                    className="fill-[#0F4C81] stroke-white dark:stroke-[#111927]"
                     strokeWidth="2"
                   />
                 </g>
@@ -529,7 +529,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                     x={pt.x}
                     y={chartH - 10}
                     textAnchor="middle"
-                    className="fill-[#65676B] dark:fill-[#B0B3B8] text-[9px] font-mono"
+                    className="fill-[#475569] dark:fill-[#94A3B8] text-[9px] font-mono"
                   >
                     {p.dateLabel}
                   </text>
@@ -556,7 +556,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                 );
               })}
             </svg>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#475569] dark:text-[#94A3B8] mt-1">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
                   <span className="w-2.5 h-2 rounded-xs bg-emerald-500/50 inline-block" /> Entrées réserve
@@ -565,7 +565,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                   <span className="w-2.5 h-2 rounded-xs bg-rose-500/50 inline-block" /> Retraits Pm
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-3 h-0.5 bg-[#1877F2] inline-block" /> Cours AC / USD
+                  <span className="w-3 h-0.5 bg-[#0F4C81] dark:bg-[#38BDF8] inline-block" /> Cours AC / USD
                 </span>
               </div>
               <span>Données de simulation pré-lancement</span>
@@ -575,14 +575,14 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
       </div>
 
       {/* Deterministic Forecast Simulator */}
-      <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-4 space-y-3">
+      <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               <SlidersHorizontal className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Prévision mathématique à 6 mois (simulation indicative)</span>
             </div>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
               Aucune promesse de valeur : testez comment la réserve (Rm), les abonnements et la masse d’AC font monter ou baisser le taux.
             </p>
           </div>
@@ -594,8 +594,8 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                 onClick={() => applyScenario(id)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer border ${
                   scenario === id
-                    ? 'bg-[#050505] dark:bg-white text-white dark:text-[#050505] border-transparent'
-                    : 'bg-white dark:bg-[#242526] text-[#65676B] dark:text-[#B0B3B8] border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'bg-[#0F172A] dark:bg-[#F1F5F9] text-white dark:text-[#0B111B] border-transparent'
+                    : 'bg-white dark:bg-[#111927] text-[#475569] dark:text-[#94A3B8] border-[#D9E1EC] dark:border-[#243146]'
                 }`}
                 title={SCENARIO_LABELS[id].subtitle}
               >
@@ -606,7 +606,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          <div className="lg:col-span-7 bg-white dark:bg-[#242526] rounded-lg border border-[#CED0D4] dark:border-[#3E4042] p-3">
+          <div className="lg:col-span-7 bg-white dark:bg-[#111927] rounded-lg border border-[#D9E1EC] dark:border-[#243146] p-3">
             <svg viewBox={`0 0 ${fcW} ${fcH}`} className="w-full h-auto" role="img" aria-label="Projection 6 mois du taux AC/USD">
               {[0, 0.5, 1].map((t) => {
                 const y = fcPadT + t * fcInnerH;
@@ -619,14 +619,14 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                       x2={fcW - fcPadR}
                       y2={y}
                       stroke="currentColor"
-                      className="text-[#E4E6EB] dark:text-[#3E4042]"
+                      className="text-[#D9E1EC] dark:text-[#243146]"
                       strokeDasharray="3 3"
                     />
                     <text
                       x={fcPadL - 6}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-[#65676B] dark:fill-[#B0B3B8] text-[9px] font-mono"
+                      className="fill-[#475569] dark:fill-[#94A3B8] text-[9px] font-mono"
                     >
                       {val.toFixed(4)}
                     </text>
@@ -650,7 +650,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                       x={pt.x}
                       y={fcH - 8}
                       textAnchor="middle"
-                      className="fill-[#65676B] dark:fill-[#B0B3B8] text-[9px] font-mono"
+                      className="fill-[#475569] dark:fill-[#94A3B8] text-[9px] font-mono"
                     >
                       {p.monthLabel}
                     </text>
@@ -658,7 +658,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                       x={pt.x}
                       y={Math.max(10, pt.y - 7)}
                       textAnchor="middle"
-                      className="fill-[#050505] dark:fill-[#E4E6EB] text-[8.5px] font-mono font-bold"
+                      className="fill-[#0F172A] dark:fill-[#F1F5F9] text-[8.5px] font-mono font-bold"
                     >
                       {p.rateUsd.toFixed(4)}
                     </text>
@@ -667,15 +667,15 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
               })}
             </svg>
             {forecastPoints.length > 0 && (
-              <div className="mt-2 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="mt-2 pt-2 border-t border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                <span className="text-[#475569] dark:text-[#94A3B8]">
                   À M+6 : Rm = <strong className="text-emerald-700 dark:text-emerald-400">{fmtUsd(forecastPoints[forecastPoints.length - 1].reserveUsd)}</strong>
                 </span>
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">
-                  Pm = <strong className="text-[#1877F2] dark:text-[#4599FF]">{fmtUsd(forecastPoints[forecastPoints.length - 1].poolUsd)}</strong>
+                <span className="text-[#475569] dark:text-[#94A3B8]">
+                  Pm = <strong className="text-[#0F4C81] dark:text-[#38BDF8]">{fmtUsd(forecastPoints[forecastPoints.length - 1].poolUsd)}</strong>
                 </span>
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">
-                  Offre = <strong className="text-[#050505] dark:text-[#E4E6EB]">{forecastPoints[forecastPoints.length - 1].eligibleSupplyAc} AC</strong>
+                <span className="text-[#475569] dark:text-[#94A3B8]">
+                  Offre = <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{forecastPoints[forecastPoints.length - 1].eligibleSupplyAc} AC</strong>
                 </span>
               </div>
             )}
@@ -683,7 +683,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
 
           <div className="lg:col-span-5 space-y-2.5 text-[11px]">
             <label className="block space-y-1">
-              <div className="flex justify-between font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span>Abonnés payants / mois</span>
                 <span className="font-mono tabular-nums">{forecastParams.monthlyNewSubscribers}</span>
               </div>
@@ -695,12 +695,12 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                 onChange={(e) =>
                   setForecastParams((p) => ({ ...p, monthlyNewSubscribers: Number(e.target.value) }))
                 }
-                className="w-full accent-[#1877F2]"
+                className="w-full accent-[#0F4C81] dark:accent-[#38BDF8]"
               />
             </label>
 
             <label className="block space-y-1">
-              <div className="flex justify-between font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span>Part versée à la réserve Rm</span>
                 <span className="font-mono tabular-nums">{forecastParams.reserveSharePct}%</span>
               </div>
@@ -717,7 +717,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <div className="flex justify-between font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span>Croissance mensuelle d’AC éligibles</span>
                 <span className="font-mono tabular-nums">+{forecastParams.monthlyEligibleCoinGrowth} AC</span>
               </div>
@@ -735,7 +735,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <div className="flex justify-between font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span>Retraits mensuels estimés</span>
                 <span className="font-mono tabular-nums">{fmtUsd(forecastParams.monthlyPayoutsUsd)}</span>
               </div>
@@ -758,11 +758,11 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
       {/* Monetization & Blue Badge Plans */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-            <BadgeCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <BadgeCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>Offres & Vérification Badge Bleu (aperçu avant ouverture des paiements)</span>
           </div>
-          <span className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+          <span className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
             Aucun paiement réel n’est prélevé actuellement
           </span>
         </div>
@@ -773,33 +773,33 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
               key={plan.id}
               className={`rounded-xl border p-4 space-y-2.5 flex flex-col justify-between ${
                 plan.id === 'badge_bleu'
-                  ? 'bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border-[#1877F2]/50'
-                  : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042]'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81]/50 dark:border-[#38BDF8]/50'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146]'
               }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                    {plan.id === 'badge_bleu' && <BadgeCheck className="w-4 h-4 text-[#1877F2]" />}
+                  <span className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                    {plan.id === 'badge_bleu' && <BadgeCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />}
                     {plan.id === 'premium' && <Crown className="w-4 h-4 text-amber-500" />}
                     {plan.id === 'gratuit' && <Coins className="w-4 h-4 text-emerald-600" />}
                     {plan.name}
                   </span>
-                  <span className="text-[11px] font-mono font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  <span className="text-[11px] font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {plan.withdrawalWindowsPerMonth} retrait/mois max
                   </span>
                 </div>
-                <div className="text-xs font-mono font-bold text-[#1877F2] dark:text-[#4599FF]">
+                <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   {plan.billingLabel}
                 </div>
-                <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                   {plan.summary}
                 </p>
                 <ul className="space-y-1 pt-1">
                   {plan.features.map((f) => (
                     <li
                       key={f}
-                      className="text-[11px] text-[#050505] dark:text-[#E4E6EB] flex items-start gap-1.5"
+                      className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9] flex items-start gap-1.5"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                       <span>{f}</span>
@@ -807,7 +807,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                   ))}
                 </ul>
               </div>
-              <div className="pt-2 border-t border-[#CED0D4]/70 dark:border-[#3E4042] text-[10px] text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+              <div className="pt-2 border-t border-[#D9E1EC] dark:border-[#243146] text-[10px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 {plan.caveat}
               </div>
             </div>
@@ -816,14 +816,14 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
       </div>
 
       {/* Interactive Withdrawal Eligibility Checker (Server-side evaluation) */}
-      <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] p-4 space-y-3">
+      <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               <Wallet className="w-4 h-4 text-emerald-600" />
               <span>Contrôle d’éligibilité au retrait (vérifié par le serveur)</span>
             </div>
-            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
               Min/max initial : <strong>{fmtUsd(AEHS_CAPITAL_MODEL.minWithdrawalUsd)}</strong> · Gel {AEHS_CAPITAL_MODEL.coinFreezeDays} j · Ancienneté {AEHS_CAPITAL_MODEL.minAccountAgeDays} j · Frais Mobile Money estimés ≈{' '}
               <strong>{fmtUsd(AEHS_CAPITAL_MODEL.estimatedMobileMoneyFeeUsd)}</strong>.
             </p>
@@ -832,17 +832,17 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             type="button"
             disabled={checking}
             onClick={() => void runWithdrawalCheck()}
-            className="px-3.5 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-60 text-white dark:text-[#0B111B] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{checking ? 'Vérification…' : 'Vérifier côté serveur'}</span>
           </button>
         </div>
 
-        <div className="rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]">
+        <div className="rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]">
           <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 font-semibold text-[#050505] dark:text-[#E4E6EB]">
-              <Globe className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+            <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <Globe className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
               <span>Conformité par pays : {activeCountryRule.name}</span>
               <span
                 className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-bold ${
@@ -854,24 +854,24 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                 {activeCountryRule.p2pTransfersAllowed ? 'P2P autorisé' : 'P2P désactivé'}
               </span>
             </div>
-            <div className="text-[#65676B] dark:text-[#B0B3B8] leading-snug">
+            <div className="text-[#475569] dark:text-[#94A3B8] leading-snug">
               {activeCountryRule.p2pLegalNote} Majorité numérique : <strong>{activeCountryRule.minorConsentAge} ans</strong> ·{' '}
               {activeCountryRule.dataProtectionLaw} · Conservation journaux sécurité max :{' '}
               <strong>{activeCountryRule.maxRetentionDaysForSecurityLogs} j</strong>.
             </div>
-            <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
               Mineurs : {activeCountryRule.parentalRule}
             </div>
           </div>
           <label className="shrink-0 space-y-1">
-            <span className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8] block">
+            <span className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8] block">
               Juridiction
             </span>
             <select
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
               aria-label="Choisir le pays de conformité"
-              className="px-2.5 py-1.5 rounded-md bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] text-[11px] font-semibold"
+              className="px-2.5 py-1.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-[11px] font-semibold"
             >
               {AEHS_COUNTRY_COMPLIANCE_RULES.map((rule) => (
                 <option key={rule.code} value={rule.code}>
@@ -884,44 +884,44 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
           <label className="space-y-1">
-            <span className="text-[#65676B] dark:text-[#B0B3B8] block">Ancienneté (j)</span>
+            <span className="text-[#475569] dark:text-[#94A3B8] block">Ancienneté (j)</span>
             <input
               type="number"
               min={0}
               max={999}
               value={simAccountAgeDays}
               onChange={(e) => setSimAccountAgeDays(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] font-mono text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[#0F172A] dark:text-[#F1F5F9]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[#65676B] dark:text-[#B0B3B8] block">AC éligibles</span>
+            <span className="text-[#475569] dark:text-[#94A3B8] block">AC éligibles</span>
             <input
               type="number"
               min={0}
               max={10000}
               value={simEligibleAc}
               onChange={(e) => setSimEligibleAc(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] font-mono text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[#0F172A] dark:text-[#F1F5F9]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[#65676B] dark:text-[#B0B3B8] block">Gel écoulé (j)</span>
+            <span className="text-[#475569] dark:text-[#94A3B8] block">Gel écoulé (j)</span>
             <input
               type="number"
               min={0}
               max={365}
               value={simFrozenDays}
               onChange={(e) => setSimFrozenDays(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] font-mono text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[#0F172A] dark:text-[#F1F5F9]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[#65676B] dark:text-[#B0B3B8] block">Offre testée</span>
+            <span className="text-[#475569] dark:text-[#94A3B8] block">Offre testée</span>
             <select
               value={simTier}
               onChange={(e) => setSimTier(e.target.value === 'premium' ? 'premium' : 'gratuit')}
-              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="gratuit">Gratuit (1/mois)</option>
               <option value="premium">Premium (3/mois)</option>
@@ -932,22 +932,22 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
               type="checkbox"
               checked={simPastSub}
               onChange={(e) => setSimPastSub(e.target.checked)}
-              className="accent-[#1877F2]"
+              className="accent-[#0F4C81] dark:accent-[#38BDF8]"
             />
-            <span className="text-[#050505] dark:text-[#E4E6EB]">Déjà abonné (≥1×)</span>
+            <span className="text-[#0F172A] dark:text-[#F1F5F9]">Déjà abonné (≥1×)</span>
           </label>
           <label className="flex items-center gap-1.5 pt-4 cursor-pointer">
             <input
               type="checkbox"
               checked={simBlueBadge}
               onChange={(e) => setSimBlueBadge(e.target.checked)}
-              className="accent-[#1877F2]"
+              className="accent-[#0F4C81] dark:accent-[#38BDF8]"
             />
-            <span className="text-[#050505] dark:text-[#E4E6EB]">Badge Bleu actif</span>
+            <span className="text-[#0F172A] dark:text-[#F1F5F9]">Badge Bleu actif</span>
           </label>
         </div>
 
-        <label className="inline-flex items-center gap-2 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+        <label className="inline-flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
           <span>Retraits déjà utilisés ce mois-ci :</span>
           <input
             type="number"
@@ -955,12 +955,12 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             max={5}
             value={simWithdrawalsUsed}
             onChange={(e) => setSimWithdrawalsUsed(Math.max(0, Number(e.target.value) || 0))}
-            className="w-14 px-2 py-0.5 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] font-mono text-[#050505] dark:text-[#E4E6EB]"
+            className="w-14 px-2 py-0.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[#0F172A] dark:text-[#F1F5F9]"
           />
         </label>
 
         {checkResult && (
-          <div className="space-y-2.5 pt-2 border-t border-[#CED0D4] dark:border-[#3E4042]">
+          <div className="space-y-2.5 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span
                 className={`font-bold flex items-center gap-1.5 ${
@@ -978,9 +978,9 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                   ? 'Toutes les conditions simulées sont remplies'
                   : `Retrait bloqué (${checkResult.reasons.length} condition${checkResult.reasons.length > 1 ? 's' : ''} non remplie${checkResult.reasons.length > 1 ? 's' : ''})`}
               </span>
-              <span className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+              <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 Net estimé après frais Mobile Money :{' '}
-                <strong className="text-[#050505] dark:text-[#E4E6EB]">
+                <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
                   {fmtUsd(checkResult.estimatedNetUsd)}
                 </strong>{' '}
                 / {fmtUsd(checkResult.estimatedGrossUsd)}
@@ -994,7 +994,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                   className={`px-2.5 py-1.5 rounded-lg border flex items-start gap-1.5 ${
                     c.ok
                       ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200'
-                      : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] dark:text-[#B0B3B8]'
+                      : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8]'
                   }`}
                 >
                   {c.ok ? (
@@ -1003,7 +1003,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
                     <XCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#050505] dark:text-[#E4E6EB]">{c.label}</div>
+                    <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{c.label}</div>
                     <div className="text-[10px] leading-snug">{c.detail}</div>
                   </div>
                 </div>

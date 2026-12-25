@@ -299,7 +299,7 @@ const MatrixCellSvg: React.FC<{ spec: MatrixCellSpec }> = ({ spec }) => {
   return (
     <svg viewBox="0 0 64 64" className="w-14 h-14 mx-auto text-slate-900 dark:text-slate-100">
       {positions.map(([cx, cy], idx) => {
-        const fill = spec.filled ? '#0284c7' : 'none';
+        const fill = spec.filled ? '#0F4C81' : 'none';
         const transform = `rotate(${spec.rotation} ${cx} ${cy})`;
         if (spec.shape === 'circle') {
           return (
@@ -365,16 +365,16 @@ export const VisualMatrixRenderer: React.FC<{
     <div className="space-y-4 select-none">
       <ProtectedTextCanvas text={challenge.title} fontSize={14} />
 
-      <div className="grid grid-cols-3 gap-2 max-w-[260px] mx-auto bg-white dark:bg-[#242526] p-3 rounded-xl border border-[#CED0D4] dark:border-[#3E4042]">
+      <div className="grid grid-cols-3 gap-2 max-w-[260px] mx-auto bg-white dark:bg-[#111927] p-3 rounded-xl border border-[#D9E1EC] dark:border-[#243146]">
         {challenge.cells.map((cell, idx) => (
           <div
             key={idx}
-            className="aspect-square bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl flex items-center justify-center"
+            className="aspect-square bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex items-center justify-center"
           >
             <MatrixCellSvg spec={cell} />
           </div>
         ))}
-        <div className="aspect-square bg-[#E7F3FF] dark:bg-[#263951] border-2 border-dashed border-[#1877F2] rounded-xl flex items-center justify-center text-lg font-mono font-bold text-[#1877F2] dark:text-[#4599FF]">
+        <div className="aspect-square bg-[#EBF3FA] dark:bg-[#162B44] border-2 border-dashed border-[#0F4C81] dark:border-[#38BDF8] rounded-xl flex items-center justify-center text-lg font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
           ?
         </div>
       </div>
@@ -389,11 +389,11 @@ export const VisualMatrixRenderer: React.FC<{
               onClick={() => onSelect(idx)}
               className={`p-3 rounded-xl border transition-all flex flex-col items-center gap-1 cursor-pointer ${
                 isSelected
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] ring-2 ring-[#1877F2]'
-                  : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2]/50'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] ring-2 ring-[#0F4C81] dark:ring-[#38BDF8]'
+                  : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50'
               }`}
             >
-              <span className="text-[11px] font-mono font-bold text-[#65676B] dark:text-[#B0B3B8]">
+              <span className="text-[11px] font-mono font-bold text-[#475569] dark:text-[#94A3B8]">
                 {String.fromCharCode(65 + idx)}
               </span>
               <MatrixCellSvg spec={opt} />
@@ -414,16 +414,16 @@ export const TrappedAuditRenderer: React.FC<{
     <div className="space-y-4 select-none">
       <ProtectedTextCanvas text={`${challenge.title} — ${challenge.question}`} fontSize={14} />
 
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-hidden">
-        <div className="px-4 py-2 bg-[#18191A] text-white text-xs font-semibold">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl overflow-hidden">
+        <div className="px-4 py-2 bg-[#0F172A] dark:bg-[#0B111B] text-white text-xs font-semibold">
           {challenge.documentTitle}
         </div>
-        <div className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+        <div className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
           {challenge.rows.map((row, idx) => (
             <div key={idx} className="px-4 py-2.5 grid grid-cols-3 gap-2 text-xs">
-              <span className="font-medium text-[#050505] dark:text-[#E4E6EB]">{row.label}</span>
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">{row.colA}</span>
-              <span className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] text-right tabular-nums">
+              <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{row.label}</span>
+              <span className="text-[#475569] dark:text-[#94A3B8]">{row.colA}</span>
+              <span className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] text-right tabular-nums">
                 {row.colB}
               </span>
             </div>
@@ -441,8 +441,8 @@ export const TrappedAuditRenderer: React.FC<{
               onClick={() => onSelect(idx)}
               className={`w-full text-left p-3.5 rounded-xl text-xs font-medium transition-all border cursor-pointer ${
                 isSelected
-                  ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                  : 'bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2]/50'
+                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                  : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50'
               }`}
             >
               {opt}

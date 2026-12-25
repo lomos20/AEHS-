@@ -27,11 +27,11 @@ export const FeatureCategory: React.FC<FeatureCategoryProps> = ({
 
   return (
     <section className="space-y-3">
-      <div className="space-y-0.5">
-        <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] tracking-tight">
+      <div className="space-y-0.5 pb-1 border-b border-[#D9E1EC] dark:border-[#243146]">
+        <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
           {category.title}
         </h2>
-        <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">{category.subtitle}</p>
+        <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{category.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">

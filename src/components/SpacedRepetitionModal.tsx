@@ -423,12 +423,12 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
         <div
           className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${
             isMandatory
               ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'
-              : 'border-[#E4E6EB] dark:border-[#3E4042]'
+              : 'border-[#D9E1EC] dark:border-[#243146]'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -436,20 +436,20 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 isMandatory
                   ? 'bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300'
-                  : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                  : 'bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-[#0F4C81] dark:text-[#38BDF8]'
               }`}
             >
               {isMandatory ? <ShieldAlert className="w-5 h-5" /> : <Brain className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                 {isMandatory
                   ? `Défi Obligatoire ${mandatoryState?.cycleLabel || 'J+1'} (Seuil 70%)`
                   : sessionMode === 'daily_10m'
                   ? 'Ma Séance Quotidienne (10 min hors-ligne)'
                   : 'Boîtes de Leitner (5 boîtes · J+1 à J+30)'}
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] truncate">
                 {isMandatory
                   ? attemptSeed > 0
                     ? `Nouvelle composition de questions (Tentative #${attemptSeed + 1}) — Reste obligatoire jusqu’à réussite`
@@ -465,7 +465,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Fermer"
-              className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer shrink-0"
+              className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -474,15 +474,15 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
 
         {/* Mode Switcher */}
         {!isMandatory && (
-          <div className="px-6 py-2.5 bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#E4E6EB] dark:border-[#3E4042] flex flex-wrap items-center justify-between gap-2">
+          <div className="px-6 py-2.5 bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => switchMode('daily_10m')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   sessionMode === 'daily_10m'
-                    ? 'bg-[#1877F2] text-white'
-                    : 'bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border border-[#D9E1EC] dark:border-[#243146]'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
@@ -493,15 +493,15 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                 onClick={() => switchMode('leitner')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   sessionMode === 'leitner'
-                    ? 'bg-[#1877F2] text-white'
-                    : 'bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border border-[#D9E1EC] dark:border-[#243146]'
                 }`}
               >
                 <Brain className="w-3.5 h-3.5" />
                 <span>Boîtes de Leitner</span>
               </button>
             </div>
-            <div className="text-[11px] font-mono font-semibold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+            <div className="text-[11px] font-mono font-semibold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
               +{xpEarned} XP acquis
             </div>
           </div>
@@ -522,11 +522,11 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                 </p>
 
                 {mandatoryState.failedCourseNames.length > 0 && (
-                  <div className="p-3 rounded-lg bg-white/80 dark:bg-[#242526] border border-red-200 dark:border-red-900 space-y-1">
-                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  <div className="p-3 rounded-lg bg-white/80 dark:bg-[#111927] border border-red-200 dark:border-red-900 space-y-1">
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Matière(s) à revoir obligatoirement :
                     </div>
-                    <ul className="list-disc list-inside text-[#050505] dark:text-[#E4E6EB]">
+                    <ul className="list-disc list-inside text-[#0F172A] dark:text-[#F1F5F9]">
                       {mandatoryState.failedCourseNames.map((name, i) => (
                         <li key={i}>{name}</li>
                       ))}
@@ -569,30 +569,30 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
               </div>
             </div>
           ) : deck.length === 0 ? (
-            <div className="p-6 text-center space-y-3 text-sm text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="p-6 text-center space-y-3 text-sm text-[#475569] dark:text-[#94A3B8]">
               <p>Complétez quelques séances de cours pour alimenter votre cycle de mémoire espacée.</p>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl cursor-pointer"
               >
                 Fermer
               </button>
             </div>
           ) : !finished && currentItem ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
                 <span>
                   Item {currentIdx + 1} / {deck.length} · {currentItem.stageTitle}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {currentItem.segmentLabel && (
-                    <span className="px-2 py-0.5 rounded bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] font-sans font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] font-sans font-semibold text-[11px]">
                       {currentItem.segmentLabel}
                     </span>
                   )}
                   {currentItem.isInterleavedPrior && (
-                    <span className="px-2 py-0.5 rounded bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 font-sans font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-sans font-semibold text-[11px]">
                       Entrelacement antérieur
                     </span>
                   )}
@@ -602,23 +602,23 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                       Priorité haute
                     </span>
                   )}
-                  <span className="flex items-center gap-1 text-[#1877F2] dark:text-[#4599FF]">
+                  <span className="flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8]">
                     <Clock className="w-3.5 h-3.5" />
                     Boîte {inferInitialLeitnerBox(currentItem)}/5
                   </span>
                 </div>
               </div>
 
-              <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
+              <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                  <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                     {currentItem.courseName}
                   </div>
                   {speechAvailable && (
                     <button
                       type="button"
                       onClick={() => speakFrench(currentItem.prompt, { rate: 0.92 })}
-                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                       <span>Écouter</span>
@@ -632,7 +632,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                     const isSelected = selectedOpt === idx;
                     const isCorrect = idx === currentItem.correctIndex;
                     let cls =
-                      'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/50';
+                      'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/50 dark:hover:border-[#38BDF8]/50';
                     if (answered) {
                       if (isCorrect)
                         cls =
@@ -641,7 +641,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                         cls =
                           'bg-red-50 dark:bg-red-950/60 border-red-400 text-red-900 dark:text-red-200';
                     } else if (isSelected) {
-                      cls = 'bg-[#1877F2] text-white border-[#1877F2]';
+                      cls = 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]';
                     }
 
                     return (
@@ -660,8 +660,8 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
               </div>
 
               {/* Pre-Answer Confidence Rating */}
-              <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
-                <div className="text-[11px] font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="p-3.5 rounded-xl bg-[#EFF3F8]/70 dark:bg-[#182235]/70 border border-[#D9E1EC] dark:border-[#243146] space-y-2">
+                <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Degré de confiance avant validation :
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -675,8 +675,8 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                         onClick={() => setConfidence(c.id)}
                         className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                            : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]'
+                            ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                            : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] dark:hover:border-[#38BDF8]'
                         }`}
                       >
                         {c.label}
@@ -721,7 +721,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                     type="button"
                     disabled={selectedOpt === null || confidence === null}
                     onClick={handleValidate}
-                    className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     Valider avec ma confiance
                   </button>
@@ -729,7 +729,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{currentIdx < deck.length - 1 ? 'Question suivante' : 'Terminer le rappel'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -745,7 +745,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                 return (
                   <>
                     <div
-                      className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center text-lg font-mono font-bold tabular-nums border ${
+                      className={`w-16 h-16 mx-auto rounded-xl flex items-center justify-center text-lg font-mono font-bold tabular-nums border ${
                         passedMandatory
                           ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
                           : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-300 dark:border-red-700'
@@ -754,10 +754,10 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                       {finalPct}%
                     </div>
                     <div className="space-y-1.5">
-                      <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center justify-center gap-2">
+                      <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center gap-2">
                         {passedMandatory ? (
                           <>
-                            <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+                            <CheckCircle2 className="w-5 h-5 text-[#047857] dark:text-emerald-400" />
                             <span>
                               {isMandatory
                                 ? `Défi ${mandatoryState?.cycleLabel || 'J+1'} réussi ! (+${xpEarned} XP)`
@@ -771,7 +771,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                           </>
                         )}
                       </h3>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] max-w-md mx-auto leading-relaxed">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto leading-relaxed">
                         {passedMandatory
                           ? 'Vos boîtes de Leitner ajustent chaque notion sur 1, 3, 7, 14 et 30 jours, en donnant la priorité aux erreurs commises avec une forte confiance.'
                           : 'Des conséquences progressives ont été appliquées. Vous devez obligatoirement réviser la matière échouée avant de retenter ce défi avec de nouvelles questions.'}
@@ -781,7 +781,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="px-6 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer"
+                        className="px-6 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl cursor-pointer"
                       >
                         Retour à mon espace
                       </button>

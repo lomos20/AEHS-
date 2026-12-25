@@ -55,14 +55,14 @@ const LEVEL_META: Record<
   },
   rappel: {
     label: 'Rappel',
-    textClass: 'text-[#1877F2] dark:text-[#4599FF]',
-    bgClass: 'bg-[#E7F3FF] dark:bg-[#263951] border-[#BFD9FA] dark:border-[#3E5775]',
+    textClass: 'text-[#0F4C81] dark:text-[#38BDF8]',
+    bgClass: 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#BFD9F2] dark:border-[#264366]',
     Icon: Clock,
   },
   information: {
     label: 'Information',
-    textClass: 'text-[#65676B] dark:text-[#B0B3B8]',
-    bgClass: 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042]',
+    textClass: 'text-[#475569] dark:text-[#94A3B8]',
+    bgClass: 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146]',
     Icon: Info,
   },
 };
@@ -85,22 +85,22 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-[#242526] border-l border-[#CED0D4] dark:border-[#3E4042] h-full flex flex-col shadow-2xl"
+        className="w-full max-w-md bg-white dark:bg-[#111927] border-l border-[#D9E1EC] dark:border-[#243146] h-full flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3.5 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between">
+        <div className="px-4 py-3.5 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-full bg-[#E7F3FF] dark:bg-[#263951] flex items-center justify-center">
-              <Bell className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+            <span className="w-9 h-9 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] flex items-center justify-center">
+              <Bell className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             </span>
-            <h2 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Notifications
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-9 h-9 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors"
             aria-label="Fermer les notifications"
           >
             <X className="w-4 h-4" />
@@ -110,11 +110,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
           {notifications.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <ShieldCheck className="w-9 h-9 text-emerald-600 mx-auto" />
-              <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <ShieldCheck className="w-9 h-9 text-[#047857] dark:text-emerald-400 mx-auto" />
+              <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Tout est à jour
               </div>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Aucune séance en attente ni alerte académique prioritaire.
               </p>
             </div>
@@ -136,10 +136,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                         <Icon className="w-3.5 h-3.5 shrink-0" />
                         <span>{meta.label}</span>
                       </div>
-                      <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+                      <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                         {notif.title}
                       </h3>
-                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                         {notif.summary}
                       </p>
                     </div>
@@ -153,7 +153,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                           notif.onAction?.();
                           onClose();
                         }}
-                        className="px-3.5 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold cursor-pointer transition-colors"
+                        className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer transition-colors"
                       >
                         {notif.actionLabel}
                       </button>
@@ -163,7 +163,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : notif.id)}
-                        className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]"
+                        className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#EFF3F8] dark:hover:bg-[#182235]"
                       >
                         <span>{isExpanded ? 'Masquer les détails' : `Voir les séances (${notif.details!.length})`}</span>
                         {isExpanded ? (
@@ -176,7 +176,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                   </div>
 
                   {hasDetails && isExpanded && (
-                    <div className="pt-2 border-t border-[#CED0D4]/70 dark:border-[#3E4042] space-y-1.5 max-h-56 overflow-y-auto">
+                    <div className="pt-2 border-t border-[#D9E1EC]/70 dark:border-[#243146] space-y-1.5 max-h-56 overflow-y-auto">
                       {notif.details!.map((d) => (
                         <button
                           key={d.id}
@@ -185,12 +185,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             d.onSelect();
                             onClose();
                           }}
-                          className="w-full p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-left hover:border-[#1877F2] transition-colors cursor-pointer"
+                          className="w-full p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-left hover:border-[#0F4C81] dark:hover:border-[#38BDF8] transition-colors cursor-pointer"
                         >
-                          <div className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                          <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                             {d.label}
                           </div>
-                          <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] truncate">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
                             {d.sublabel}
                           </div>
                         </button>

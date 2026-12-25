@@ -47,8 +47,6 @@ export function evaluateBalanceRepair(params: {
   adjustedStock: number;
   justification: string;
 }): BalanceRepairEvaluation {
-  // Bilan initial erroné : Actif Immobilisé 6000 + Stock corrigé + Créances 2000 + Trésorerie 2000
-  // vs Passif : Capital 10000 + Dettes fournisseurs corrigées
   const actifTotal = 6000 + Math.round(params.adjustedStock) + 2000 + 2000;
   const passifTotal = 10000 + Math.round(params.adjustedDettesFournisseurs);
   const balanced = actifTotal === passifTotal && actifTotal === 14500;
@@ -152,7 +150,6 @@ export function evaluateNegotiationOffer(params: {
   netMarginPct: number;
   counterpartyMessage: string;
 } {
-  // Base gross margin 34%. Discount reduces margin directly; volume lowers unit cost up to 4%.
   const volumeEfficiency = params.volumeCommitUnits >= 200 ? 4 : params.volumeCommitUnits >= 100 ? 2 : 0;
   const financeCarryCost = params.paymentDays > 45 ? 3 : params.paymentDays > 30 ? 1 : 0;
   const netMarginPct = Math.round((34 - params.discountPct + volumeEfficiency - financeCarryCost) * 10) / 10;
@@ -180,46 +177,46 @@ export function evaluateNegotiationOffer(params: {
 
 const BLITZ_QUESTIONS = [
   {
-    q: 'Un achat de stock de 1 000 USD à crédit augmente :',
+    q: 'Un approvisionnement de marchandises de 1 000 USD à crédit modifie simultanément :',
     options: [
       'Le stock (Actif 311) de +1 000 et la dette fournisseur (Passif 401) de +1 000',
       'La trésorerie de +1 000 et le capital de +1 000',
-      'Uniquement les charges sans toucher au bilan',
+      'Uniquement les charges sans impact sur le bilan',
     ],
     correct: 0,
-    rule: 'Article SYSCOHADA : achat stocké à crédit = Débit 311 (ou 601/31 selon méthode) et Crédit 401 Fournisseurs.',
+    rule: 'SYSCOHADA révisé : achat stocké à crédit = Débit 311/601 et Crédit 401 Fournisseurs.',
   },
   {
-    q: 'Si FRNG = 4 000 USD et BFR = 2 500 USD, la Trésorerie Nette vaut :',
+    q: 'Si FRNG = 4 000 USD et BFR = 2 500 USD dans une coopérative de Matadi, la Trésorerie Nette vaut :',
     options: ['1 500 USD', '6 500 USD', '-1 500 USD'],
     correct: 0,
     rule: 'Trésorerie Nette = FRNG - BFR = 4 000 - 2 500 = +1 500 USD.',
   },
   {
-    q: 'Pourquoi faut-il séparer les tâches de commande, réception et paiement ?',
+    q: 'Pourquoi séparer les rôles d’achat, de réception physique et de règlement bancaire ?',
     options: [
-      'Pour prévenir les paiements fictifs et erreurs non détectées (contrôle interne)',
-      'Pour ralentir volontairement les livraisons',
+      'Pour prévenir les paiements fictifs et assurer la traçabilité du contrôle interne',
+      'Pour ralentir volontairement les livraisons clients',
       'Pour supprimer la comptabilité en partie double',
     ],
     correct: 0,
-    rule: 'Aucune personne seule ne doit contrôler l’intégralité d’un flux financier du déclenchement au paiement.',
+    rule: 'La séparation des fonctions garantit qu’aucun intervenant ne contrôle seul la chaîne entière d’un flux.',
   },
   {
-    q: 'Une entreprise vend 10 000 USD HT (TVA RDC 16%) et achète 6 000 USD HT déductibles. Quelle TVA nette reverse-t-elle ?',
+    q: 'Un opérateur facture 10 000 USD HT (TVA RDC 16%) et justifie 6 000 USD HT d’achats déductibles. Quelle TVA nette reverse-t-il ?',
     options: ['640 USD', '1 600 USD', '960 USD'],
     correct: 0,
     rule: 'TVA collectée (1 600 USD) - TVA déductible (960 USD) = 640 USD de TVA nette due.',
   },
   {
-    q: 'En négociation B2B, quel est le rôle du BFR si le client paie à 60 jours au lieu de comptant ?',
+    q: 'En négociation B2B, quel effet produit un passage du paiement comptant à 60 jours sur le BFR ?',
     options: [
-      'Le BFR augmente et consomme de la trésorerie disponible',
-      'Le BFR disparaît automatiquement',
+      'Le BFR augmente et immobilise davantage de trésorerie',
+      'Le BFR diminue automatiquement à zéro',
       'La marge brute double immédiatement',
     ],
     correct: 0,
-    rule: 'Allonger le délai client augmente les créances (Actif circulant), donc gonfle le BFR.',
+    rule: 'Allonger le délai client gonfle les créances d’exploitation (Actif circulant), donc accroît le BFR.',
   },
 ];
 
@@ -234,36 +231,30 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
 }) => {
   const [mode, setMode] = useState<ActiveFormatMode>(defaultMode);
 
-  // Format A: Journal Debit/Credit
-  const [journalDesc, setJournalDesc] = useState('Achat de marchandises à crédit auprès de Congo-Négoce');
+  const [journalDesc, setJournalDesc] = useState('Approvisionnement en intrants à crédit — Atelier Matadi');
   const [lines, setLines] = useState<UiJournalLine[]>([
     { accountCode: '311', accountLabel: 'Stocks de marchandises', side: 'debit', amount: 1000 },
     { accountCode: '401', accountLabel: 'Fournisseurs', side: 'credit', amount: 1000 },
   ]);
   const [journalResult, setJournalResult] = useState<string | null>(null);
 
-  // Format B: Bilan Repair
   const [repStock, setRepStock] = useState<number>(4000);
   const [repDettes, setRepDettes] = useState<number>(3000);
   const [repJustif, setRepJustif] = useState('');
   const [repEval, setRepEval] = useState<BalanceRepairEvaluation | null>(null);
 
-  // Format C: Negociation
   const [negDiscount, setNegDiscount] = useState(8);
   const [negDays, setNegDays] = useState(30);
   const [negVolume, setNegVolume] = useState(120);
   const [negHistory, setNegHistory] = useState<string[]>([]);
 
-  // Format D: Clauses Detector
   const [selectedClauses, setSelectedClauses] = useState<string[]>([]);
   const [clauseEval, setClauseEval] = useState<ReturnType<typeof evaluateContractClauses> | null>(null);
 
-  // Format E: Decision Tree
   const [treeStep1, setTreeStep1] = useState<'negocier_delai' | 'emprunt_cher' | 'couper_stock'>('negocier_delai');
   const [treeStep2, setTreeStep2] = useState<'relance_echelonnee' | 'rupture_brute'>('relance_echelonnee');
   const [treeEval, setTreeEval] = useState<DecisionBranchResult | null>(null);
 
-  // Blitz 5 min
   const [blitzActive, setBlitzActive] = useState(false);
   const [blitzRoundSeed, setBlitzRoundSeed] = useState(1);
   const [blitzSecondsLeft, setBlitzSecondsLeft] = useState(300);
@@ -328,7 +319,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       type: 'order',
       difficulty: 3,
       bloom: 'apply',
-      stem: 'Ordonne la chaîne documentaire commerciale normale d’une vente B2B à Kinshasa :',
+      stem: 'Ordonne la chaîne documentaire commerciale normale d’une vente B2B :',
       orderItems: [
         { id: 'o1', label: 'Facture proforma (devis)', correctPosition: 0 },
         { id: 'o2', label: 'Bon de commande signé', correctPosition: 1 },
@@ -408,7 +399,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
     const afterStock = recordStockPurchaseOnCredit(baseState, 1000);
     const stAfter = computeDeterministicStatements(afterStock.state);
     setJournalResult(
-      `Écriture validée (${journalCheck.totalDebit.toLocaleString()} USD équilibrés). Contrôle moteur déterministe Kinshasa PME : stock porté à ${stAfter.stocks.toLocaleString()} USD et dettes fournisseurs à ${stAfter.dettesFournisseurs.toLocaleString()} USD.`
+      `Écriture validée (${journalCheck.totalDebit.toLocaleString()} USD équilibrés). Impact moteur PME : stock porté à ${stAfter.stocks.toLocaleString()} USD et dettes fournisseurs à ${stAfter.dettesFournisseurs.toLocaleString()} USD.`
     );
     onRewardCoins?.(10, 'Journal comptable débit/crédit équilibré');
   };
@@ -421,38 +412,38 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
   );
 
   const modes: Array<{ id: ActiveFormatMode; label: string; icon: React.ReactNode }> = [
-    { id: 'journal', label: 'A. Journal Débit/Crédit', icon: <Scale className="w-3.5 h-3.5" /> },
-    { id: 'bilan_repair', label: 'B. Réparateur Bilan', icon: <Wrench className="w-3.5 h-3.5" /> },
-    { id: 'negociation', label: 'C. Négociation Multi-Tours', icon: <MessageSquare className="w-3.5 h-3.5" /> },
-    { id: 'clauses', label: 'D. Clauses Piégées', icon: <FileWarning className="w-3.5 h-3.5" /> },
-    { id: 'arbre', label: 'E. Arbre Déterministe', icon: <GitBranch className="w-3.5 h-3.5" /> },
-    { id: 'v2_mixte', label: 'F. Formats Mixtes v2', icon: <Award className="w-3.5 h-3.5" /> },
-    { id: 'blitz', label: 'AEHS Blitz (5 min)', icon: <Timer className="w-3.5 h-3.5" /> },
+    { id: 'journal', label: 'Journal D/C', icon: <Scale className="w-3.5 h-3.5" /> },
+    { id: 'bilan_repair', label: 'Audit Bilan', icon: <Wrench className="w-3.5 h-3.5" /> },
+    { id: 'negociation', label: 'Négociation B2B', icon: <MessageSquare className="w-3.5 h-3.5" /> },
+    { id: 'clauses', label: 'Clauses Contrat', icon: <FileWarning className="w-3.5 h-3.5" /> },
+    { id: 'arbre', label: 'Arbre Décision', icon: <GitBranch className="w-3.5 h-3.5" /> },
+    { id: 'v2_mixte', label: 'Formats v2', icon: <Award className="w-3.5 h-3.5" /> },
+    { id: 'blitz', label: 'Blitz 5 min', icon: <Timer className="w-3.5 h-3.5" /> },
   ];
 
   return (
-    <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-5">
+    <div className="rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#111927] p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-[#1877F2] dark:text-[#4599FF]">
-            Chantier 4 & 12 · Formats d’Exercices Actifs & Blitz
+          <div className="text-[11px] font-mono uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
+            Laboratoires Pratiques Déterministes
           </div>
-          <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
-            Atelier Pratique Déterministe & Simulation Multi-Formats
+          <h3 className="text-lg font-bold text-[#101828] dark:text-[#F1F5F9]">
+            Atelier Multi-Formats & Simulation Métier
           </h3>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 bg-[#F0F2F5] dark:bg-[#3A3B3C] p-1 rounded-xl">
+      <div className="flex flex-wrap gap-1.5 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] p-1 rounded-xl">
         {modes.map((m) => (
           <button
             key={m.id}
             type="button"
             onClick={() => setMode(m.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               mode === m.id
-                ? 'bg-[#1877F2] text-white shadow-xs'
-                : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-white'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                : 'text-[#475467] dark:text-[#94A3B8] hover:text-[#101828] dark:hover:text-[#F1F5F9]'
             }`}
           >
             {m.icon}
@@ -464,14 +455,14 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       {/* Format A: Journal Comptable Interactif */}
       {mode === 'journal' && (
         <div className="space-y-4">
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-            Passez une écriture équilibrée en unités entières (Total Débit = Total Crédit). Test de référence : achat de stock à crédit de 1 000 USD.
+          <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+            Enregistrez une écriture équilibrée en unités entières (Total Débit = Total Crédit). Cas de référence : achat stocké à crédit de 1 000 USD.
           </p>
           <input
             type="text"
             value={journalDesc}
             onChange={(e) => setJournalDesc(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] text-[#050505] dark:text-[#E4E6EB]"
+            className="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
           />
           <div className="space-y-2">
             {lines.map((line, i) => (
@@ -483,7 +474,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, accountCode: e.target.value } : l)))
                   }
                   placeholder="Compte"
-                  className="col-span-2 px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A] font-mono"
+                  className="col-span-2 px-2.5 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B] font-mono text-[#101828] dark:text-[#F1F5F9]"
                 />
                 <input
                   type="text"
@@ -492,7 +483,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, accountLabel: e.target.value } : l)))
                   }
                   placeholder="Libellé"
-                  className="col-span-4 px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+                  className="col-span-4 px-2.5 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
                 />
                 <select
                   value={line.side}
@@ -501,7 +492,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                       prev.map((l, idx) => (idx === i ? { ...l, side: e.target.value as 'debit' | 'credit' } : l))
                     )
                   }
-                  className="col-span-2 px-2 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+                  className="col-span-2 px-2 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
                 >
                   <option value="debit">Débit</option>
                   <option value="credit">Crédit</option>
@@ -518,7 +509,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                       )
                     )
                   }
-                  className="col-span-3 px-2.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A] font-mono tabular-nums"
+                  className="col-span-3 px-2.5 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B] font-mono tabular-nums text-[#101828] dark:text-[#F1F5F9]"
                 />
                 <button
                   type="button"
@@ -533,10 +524,10 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+            <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[#101828] dark:text-[#F1F5F9]">
               <span>Débit : <strong>{journalCheck.totalDebit.toLocaleString()}</strong></span>
               <span>Crédit : <strong>{journalCheck.totalCredit.toLocaleString()}</strong></span>
-              <span className={journalCheck.valid ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+              <span className={journalCheck.valid ? 'text-[#047857] dark:text-[#10B981] font-bold' : 'text-rose-600 font-bold'}>
                 {journalCheck.valid ? 'Équilibré' : 'Déséquilibré'}
               </span>
             </div>
@@ -549,21 +540,21 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     { accountCode: '521', accountLabel: 'Banque', side: 'debit', amount: 100 },
                   ])
                 }
-                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" /> Ligne
               </button>
               <button
                 type="button"
                 onClick={handleValidateJournal}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer"
+                className="px-4 py-2 text-xs font-bold rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer whitespace-nowrap shrink-0"
               >
                 Passer l’écriture dans le moteur
               </button>
             </div>
           </div>
           {journalResult && (
-            <div className="p-3 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/40 text-xs text-[#050505] dark:text-[#E4E6EB]">
+            <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#182235] border border-[#0F4C81]/30 dark:border-[#38BDF8]/30 text-xs text-[#101828] dark:text-[#F1F5F9]">
               {journalResult}
             </div>
           )}
@@ -578,32 +569,32 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold mb-1">Stock rectifié (USD)</label>
+              <label className="block font-semibold mb-1 text-[#101828] dark:text-[#F1F5F9]">Stock rectifié (USD)</label>
               <input
                 type="number"
                 value={repStock}
                 onChange={(e) => setRepStock(Number(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] font-mono tabular-nums bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] font-mono tabular-nums bg-white dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Dettes Fournisseurs rectifiées (USD)</label>
+              <label className="block font-semibold mb-1 text-[#101828] dark:text-[#F1F5F9]">Dettes Fournisseurs rectifiées (USD)</label>
               <input
                 type="number"
                 value={repDettes}
                 onChange={(e) => setRepDettes(Number(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] font-mono tabular-nums bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] font-mono tabular-nums bg-white dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
               />
             </div>
           </div>
           <div>
-            <label className="block font-semibold mb-1">Justification comptable écrite :</label>
+            <label className="block font-semibold mb-1 text-[#101828] dark:text-[#F1F5F9]">Justification comptable écrite :</label>
             <textarea
               rows={2}
               value={repJustif}
               onChange={(e) => setRepJustif(e.target.value)}
               placeholder="Expliquez pourquoi le stock et le passif circulant doivent être ajustés..."
-              className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9]"
             />
           </div>
           <button
@@ -617,7 +608,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               setRepEval(res);
               if (res.passed) onRewardCoins?.(15, 'Bilan réparé et justifié');
             }}
-            className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             Vérifier la réparation du bilan
           </button>
@@ -638,10 +629,10 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       {/* Format C: Négociation Multi-Tours */}
       {mode === 'negociation' && (
         <div className="space-y-4 text-xs">
-          <p className="text-[#65676B] dark:text-[#B0B3B8]">
-            Négociez avec l’Acheteur Client et le DAF IA : préservez une marge nette &gt;= 20% tout en concluant le contrat B2B.
+          <p className="text-[#475467] dark:text-[#94A3B8]">
+            Négociez avec l’Acheteur Client et le DAF : préservez une marge nette &gt;= 20% tout en concluant le contrat B2B.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[#101828] dark:text-[#F1F5F9]">
             <div>
               <label className="block font-semibold mb-1">Remise accordée ({negDiscount}%)</label>
               <input
@@ -650,7 +641,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                 max={20}
                 value={negDiscount}
                 onChange={(e) => setNegDiscount(Number(e.target.value))}
-                className="w-full"
+                className="w-full accent-[#0F4C81]"
               />
             </div>
             <div>
@@ -658,7 +649,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               <select
                 value={negDays}
                 onChange={(e) => setNegDays(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B]"
               >
                 <option value={15}>15 jours</option>
                 <option value={30}>30 jours</option>
@@ -672,7 +663,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                 type="number"
                 value={negVolume}
                 onChange={(e) => setNegVolume(Math.max(10, Number(e.target.value) || 10))}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] font-mono bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] font-mono tabular-nums bg-white dark:bg-[#0B111B]"
               />
             </div>
           </div>
@@ -687,7 +678,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               setNegHistory((prev) => [res.counterpartyMessage, ...prev.slice(0, 4)]);
               if (res.accepted) onRewardCoins?.(15, 'Accord commercial B2B validé');
             }}
-            className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             Soumettre cette proposition (Tour #{negHistory.length + 1})
           </button>
@@ -695,7 +686,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
             {negHistory.map((msg, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9]"
               >
                 {msg}
               </div>
@@ -707,7 +698,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       {/* Format D: Détecteur de clauses piégées */}
       {mode === 'clauses' && (
         <div className="space-y-3 text-xs">
-          <p className="text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-[#475467] dark:text-[#94A3B8]">
             Sélectionnez uniquement les clauses abusives ou dangereuses dans ce contrat commercial fictif :
           </p>
           <div className="space-y-2">
@@ -716,10 +707,10 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               return (
                 <label
                   key={c.id}
-                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer ${
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-[#101828] dark:text-[#F1F5F9] ${
                     checked
-                      ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]'
-                      : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042]'
+                      ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8]'
+                      : 'bg-[#F7F8FA] dark:bg-[#0B111B] border-[#E2E6EC] dark:border-[#1F2A3C]'
                   }`}
                 >
                   <input
@@ -730,7 +721,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                         prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
                       )
                     }
-                    className="mt-0.5"
+                    className="mt-0.5 accent-[#0F4C81]"
                   />
                   <span>{c.text}</span>
                 </label>
@@ -744,7 +735,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               setClauseEval(res);
               if (res.passed) onRewardCoins?.(15, 'Audit de clauses contractuelles réussi');
             }}
-            className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             Auditer le contrat
           </button>
@@ -765,16 +756,16 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       {/* Format E: Arbre de décision déterministe */}
       {mode === 'arbre' && (
         <div className="space-y-4 text-xs">
-          <p className="text-[#65676B] dark:text-[#B0B3B8]">
-            Cas Kinshasa PME : hausse fournisseur +12% et retard client de 30 jours. Choisissez votre séquence de décisions (calcul déterministe) :
+          <p className="text-[#475467] dark:text-[#94A3B8]">
+            Cas Atelier PME : hausse fournisseur +12% et retard client de 30 jours. Choisissez votre séquence de décisions (calcul déterministe) :
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[#101828] dark:text-[#F1F5F9]">
             <div>
               <label className="block font-bold mb-1">Étape 1 — Réaction fournisseur</label>
               <select
                 value={treeStep1}
                 onChange={(e) => setTreeStep1(e.target.value as typeof treeStep1)}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B]"
               >
                 <option value="negocier_delai">Négocier un délai + fractionnement des commandes</option>
                 <option value="emprunt_cher">Contracter un découvert urgent très coûteux</option>
@@ -786,7 +777,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               <select
                 value={treeStep2}
                 onChange={(e) => setTreeStep2(e.target.value as typeof treeStep2)}
-                className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-white dark:bg-[#0B111B]"
               >
                 <option value="relance_echelonnee">Plan d’apurement écrit + acompte 40% sous 72h</option>
                 <option value="rupture_brute">Rompre immédiatement sans relance formelle</option>
@@ -800,18 +791,18 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               setTreeEval(res);
               if (res.passed) onRewardCoins?.(15, 'Arbre de décision optimal validé');
             }}
-            className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
             Calculer l’impact déterministe
           </button>
           {treeEval && (
-            <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2 text-[#101828] dark:text-[#F1F5F9]">
               <div className="flex flex-wrap gap-4 font-mono tabular-nums">
                 <span>Trésorerie : <strong>{treeEval.cashImpact >= 0 ? `+${treeEval.cashImpact}` : treeEval.cashImpact} USD</strong></span>
                 <span>Marge : <strong>{treeEval.marginImpact >= 0 ? `+${treeEval.marginImpact}` : treeEval.marginImpact} USD</strong></span>
                 <span>Risque conformité : <strong>{treeEval.complianceRisk}</strong></span>
               </div>
-              <p className={treeEval.passed ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-amber-700 dark:text-amber-400 font-semibold'}>
+              <p className={treeEval.passed ? 'text-[#047857] dark:text-[#10B981] font-semibold' : 'text-[#B45309] dark:text-[#F59E0B] font-semibold'}>
                 {treeEval.verdict}
               </p>
             </div>
@@ -819,17 +810,17 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
         </div>
       )}
 
-      {/* Format F: Formats Mixtes v2 (paramétrique, choix multiples, ordre) */}
+      {/* Format F: Formats Mixtes v2 */}
       {mode === 'v2_mixte' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-              Série générée par le Moteur v2 (variables paramétrées, choix multiples à notation partielle, classement documentaire).
+            <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+              Série paramétrique v2 (variables dynamiques, choix multiples à notation partielle, classement documentaire).
             </p>
             <button
               type="button"
               onClick={() => setBlitzRoundSeed((s) => s + 1)}
-              className="px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold cursor-pointer hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]"
+              className="px-3 py-1.5 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] text-xs font-semibold cursor-pointer hover:bg-[#F7F8FA] dark:hover:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] whitespace-nowrap shrink-0"
             >
               Nouvelles variantes
             </button>
@@ -853,17 +844,17 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       {/* AEHS Blitz 5 min */}
       {mode === 'blitz' && (
         <div className="space-y-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#E7F3FF]/70 dark:bg-[#263951]/50 border border-[#1877F2]/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#182235] border border-[#0F4C81]/25 dark:border-[#38BDF8]/25">
             <div>
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 AEHS Blitz · Sprint Quotidien (5 minutes · 100% facultatif, zéro pénalité)
               </div>
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="text-[11px] text-[#475467] dark:text-[#94A3B8]">
                 Réactivation rapide de 5 réflexes économiques & conformité (positions équilibrées).
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-sm tabular-nums">
+              <span className="font-mono font-bold text-sm tabular-nums text-[#101828] dark:text-[#F1F5F9]">
                 {blitzMinutes}:{blitzSecs}
               </span>
               {!blitzActive && (
@@ -876,7 +867,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     setBlitzAnswers({});
                     setBlitzSecondsLeft(300);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#1877F2] text-white font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Démarrer le Blitz
                 </button>
@@ -889,7 +880,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
               {shuffledBlitzQuestions.map((item, qIdx) => (
                 <div
                   key={qIdx}
-                  className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2"
+                  className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2 text-[#101828] dark:text-[#F1F5F9]"
                 >
                   <div className="font-bold">
                     {qIdx + 1}. {item.q}
@@ -903,10 +894,10 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                         onClick={() => setBlitzAnswers((p) => ({ ...p, [qIdx]: oIdx }))}
                         className={`px-3 py-2 rounded-lg text-left border cursor-pointer ${
                           blitzSubmitted && oIdx === item.correct
-                            ? 'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-500 font-semibold'
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 border-[#047857] font-semibold'
                             : blitzAnswers[qIdx] === oIdx
-                            ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]'
-                            : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
+                            ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8]'
+                            : 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C]'
                         }`}
                       >
                         {opt}
@@ -914,7 +905,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     ))}
                   </div>
                   {blitzSubmitted && (
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] pt-1">
+                    <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] pt-1">
                       <strong>Règle :</strong> {item.rule}
                     </div>
                   )}
@@ -932,21 +923,21 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                     );
                     if (finalScore >= 4) onRewardCoins?.(15, `Sprint Blitz réussi (${finalScore}/5)`);
                   }}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Terminer le Blitz
                 </button>
               ) : (
-                <div className="p-3.5 rounded-xl bg-white dark:bg-[#242526] border border-[#1877F2] flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-white dark:bg-[#111927] border border-[#0F4C81] dark:border-[#38BDF8] flex items-center justify-between text-[#101828] dark:text-[#F1F5F9]">
                   <span className="inline-flex items-center gap-1.5 font-bold">
                     {blitzScore >= 4 ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-[#047857] dark:text-[#10B981]" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-amber-600" />
+                      <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B]" />
                     )}
                     Résultat Blitz : {blitzScore} / {shuffledBlitzQuestions.length}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#1877F2] font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8] font-semibold">
                     <Award className="w-4 h-4" /> Sans pénalité
                   </span>
                 </div>

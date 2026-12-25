@@ -14,11 +14,11 @@ interface FeatureCardProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<FeatureCardProps['tone']>, string> = {
-  cyan: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
-  amber: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
-  emerald: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
-  indigo: 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]',
-  slate: 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]',
+  cyan: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
+  amber: 'bg-amber-50 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-400',
+  emerald: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400',
+  indigo: 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]',
+  slate: 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]',
 };
 
 export const FeatureCard: React.FC<FeatureCardProps> = ({
@@ -39,43 +39,43 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
       onClick={() => {
         if (!locked) onClick();
       }}
-      className={`group w-full text-left rounded-xl border transition-colors flex items-center justify-between gap-3 min-h-[60px] shadow-xs ${
+      className={`group w-full text-left rounded-xl border transition-colors flex items-center justify-between gap-3 min-h-[62px] ${
         compact ? 'p-3.5' : 'p-4'
       } ${
         locked
-          ? 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75 cursor-not-allowed'
-          : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
+          ? 'bg-[#EFF3F8] dark:bg-[#182235]/60 border-[#D9E1EC] dark:border-[#243146] opacity-75 cursor-not-allowed'
+          : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] cursor-pointer shadow-xs'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <span
-          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+          className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
             locked
-              ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+              ? 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8]'
               : TONE_CLASSES[tone]
           }`}
         >
           {locked ? <Lock className="w-4.5 h-4.5" /> : <ServiceIcon name={iconName} className="w-5 h-5" />}
         </span>
         <div className="min-w-0">
-          <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] leading-snug truncate">
+          <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug truncate">
             {title}
           </div>
           {locked && lockLabel ? (
-            <div className="text-xs font-semibold text-amber-700 dark:text-amber-400 leading-snug line-clamp-2 mt-0.5">
+            <div className="text-xs font-semibold text-[#B45309] dark:text-amber-400 leading-snug line-clamp-2 mt-0.5">
               Débloqué au {lockLabel}
             </div>
           ) : (
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-snug line-clamp-2 mt-0.5">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8] leading-snug line-clamp-2 mt-0.5">
               {subtitle}
             </div>
           )}
         </div>
       </div>
       {locked ? (
-        <Lock className="w-4 h-4 text-[#65676B] shrink-0" />
+        <Lock className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] shrink-0" />
       ) : (
-        <ChevronRight className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] group-hover:text-[#1877F2] shrink-0 transition-colors" />
+        <ChevronRight className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] group-hover:text-[#0F4C81] dark:group-hover:text-[#38BDF8] shrink-0 transition-colors" />
       )}
     </button>
   );

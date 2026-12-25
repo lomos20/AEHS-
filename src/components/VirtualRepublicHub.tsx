@@ -201,43 +201,43 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6">
+      <div className="rounded-2xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
+            <p className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">
               Pays Virtuel AEHS · Gouvernance Publique · Recommandations @username
             </p>
-            <h2 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1">
+            <h2 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
               République Virtuelle AEHS
             </h2>
-            <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
+            <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
               Occupez un poste gouvernemental ou parlementaire, débattez avec les ministres IA, votez le budget national ou recommandez un membre réel (@username) pour diriger un ministère.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
-          <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A]">
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Budget National</div>
-            <div className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+          <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Budget National</div>
+            <div className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
               {nationalBudgetUsdM.toLocaleString('fr-FR')} M$
             </div>
           </div>
-          <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A]">
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Croissance PIB</div>
-            <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+          <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Croissance PIB</div>
+            <div className="text-lg font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
               +{growthPct}%
             </div>
           </div>
-          <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A]">
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Inflation</div>
-            <div className="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">
+          <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Inflation</div>
+            <div className="text-lg font-bold text-[#B45309] dark:text-amber-400 tabular-nums mt-0.5">
               {inflationPct}%
             </div>
           </div>
-          <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A]">
-            <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Transparence Cour des Comptes</div>
-            <div className="text-lg font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums mt-0.5">
+          <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+            <div className="text-xs text-[#475569] dark:text-[#94A3B8]">Transparence Cour des Comptes</div>
+            <div className="text-lg font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-0.5">
               {transparencyScore}/100
             </div>
           </div>
@@ -245,10 +245,10 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Landmark className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
-            <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <Landmark className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Conseil des Ministres & Postes
             </h3>
           </div>
@@ -261,14 +261,14 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   key={post.roleId}
                   type="button"
                   onClick={() => setSelectedPostId(post.roleId)}
-                  className={`w-full text-left p-3 rounded-xl border transition-colors ${
+                  className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                      : 'border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] hover:border-[#1877F2]/50'
+                      ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]'
+                      : 'border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] hover:border-[#0F4C81]/50 dark:hover:border-[#38BDF8]/50'
                   }`}
                 >
-                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{post.roleTitle}</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{post.roleTitle}</div>
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
                     Titulaire : {current ? current.holderName : post.defaultAi}
                     {current?.holderUsername ? ` (@${current.holderUsername})` : ''}
                   </div>
@@ -280,14 +280,14 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
           <button
             type="button"
             onClick={handleAssumePost}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#0F172A] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer transition-colors"
           >
             Prendre ce poste pour ma simulation
           </button>
 
           {!life.isMinorProtected && (
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <div className="pt-3 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2">
+              <label className="block text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Recommander un membre réel (@username) pour ce poste
               </label>
               <div className="flex gap-2">
@@ -296,12 +296,12 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="@nom_utilisateur"
-                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
                 />
                 <button
                   type="button"
                   onClick={handleSearchUsers}
-                  className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Search className="w-3.5 h-3.5" /> Chercher
                 </button>
@@ -311,15 +311,15 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   {userResults.map((u) => (
                     <div
                       key={u.username}
-                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] text-xs"
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs"
                     >
-                      <span className="truncate text-[#050505] dark:text-[#E4E6EB]">
+                      <span className="truncate text-[#0F172A] dark:text-[#F1F5F9]">
                         @{u.username} · {u.displayName}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRecommendCandidate(u)}
-                        className="text-[#1877F2] dark:text-[#4599FF] font-semibold shrink-0"
+                        className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold shrink-0 cursor-pointer"
                       >
                         Nommer
                       </button>
@@ -331,38 +331,38 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
           )}
 
           {nominationStatus && (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">{nominationStatus}</p>
+            <p className="text-xs text-[#047857] dark:text-emerald-400 font-medium">{nominationStatus}</p>
           )}
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-5">
+        <div className="lg:col-span-2 rounded-2xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
+              <span className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">
                 Poste actif : {activePost.roleTitle}
               </span>
-              <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Projet de Loi / Décision Gouvernementale
               </h3>
             </div>
-            <Vote className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
+            <Vote className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 Titre de la réforme ou du décret
               </label>
               <input
                 type="text"
                 value={policyTitle}
                 onChange={(e) => setPolicyTitle(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                 Exposé des motifs et financement chiffré
               </label>
               <textarea
@@ -370,13 +370,13 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                 value={policySummary}
                 onChange={(e) => setPolicySummary(e.target.value)}
                 placeholder="Expliquez comment vous financez cette politique publique, son impact sur l'emploi, les entreprises et l'équilibre budgétaire..."
-                className="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full p-3 text-sm rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   <span>Dépenses publiques</span>
                   <span className="tabular-nums">{budgetDeltaPct > 0 ? `+${budgetDeltaPct}%` : `${budgetDeltaPct}%`}</span>
                 </div>
@@ -386,12 +386,12 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   max={20}
                   value={budgetDeltaPct}
                   onChange={(e) => setBudgetDeltaPct(Number(e.target.value))}
-                  className="w-full mt-2"
+                  className="w-full mt-2 accent-[#0F4C81] dark:accent-[#38BDF8]"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   <span>Pression fiscale</span>
                   <span className="tabular-nums">{taxDeltaPct > 0 ? `+${taxDeltaPct}%` : `${taxDeltaPct}%`}</span>
                 </div>
@@ -401,12 +401,12 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   max={8}
                   value={taxDeltaPct}
                   onChange={(e) => setTaxDeltaPct(Number(e.target.value))}
-                  className="w-full mt-2"
+                  className="w-full mt-2 accent-[#0F4C81] dark:accent-[#38BDF8]"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="flex justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   <span>Contrôle Anti-Corruption</span>
                   <span className="tabular-nums">{antiCorruptionStrictness}/100</span>
                 </div>
@@ -416,7 +416,7 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   max={100}
                   value={antiCorruptionStrictness}
                   onChange={(e) => setAntiCorruptionStrictness(Number(e.target.value))}
-                  className="w-full mt-2"
+                  className="w-full mt-2 accent-[#0F4C81] dark:accent-[#38BDF8]"
                 />
               </div>
             </div>
@@ -425,7 +425,7 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
               type="button"
               disabled={submittingPolicy || !policySummary.trim()}
               onClick={handleSubmitPolicy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white text-sm font-semibold"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-60 text-white dark:text-[#0B111B] text-sm font-semibold cursor-pointer transition-colors"
             >
               <Users className="w-4 h-4" />
               {submittingPolicy ? 'Délibération du Conseil & Parlement IA...' : 'Soumettre au Conseil & Voter la Loi'}
@@ -433,12 +433,12 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
           </div>
 
           {simFeedback && (
-            <div className="p-5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-3">
+            <div className="p-5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 text-sm font-bold ${
                     simFeedback.passedVote
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-[#047857] dark:text-emerald-400'
                       : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
@@ -449,20 +449,20 @@ export const VirtualRepublicHub: React.FC<VirtualRepublicHubProps> = ({
                   )}
                   {simFeedback.passedVote ? 'Projet Adopté' : 'Projet Rejeté / À Réviser'}
                 </span>
-                <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                <span className="text-xs font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                   {simFeedback.parliamentVoteRatio}
                 </span>
               </div>
-              <p className="text-sm text-[#050505] dark:text-[#E4E6EB]">{simFeedback.consequenceSummary}</p>
-              <div className="space-y-1.5 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+              <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9]">{simFeedback.consequenceSummary}</p>
+              <div className="space-y-1.5 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
                 {simFeedback.ministersFeedback.map((m, i) => (
-                  <p key={i} className="text-xs text-[#65676B] dark:text-[#B0B3B8] flex items-start gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF] shrink-0 mt-0.5" />
+                  <p key={i} className="text-xs text-[#475569] dark:text-[#94A3B8] flex items-start gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
                     <span>{m}</span>
                   </p>
                 ))}
               </div>
-              <div className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <div className="text-xs text-[#047857] dark:text-emerald-400 flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>Les indicateurs nationaux ci-dessus ont été mis à jour en temps réel.</span>
               </div>

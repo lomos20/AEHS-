@@ -56,12 +56,12 @@ export const DeviceLifecycleCard: React.FC = () => {
   if (!report) return null;
 
   return (
-    <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] text-xs space-y-2">
-      <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-        <Cpu className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+    <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#0B111B] text-xs space-y-2">
+      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+        <Cpu className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
         <span>Diagnostic appareil (capacités réellement exposées)</span>
       </div>
-      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
         <div className="flex items-center gap-1">
           <Wifi className="w-3 h-3" />
           <span>{report.online ? 'En ligne' : 'Hors ligne'}{report.effectiveType ? ` (${report.effectiveType})` : ''}</span>
@@ -79,7 +79,7 @@ export const DeviceLifecycleCard: React.FC = () => {
         </div>
       </div>
       {report.storageUsageMb !== undefined && report.storageQuotaMb !== undefined && (
-        <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
           Stockage navigateur utilisé : {report.storageUsageMb} Mo / {report.storageQuotaMb} Mo
         </div>
       )}

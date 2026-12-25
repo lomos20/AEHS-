@@ -12,7 +12,6 @@ import {
   Lightbulb,
   Lock,
   Send,
-  Sparkles,
   Check,
   AlertTriangle,
   Award,
@@ -77,7 +76,6 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
   const [submittedSteps, setSubmittedSteps] = useState<Record<string, boolean>>({});
   const [showHint, setShowHint] = useState<boolean>(false);
 
-  // Deliverable submission state (with single-validation lockout per stage once passed)
   const [deliverableText, setDeliverableText] = useState<string>('');
   const [deliverableFeedback, setDeliverableFeedback] = useState<string | null>(null);
   const [deliverableRubric, setDeliverableRubric] = useState<EvaluationRubricDisplayData | null>(null);
@@ -341,36 +339,36 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Global Progression */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 space-y-4 shadow-xs">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Compass className="w-4 h-4" />
               <span>Fil Pédagogique Continu · 1re Maternelle → Doctorat & Carrière (16 Paliers)</span>
             </div>
-            <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Projet Tutoriel Guidé de la Maternelle à la Fin des Études
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Projet Tutoriel Guidé Atelier (16 Paliers)
             </h2>
-            <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
-              Chaque palier comporte un exemple modèle résolu pas à pas, 4 étapes interactives avec explications détaillées et un livrable concret. Vous pouvez suivre votre palier actuel et explorer l’ensemble du chemin jusqu’à la vie professionnelle.
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+              Chaque palier comporte un exemple modèle résolu pas à pas, 4 étapes interactives avec explications détaillées et un livrable personnel complet.
             </p>
           </div>
 
-          <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl px-4 py-3 min-w-[210px]">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-              Avancement global des Projets Tutoriels
+          <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl px-4 py-3 min-w-[215px]">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              Avancement Projets Tutoriels
             </div>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-lg font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+              <span className="text-lg font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                 {completedTotalCount} / {totalStepsCount} étapes
               </span>
-              <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+              <span className="text-xs font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                 {globalPct}%
               </span>
             </div>
-            <div className="h-1.5 bg-[#E4E6EB] dark:bg-[#242526] rounded-full overflow-hidden mt-2">
+            <div className="h-1.5 bg-[#D9E1EC] dark:bg-[#111927] rounded-md overflow-hidden mt-2">
               <div
-                className="h-full bg-[#1877F2] rounded-full transition-all"
+                className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-md transition-all"
                 style={{ width: `${globalPct}%` }}
               />
             </div>
@@ -378,8 +376,8 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
         </div>
 
         {/* 16-Stage Timeline Selector */}
-        <div className="pt-3 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="pt-3 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
             Sélectionner un palier du Projet Tutoriel (1 à 16) :
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
@@ -389,7 +387,6 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
               const projReq = getTutorialProjectRequirement(proj.stageId, proj.stageOrder);
               const projCompat = checkCompetencyCompatibility(projReq, fallbackLife);
               const isProjCompatible = projCompat.compatible;
-              const unlocked = unlockedStageIds.includes(proj.stageId) && isProjCompatible;
               const doneInProj = proj.steps.filter((s) =>
                 completedTutorialStepIds.includes(s.id)
               ).length;
@@ -400,24 +397,24 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                   key={proj.stageId}
                   type="button"
                   onClick={() => setSelectedStageId(proj.stageId)}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer space-y-1 ${
+                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer space-y-1 ${
                     isSelected
-                      ? 'bg-[#1877F2] border-[#1877F2] text-white shadow-sm'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] border-[#0F4C81] dark:border-[#38BDF8] text-white dark:text-[#0B111B] shadow-xs'
                       : allProjDone
                       ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
                       : isCurrent
-                      ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]/40 text-[#050505] dark:text-[#E4E6EB]'
+                      ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81]/35 text-[#0F172A] dark:text-[#F1F5F9]'
                       : !isProjCompatible || !unlockedStageIds.includes(proj.stageId)
-                      ? 'bg-[#F0F2F5]/80 dark:bg-[#3A3B3C]/50 border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] dark:text-[#B0B3B8] opacity-75'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/50'
+                      ? 'bg-[#EFF3F8]/80 dark:bg-[#182235]/50 border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] opacity-75'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/50'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
                     <span>Palier {proj.stageOrder}</span>
                     {allProjDone ? (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                      <CheckCircle2 className="w-3 h-3 text-[#047857] dark:text-emerald-400 shrink-0" />
                     ) : !isProjCompatible ? (
-                      <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                      <Lock className="w-3 h-3 text-[#B45309] shrink-0" />
                     ) : null}
                   </div>
                   <div className="text-[11px] font-bold truncate">
@@ -426,10 +423,10 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                   <div
                     className={`text-[10px] font-mono tabular-nums ${
                       isSelected
-                        ? 'text-blue-100'
+                        ? 'text-sky-100 dark:text-[#0B111B]/80'
                         : !isProjCompatible
-                        ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                        : 'text-[#65676B] dark:text-[#B0B3B8]'
+                        ? 'text-[#B45309] dark:text-amber-400 font-semibold'
+                        : 'text-[#475569] dark:text-[#94A3B8]'
                     }`}
                   >
                     {!isProjCompatible
@@ -447,18 +444,18 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Worked Example Model + Stage Summary (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4 shadow-xs">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 {project.phaseBadge}
               </span>
               <span
-                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-lg border ${
+                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
                   !isCompatible
-                    ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                    ? 'bg-amber-50 dark:bg-amber-950/50 text-[#B45309] dark:text-amber-300 border-amber-300 dark:border-amber-800'
                     : project.stageId === currentStageId
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30'
-                    : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] border-[#0F4C81]/30'
+                    : 'bg-emerald-50 dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                 }`}
               >
                 {!isCompatible
@@ -470,35 +467,34 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {project.projectTitle}
               </h3>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1.5 leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
                 <strong>Objectif réel :</strong> {project.realWorldObjective}
               </p>
             </div>
 
-            {/* Competency Protection Notice */}
             {!isCompatible ? (
-              <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl space-y-2 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200 text-xs">
-                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+              <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg space-y-2 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#B45309] dark:text-amber-200 text-xs">
+                  <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
                   <span>Projet Tutoriel non compatible pour l'instant ({compat.pct}%)</span>
                 </div>
-                <div className="h-1.5 bg-amber-200 dark:bg-amber-900/60 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-amber-200 dark:bg-amber-900/60 rounded-md overflow-hidden">
                   <div
-                    className="h-full bg-amber-600 rounded-full transition-all"
+                    className="h-full bg-[#B45309] rounded-md transition-all"
                     style={{ width: `${compat.pct}%` }}
                   />
                 </div>
                 <p className="text-amber-900/90 dark:text-amber-200 leading-relaxed text-[11px]">
-                  Ce projet tutoriel ne s’ouvre pas à n’importe qui sans consolidation préalable : pour avancer avec humilité et garantir votre réussite, validez d’abord : {compat.missingRequirements.join(' · ')}.
+                  Ce projet tutoriel ne s’ouvre pas sans consolidation préalable : pour garantir votre réussite, validez d’abord : {compat.missingRequirements.join(' · ')}.
                 </p>
               </div>
             ) : (
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
                 <div className="font-bold flex items-center gap-1.5 text-[11px]">
-                  <Award className="w-3.5 h-3.5 text-emerald-600" />
+                  <Award className="w-3.5 h-3.5 text-[#047857]" />
                   <span>Compatible & Débloqué en toute humilité</span>
                 </div>
                 <p className="text-[11px] leading-relaxed italic">
@@ -508,19 +504,19 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
             )}
 
             {/* Worked Example Model */}
-            <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-                <BookOpen className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+            <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                <BookOpen className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
                 <span>{project.workedExampleModel.title}</span>
               </div>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 {project.workedExampleModel.scenario}
               </p>
               <ol className="space-y-2 text-xs">
                 {project.workedExampleModel.walkthroughSteps.map((stepText, idx) => (
                   <li
                     key={idx}
-                    className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-2.5 text-[#050505] dark:text-[#E4E6EB] leading-relaxed"
+                    className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg p-2.5 text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed"
                   >
                     {stepText}
                   </li>
@@ -538,7 +534,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
           {isCompatible && onCompletePrepTraining && !isPrepCleared && (
             <div className="space-y-2.5">
               <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <Lock className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                 <div>
                   <strong>Pré-entraînement obligatoire avant le Projet Tutoriel :</strong> entraînez-vous d’abord ci-dessous (3 drills progressifs + 1 inspection d’anomalie) pour débloquer la validation des étapes et du livrable.
                 </div>
@@ -554,14 +550,14 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
             </div>
           )}
 
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 space-y-5 shadow-xs">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-5 shadow-xs">
             {/* Step Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#D9E1EC] dark:border-[#243146]">
               <div>
-                <div className="text-xs font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                   Étapes guidées du projet ({stageCompletedSteps}/{project.steps.length} validées)
                 </div>
-                <h4 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+                <h4 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                   Étape {activeStep.stepNumber} : {activeStep.title}
                 </h4>
               </div>
@@ -578,12 +574,12 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                         setActiveStepIdx(idx);
                         setShowHint(false);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                         active
-                          ? 'bg-[#1877F2] text-white'
+                          ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
                           : done
-                          ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-400'
-                          : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]'
+                          ? 'bg-emerald-100 dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-emerald-400'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
                       }`}
                     >
                       <span>É{st.stepNumber}</span>
@@ -596,18 +592,18 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
 
             {/* Step Instruction & Example Snippet */}
             <div className="space-y-3">
-              <div className="bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 rounded-xl p-4 space-y-2 text-xs">
-                <div className="font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+              <div className="bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/25 dark:border-[#38BDF8]/25 rounded-xl p-4 space-y-2 text-xs">
+                <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                   <Layers className="w-4 h-4" />
                   <span>Consigne de l’étape</span>
                 </div>
-                <p className="text-sm text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                   {activeStep.instruction}
                 </p>
               </div>
 
-              <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-3.5 text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                <strong className="text-[#050505] dark:text-[#E4E6EB]">Modèle rapide : </strong>
+              <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-3.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+                <strong className="text-[#0F172A] dark:text-[#F1F5F9]">Modèle rapide : </strong>
                 <span className="font-mono">{activeStep.exampleSnippet}</span>
               </div>
 
@@ -615,13 +611,13 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowHint((v) => !v)}
-                  className="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1.5 cursor-pointer"
+                  className="text-xs font-semibold text-[#B45309] dark:text-amber-300 hover:underline flex items-center gap-1.5 cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>{showHint ? 'Masquer l’indice pédagogique' : 'Besoin d’un indice avant de répondre ?'}</span>
                 </button>
                 {showHint && (
-                  <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-100">
+                  <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-900 dark:text-amber-100">
                     {activeStep.hint}
                   </div>
                 )}
@@ -629,9 +625,9 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
             </div>
 
             {/* Interactive Step Check */}
-            <div className="space-y-3 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-              <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                <HelpCircle className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+            <div className="space-y-3 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                <HelpCircle className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
                 <span>Validation pratique : {activeStep.checkQuestion}</span>
               </div>
 
@@ -651,16 +647,16 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                         setSelectedChoices((prev) => ({ ...prev, [activeStep.id]: oIdx }));
                         setSubmittedSteps((prev) => ({ ...prev, [activeStep.id]: false }));
                       }}
-                      className={`p-3.5 rounded-xl border text-left text-xs font-medium transition-all ${
+                      className={`p-3.5 rounded-lg border text-left text-xs font-medium transition-all ${
                         isStepAlreadyDone || !canInteractWithSteps ? 'cursor-not-allowed' : 'cursor-pointer'
                       } ${
                         isRight
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-[#050505] dark:text-[#E4E6EB] ring-1 ring-emerald-500'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-[#0F172A] dark:text-[#F1F5F9] ring-1 ring-emerald-500'
                           : isWrongChosen
-                          ? 'bg-red-50 dark:bg-red-950/50 border-red-500 text-[#050505] dark:text-[#E4E6EB]'
+                          ? 'bg-red-50 dark:bg-red-950/50 border-red-500 text-[#0F172A] dark:text-[#F1F5F9]'
                           : isChosen
-                          ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] ring-1 ring-[#1877F2]'
-                          : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/50'
+                          ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9] ring-1 ring-[#0F4C81]'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/50'
                       }`}
                     >
                       <span className="font-mono font-bold mr-2">{String.fromCharCode(65 + oIdx)}.</span>
@@ -681,7 +677,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                   <div className="font-bold flex items-center gap-1.5">
                     {isStepCorrect ? (
                       <>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
                         <span>Étape validée ! Voici l’explication complète :</span>
                       </>
                     ) : (
@@ -692,7 +688,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                     )}
                   </div>
                   <p className="leading-relaxed">{activeStep.detailedExplanation}</p>
-                  <div className="bg-white/90 dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-2.5 text-[11px] font-semibold">
+                  <div className="bg-white/90 dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg p-2.5 text-[11px] font-semibold">
                     Ancrage mémoire : {activeStep.memoryAnchor}
                   </div>
                 </div>
@@ -703,10 +699,10 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                   type="button"
                   onClick={handleValidateStep}
                   disabled={isStepAlreadyDone || !canInteractWithSteps || chosenIdx === undefined}
-                  className={`px-5 py-2.5 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 ${
+                  className={`px-5 py-2.5 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 ${
                     isStepAlreadyDone
-                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-400 dark:border-emerald-700 cursor-not-allowed opacity-90'
-                      : 'bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 disabled:cursor-not-allowed text-white cursor-pointer'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-400 dark:border-emerald-700 cursor-not-allowed opacity-90'
+                      : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 disabled:cursor-not-allowed text-white cursor-pointer'
                   }`}
                 >
                   {isStepAlreadyDone && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -727,7 +723,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                         setActiveStepIdx(activeStepIdx - 1);
                         setShowHint(false);
                       }}
-                      className="px-3 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-2 bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Étape préc.</span>
@@ -740,7 +736,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                         setActiveStepIdx(activeStepIdx + 1);
                         setShowHint(false);
                       }}
-                      className="px-3 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-2 bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
                     >
                       <span>Étape suiv.</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -754,20 +750,20 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
           {/* Final Synthesis Deliverable for this Stage's Tutorial Project */}
           <form
             onSubmit={handleSubmitDeliverable}
-            className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 space-y-4 shadow-xs"
+            className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-4 shadow-xs"
           >
-            <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                 <span>Livrable Personnel du Projet Tutoriel ({project.stageTitle.split('—')[0].trim()})</span>
               </div>
               {isDeliverableLocked && (
-                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                <span className="text-xs font-semibold text-[#047857] dark:text-emerald-400 flex items-center gap-1">
                   <CheckCircle2 className="w-4 h-4" /> Validé & verrouillé
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               {project.finalDeliverablePrompt}
             </p>
             <WordDocumentTriggerCard
@@ -801,8 +797,8 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
             {deliverableFeedback && deliverableRubric && (
               <div className="space-y-1.5">
                 {deliverableSubmittedAt && (
-                  <div className="text-[11px] font-medium text-[#65676B] dark:text-[#B0B3B8]">
-                    Rapport conservé et archivé le {formatSubmissionDate(deliverableSubmittedAt)} · vous pouvez le relire à tout moment via le bouton Word ci-dessus.
+                  <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+                    Rapport conservé et archivé le {formatSubmissionDate(deliverableSubmittedAt)} · consultable à tout moment via le bouton Word ci-dessus.
                   </div>
                 )}
                 <EvaluationRubricCard
@@ -821,10 +817,10 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                   submittingDeliverable ||
                   !deliverableText.trim()
                 }
-                className={`px-4 py-2 text-xs font-semibold rounded-xl flex items-center gap-1.5 ${
+                className={`px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 ${
                   isDeliverableLocked
-                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-400 cursor-not-allowed'
-                    : 'bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white cursor-pointer'
+                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-300 border border-emerald-400 cursor-not-allowed'
+                    : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white cursor-pointer'
                 }`}
               >
                 {isDeliverableLocked ? (

@@ -68,18 +68,18 @@ export const SoftwareSupplyChainPanel: React.FC = () => {
   }, [decisions]);
 
   return (
-    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 text-xs shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
-        <div className="flex items-center gap-2 font-bold text-sm text-[#050505] dark:text-[#E4E6EB]">
-          <PackageCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+    <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 text-xs shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
+        <div className="flex items-center gap-2 font-display font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+          <PackageCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           <span>Laboratoire pédagogique : Chaîne logicielle (SBOM & Dépendances)</span>
         </div>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200">
+        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-[#0F4C81] dark:text-[#38BDF8]">
           Simulation locale fictive · aucun scan réseau
         </span>
       </div>
 
-      <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
         Examinez chaque dépendance logicielle fictive (licence, maintenance, alerte de sécurité) et décidez : approuver, mettre à jour ou bloquer.
       </p>
 
@@ -90,25 +90,25 @@ export const SoftwareSupplyChainPanel: React.FC = () => {
           return (
             <div
               key={pkg.id}
-              className="p-3 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2"
+              className="p-3 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold font-mono text-[#050505] dark:text-[#E4E6EB]">{pkg.name}</span>{' '}
-                  <span className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">v{pkg.version}</span>
+                  <span className="font-bold font-mono text-[#0F172A] dark:text-[#F1F5F9]">{pkg.name}</span>{' '}
+                  <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">v{pkg.version}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-[10px]">
-                  <span className="px-2 py-0.5 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
+                  <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]">
                     Licence : {pkg.license}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]">
+                  <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]">
                     Statut : {pkg.maintainerStatus}
                   </span>
                 </div>
               </div>
 
               {pkg.knownIssue && (
-                <div className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                <div className="flex items-start gap-1.5 text-[11px] text-[#B45309] dark:text-amber-300">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span>{pkg.knownIssue}</span>
                 </div>
@@ -123,10 +123,10 @@ export const SoftwareSupplyChainPanel: React.FC = () => {
                       setSubmitted(false);
                       setDecisions((prev) => ({ ...prev, [pkg.id]: choice }));
                     }}
-                    className={`px-3 py-1 rounded-lg font-semibold cursor-pointer border ${
+                    className={`px-3 py-1 rounded-lg font-semibold cursor-pointer border transition-colors ${
                       picked === choice
-                        ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                        : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                        : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146]'
                     }`}
                   >
                     {choice === 'approuver'
@@ -166,12 +166,12 @@ export const SoftwareSupplyChainPanel: React.FC = () => {
           type="button"
           onClick={() => setSubmitted(true)}
           disabled={Object.keys(decisions).length < FICTIONAL_SBOM.length}
-          className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer disabled:opacity-50 transition-colors"
         >
           Valider mon audit SBOM
         </button>
         {submitted && (
-          <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
             Score d’audit : {score.ok}/{score.total} ({score.pct} %)
           </div>
         )}

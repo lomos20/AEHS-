@@ -443,17 +443,17 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 sm:p-5 space-y-3 shadow-xs">
+      <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-3 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <p className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+            <p className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
               Ressources Vérifiées · SYSCOHADA · OHADA & DGI
             </p>
-            <h1 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+            <h1 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 font-display">
               Bibliothèque, Documents & Cahier
             </h1>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 sm:flex items-center gap-1 p-1 bg-[#F0F2F5] dark:bg-[#3A3B3C] rounded-xl shrink-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 sm:flex items-center gap-1 p-1 bg-[#EFF3F8] dark:bg-[#182235] rounded-xl shrink-0">
             <button
               type="button"
               disabled={!libraryAccess.allowed}
@@ -461,10 +461,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               title={libraryAccess.allowed ? 'SYSCOHADA & Lois' : libraryAccess.reason}
               className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 ${
                 !libraryAccess.allowed
-                  ? 'text-[#65676B] cursor-not-allowed opacity-70'
+                  ? 'text-[#475569] dark:text-[#94A3B8] cursor-not-allowed opacity-70'
                   : activeTab === 'library'
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-2xs cursor-pointer'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] cursor-pointer'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs cursor-pointer'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] cursor-pointer'
               }`}
             >
               {!libraryAccess.allowed && <Lock className="w-3.5 h-3.5 shrink-0" />}
@@ -479,10 +479,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               title={documentsAccess.allowed ? 'PDF / DOCX IA' : documentsAccess.reason}
               className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 ${
                 !documentsAccess.allowed
-                  ? 'text-[#65676B] cursor-not-allowed opacity-70'
+                  ? 'text-[#475569] dark:text-[#94A3B8] cursor-not-allowed opacity-70'
                   : activeTab === 'documents'
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-2xs cursor-pointer'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] cursor-pointer'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs cursor-pointer'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] cursor-pointer'
               }`}
             >
               {!documentsAccess.allowed && <Lock className="w-3.5 h-3.5 shrink-0" />}
@@ -497,10 +497,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               title={notebookAccess.allowed ? 'Cahier personnel' : notebookAccess.reason}
               className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 ${
                 !notebookAccess.allowed
-                  ? 'text-[#65676B] cursor-not-allowed opacity-70'
+                  ? 'text-[#475569] dark:text-[#94A3B8] cursor-not-allowed opacity-70'
                   : activeTab === 'notebook'
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-2xs cursor-pointer'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] cursor-pointer'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs cursor-pointer'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] cursor-pointer'
               }`}
             >
               {!notebookAccess.allowed && <Lock className="w-3.5 h-3.5 shrink-0" />}
@@ -513,8 +513,8 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               onClick={() => setActiveTab('knowledge_center')}
               className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'knowledge_center'
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] shadow-2xs'
-                  : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -524,9 +524,9 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
         </div>
 
         {activeTab === 'library' && libraryAccess.allowed && (
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
@@ -535,7 +535,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   setAccountsPage(1);
                 }}
                 placeholder="Rechercher parmi les 1 337 comptes (ex: 404, 413, 475, 55, 656, 7015, 9011)..."
-                className="w-full min-h-[42px] pl-9 pr-4 py-2 text-sm rounded-full border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                className="w-full min-h-[42px] pl-9 pr-4 py-2 text-sm rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
               />
             </div>
             <select
@@ -544,7 +544,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 setSelectedClassFilter(e.target.value);
                 setAccountsPage(1);
               }}
-              className="min-h-[42px] px-3 py-2 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+              className="min-h-[42px] px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="ALL">Toutes les classes (1 à 9 · {SYSCOHADA_REVISED_ACCOUNTS.length})</option>
               {([1, 2, 3, 4, 5, 6, 7, 8, 9] as SyscohadaClassNumber[]).map((num) => (
@@ -561,8 +561,8 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               }}
               className={`min-h-[42px] px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
                 reformOnly
-                  ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                  : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
               }`}
             >
               Réforme 2018
@@ -572,32 +572,32 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
       </div>
 
       {!tabAccessMap[activeTab].allowed && (
-        <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 sm:p-8 space-y-4 shadow-xs">
+        <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 sm:p-8 space-y-4 shadow-xs">
           <div className="flex items-start gap-3">
-            <span className="w-11 h-11 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </span>
             <div className="space-y-1">
-              <h2 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Ressources progressives débloquées selon votre classe
               </h2>
-              <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 Pour préserver votre concentration sur votre classe actuelle, l’accès aux ressources avancées s’ouvre étape par étape :
               </p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">Palier 4 · 1re & 2e Primaire</div>
-              <div className="text-[#050505] dark:text-[#E4E6EB] font-semibold">Cahier Personnel Intelligent</div>
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 4 · 1re & 2e Primaire</div>
+              <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Cahier Personnel Intelligent</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">Palier 6 · 5e & 6e Primaire</div>
-              <div className="text-[#050505] dark:text-[#E4E6EB] font-semibold">Lecture & Enrichissement PDF / DOCX IA</div>
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 6 · 5e & 6e Primaire</div>
+              <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Lecture & Enrichissement PDF / DOCX IA</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">Palier 8 · 3e & 4e Humanités</div>
-              <div className="text-[#050505] dark:text-[#E4E6EB] font-semibold">SYSCOHADA Classes 1–9 & Lois OHADA</div>
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 8 · 3e & 4e Humanités</div>
+              <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">SYSCOHADA Classes 1–9 & Lois OHADA</div>
             </div>
           </div>
         </div>
@@ -605,8 +605,8 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
       {activeTab === 'library' && libraryAccess.allowed && (
         <div className="space-y-5">
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 sm:p-5 space-y-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
               <span className="font-mono tabular-nums">
                 {formatFrenchCount(filteredAccounts.length, 'compte SYSCOHADA Révisé', 'comptes SYSCOHADA Révisé')} · Page{' '}
                 {safeLibPage} / {libTotalPages}
@@ -617,7 +617,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     type="button"
                     disabled={safeLibPage <= 1}
                     onClick={() => setAccountsPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 font-semibold cursor-pointer"
                   >
                     Précédent
                   </button>
@@ -625,7 +625,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     type="button"
                     disabled={safeLibPage >= libTotalPages}
                     onClick={() => setAccountsPage((p) => Math.min(libTotalPages, p + 1))}
-                    className="px-2.5 py-1 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 font-semibold cursor-pointer"
                   >
                     Suivant
                   </button>
@@ -636,17 +636,17 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             <div className="overflow-x-auto max-w-full">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[#E4E6EB] dark:border-[#3E4042] text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  <tr className="border-b border-[#D9E1EC] dark:border-[#243146] text-xs text-[#475569] dark:text-[#94A3B8]">
                     <th className="py-2.5 pr-4 font-semibold">Compte</th>
                     <th className="py-2.5 pr-4 font-semibold">Intitulé SYSCOHADA</th>
                     <th className="py-2.5 pr-4 font-semibold">Nature & Sens</th>
                     <th className="py-2.5 font-semibold">Application / Réforme</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+                <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
                   {paginatedAccounts.map((acc) => (
-                    <tr key={acc.code} className="hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]/60">
-                      <td className="py-3 pr-4 font-mono font-semibold text-[#1877F2] dark:text-[#4599FF] tabular-nums align-top">
+                    <tr key={acc.code} className="hover:bg-[#EFF3F8] dark:hover:bg-[#182235]/60">
+                      <td className="py-3 pr-4 font-mono font-semibold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums align-top">
                         <div>{acc.code}</div>
                         {acc.isReform2018 && (
                           <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-sans font-bold">
@@ -654,19 +654,19 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-4 font-medium text-[#050505] dark:text-[#E4E6EB] align-top">
+                      <td className="py-3 pr-4 font-medium text-[#0F172A] dark:text-[#F1F5F9] align-top">
                         {acc.label}
-                        <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">{acc.classe}</div>
+                        <div className="text-xs text-[#475569] dark:text-[#94A3B8]">{acc.classe}</div>
                       </td>
-                      <td className="py-3 pr-4 text-[#65676B] dark:text-[#B0B3B8] text-xs align-top">{acc.nature}</td>
-                      <td className="py-3 text-[#65676B] dark:text-[#B0B3B8] text-xs align-top">
+                      <td className="py-3 pr-4 text-[#475569] dark:text-[#94A3B8] text-xs align-top">{acc.nature}</td>
+                      <td className="py-3 text-[#475569] dark:text-[#94A3B8] text-xs align-top">
                         {acc.reformNote || acc.example || `Compte de niveau ${acc.level} chiffres (${acc.classe.split('—')[0].trim()}).`}
                       </td>
                     </tr>
                   ))}
                   {paginatedAccounts.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-[#65676B] dark:text-[#B0B3B8]">
+                      <td colSpan={4} className="py-6 text-center text-[#475569] dark:text-[#94A3B8]">
                         Aucun compte SYSCOHADA trouvé pour cette recherche.
                       </td>
                     </tr>
@@ -676,15 +676,15 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
+                <BookOpen className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Veille Réglementaire RDC & OHADA (Sources Officielles Datées)
                   </h3>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     Textes classés par catégorie avec émetteur, date d’effet, statut d’abrogation et lien officiel.
                   </p>
                 </div>
@@ -692,7 +692,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               <select
                 value={regCategoryFilter}
                 onChange={(e) => setRegCategoryFilter(e.target.value as RegulatoryCategory | 'all')}
-                className="min-h-[40px] px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="min-h-[40px] px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 <option value="all">Tous les domaines ({OFFICIAL_RDC_OHADA_REGISTRY.length})</option>
                 {(Object.keys(REGULATORY_CATEGORY_LABELS) as RegulatoryCategory[]).map((cat) => (
@@ -704,9 +704,9 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             </div>
 
             {/* RAG Anti-Hallucination Citation Verifier */}
-            <div className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2.5">
-              <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+            <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2.5">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                 <span>Vérificateur de Citation RAG (Anti-source inventée)</span>
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -718,12 +718,12 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     if (e.key === 'Enter') handleVerifyRagCitation();
                   }}
                   placeholder="Vérifier un texte ou impôt (ex: AUDCIF, TVA 16%, ICA, CNSS 16/009, ONEM)..."
-                  className="flex-1 min-h-[40px] px-3 py-2 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                  className="flex-1 min-h-[40px] px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                 />
                 <button
                   type="button"
                   onClick={handleVerifyRagCitation}
-                  className="min-h-[40px] px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold cursor-pointer shrink-0"
+                  className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer shrink-0"
                 >
                   Vérifier la source
                 </button>
@@ -757,10 +757,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               {filteredLaws.map((law) => (
                 <div
                   key={law.id}
-                  className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2"
+                  className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+                    <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                       {law.emitter} · {REGULATORY_CATEGORY_LABELS[law.category]}
                     </span>
                     <span
@@ -775,9 +775,9 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                       {REGULATORY_STATUS_LABELS[law.status]}
                     </span>
                   </div>
-                  <h4 className="font-semibold text-sm text-[#050505] dark:text-[#E4E6EB]">{law.title}</h4>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{law.summary}</p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#65676B] dark:text-[#B0B3B8] border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                  <h4 className="font-semibold text-sm text-[#0F172A] dark:text-[#F1F5F9]">{law.title}</h4>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{law.summary}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#475569] dark:text-[#94A3B8] border-t border-[#D9E1EC] dark:border-[#243146]">
                     <span>
                       Effet : {law.effectiveDate} · Vérifié : {law.lastVerifiedDate}
                     </span>
@@ -785,7 +785,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                       href={law.officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#1877F2] dark:text-[#4599FF] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline"
                     >
                       <span>Source officielle</span>
                       <ExternalLink className="w-3 h-3" />
@@ -797,13 +797,13 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
           </div>
 
           {/* Chantier 6 : Dictionnaire Contextuel Hors-Ligne & Multi-Disciplines */}
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Dictionnaire Contextuel AEHS (Hors-Ligne · Sens Général & Technique)
                 </h3>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   Chaque mot est expliqué selon la discipline (Comptabilité, Droit OHADA, Fiscalité RDC, Économie, Cybersécurité).
                 </p>
               </div>
@@ -812,7 +812,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 value={dictSearch}
                 onChange={(e) => setDictSearch(e.target.value)}
                 placeholder="Rechercher un terme (ex : Capital, Crédit, BFR)..."
-                className="w-full sm:w-72 px-3 py-2 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C]"
+                className="w-full sm:w-72 px-3 py-2 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]"
               />
             </div>
 
@@ -820,29 +820,29 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               {searchContextualDictionary(dictSearch).map((entry) => (
                 <div
                   key={entry.term}
-                  className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2"
+                  className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-[#1877F2] dark:text-[#4599FF]">{entry.term}</span>
+                    <span className="font-bold text-sm text-[#0F4C81] dark:text-[#38BDF8]">{entry.term}</span>
                     {entry.pronunciation && (
-                      <span className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                      <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         {entry.pronunciation}
                       </span>
                     )}
                   </div>
-                  <p className="text-[#050505] dark:text-[#E4E6EB]">
+                  <p className="text-[#0F172A] dark:text-[#F1F5F9]">
                     <strong>Sens général :</strong>{' '}
                     {life.age <= 12 ? entry.childFriendlyNote : entry.generalMeaning}
                   </p>
                   <div className="space-y-1">
                     {entry.senses.map((s) => (
-                      <div key={s.discipline} className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-                        <strong className="text-[#050505] dark:text-[#E4E6EB]">{s.disciplineLabel} :</strong>{' '}
+                      <div key={s.discipline} className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                        <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{s.disciplineLabel} :</strong>{' '}
                         {s.definition} <em>({s.concreteExample})</em>
                       </div>
                     ))}
                   </div>
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] pt-1 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1 border-t border-[#D9E1EC] dark:border-[#243146]">
                     Synonymes : {entry.synonyms.join(', ')} · Liens : {entry.relatedTerms.join(', ')}
                   </div>
                 </div>
@@ -854,19 +854,19 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
       {activeTab === 'documents' && documentsAccess.allowed && (
         <div className="space-y-5">
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-5 shadow-xs">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-5 shadow-xs">
             <div>
-              <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Lire un Document (PDF, DOCX, Texte) & Mettre à Jour le Programme AEHS
               </h3>
-              <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
+              <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
                 L’IA lit et relit intégralement votre support de cours récent, le corrèle avec le niveau ciblé et produit une fiche structurée (Avant vs Maintenant + Bloom révisé).
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   Niveau d’études à enrichir
                 </label>
                 <select
@@ -875,7 +875,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     setSelectedStageId(e.target.value);
                     setSelectedCourseId('general');
                   }}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   {ACADEMIC_STAGES.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -885,13 +885,13 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   Cours corrélé dans ce niveau
                 </label>
                 <select
                   value={selectedCourseId}
                   onChange={(e) => setSelectedCourseId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   <option value="general">Programme global du palier ({targetStage.title})</option>
                   {targetStage.courses.map((c) => (
@@ -904,12 +904,12 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <label className="flex flex-col items-center justify-center p-5 rounded-xl border border-dashed border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] cursor-pointer hover:border-[#1877F2] transition-colors text-center">
-                <Upload className="w-6 h-6 text-[#1877F2] dark:text-[#4599FF] mb-2" />
-                <span className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <label className="flex flex-col items-center justify-center p-5 rounded-xl border border-dashed border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] cursor-pointer hover:border-[#0F4C81] dark:hover:border-[#38BDF8] transition-colors text-center">
+                <Upload className="w-6 h-6 text-[#0F4C81] dark:text-[#38BDF8] mb-2" />
+                <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   {selectedFileName ? selectedFileName : 'Importer un fichier PDF, DOCX ou TXT'}
                 </span>
-                <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1">
+                <span className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
                   Max 5,5 Mo · Lecture approfondie directe par l’IA
                 </span>
                 <input
@@ -921,7 +921,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               </label>
 
               <div>
-                <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] mb-1.5">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
                   Ou collez directement un sujet / extrait de matière actualisée
                 </label>
                 <textarea
@@ -929,7 +929,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   value={rawDocText}
                   onChange={(e) => setRawDocText(e.target.value)}
                   placeholder="Collez ici une nouvelle loi fiscale, une norme SYSCOHADA, un cours insuffisant à compléter ou un sujet d’actualité économique..."
-                  className="w-full p-3 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                  className="w-full p-3 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                 />
               </div>
             </div>
@@ -945,19 +945,19 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               type="button"
               disabled={analyzingDoc}
               onClick={handleAnalyzeDocument}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-60 text-white dark:text-[#0B111B] text-sm font-semibold transition-colors cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {analyzingDoc ? 'Lecture & corrélation IA en cours...' : 'Analyser & proposer la mise à jour du cours'}
             </button>
           </div>
 
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-4 shadow-xs">
-            <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
+            <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Pipeline de Validation Académique ({enrichments.length})
             </h3>
             {enrichments.length === 0 ? (
-              <p className="text-sm text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
                 Aucun document importé pour l’instant. Vos enrichissements apparaissent ici puis s’intègrent directement dans votre Salle de Classe.
               </p>
             ) : (
@@ -965,14 +965,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 {enrichments.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2.5"
+                    className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
+                        <span className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">
                           {item.targetStageId} · {item.bloomLevel} · Statut : {item.validationStatus}
                         </span>
-                        <h4 className="font-bold text-[#050505] dark:text-[#E4E6EB]">{item.title}</h4>
+                        <h4 className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{item.title}</h4>
                       </div>
                       {item.validationStatus !== 'Publie' ? (
                         <button
@@ -989,13 +989,13 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-[#050505] dark:text-[#E4E6EB]">{item.summary}</p>
-                    <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] bg-white dark:bg-[#242526] p-3 rounded-lg border border-[#CED0D4] dark:border-[#3E4042]">
-                      <strong className="text-[#050505] dark:text-[#E4E6EB]">Avant vs Maintenant :</strong>{' '}
+                    <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9]">{item.summary}</p>
+                    <div className="text-xs text-[#475569] dark:text-[#94A3B8] bg-white dark:bg-[#111927] p-3 rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">Avant vs Maintenant :</strong>{' '}
                       {item.beforeAfterReason}
                     </div>
                     {item.keyAdditions.length > 0 && (
-                      <ul className="list-disc pl-5 text-xs text-[#65676B] dark:text-[#B0B3B8] space-y-1">
+                      <ul className="list-disc pl-5 text-xs text-[#475569] dark:text-[#94A3B8] space-y-1">
                         {item.keyAdditions.map((k, idx) => (
                           <li key={idx}>{k}</li>
                         ))}
@@ -1010,16 +1010,16 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             )}
 
             {communityProposals.length > 0 && (
-              <div className="pt-4 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-3">
+              <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     Bibliothèque Partagée & Validée par la Communauté AEHS ({communityProposals.length})
                   </h4>
                   <select
                     value={communityStageFilter}
                     onChange={(e) => setCommunityStageFilter(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
                   >
                     <option value="ALL">Tous les niveaux</option>
                     {ACADEMIC_STAGES.map((st) => (
@@ -1042,10 +1042,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                       return (
                         <div
                           key={prop.id}
-                          className="p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] flex flex-col justify-between gap-2.5"
+                          className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] flex flex-col justify-between gap-2.5"
                         >
                           <div className="space-y-1">
-                            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                               <span>
                                 Par {prop.authorName} · {prop.targetStageId}
                               </span>
@@ -1053,10 +1053,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                                 <ShieldCheck className="w-3 h-3" /> OHADA/SYSCOHADA
                               </span>
                             </div>
-                            <div className="font-semibold text-sm text-[#050505] dark:text-[#E4E6EB]">
+                            <div className="font-semibold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
                               {prop.title}
                             </div>
-                            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] line-clamp-2">
+                            <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2">
                               {prop.summary}
                             </p>
                           </div>
@@ -1068,7 +1068,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                             className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
                               adopted
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
+                                : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] cursor-pointer'
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1087,14 +1087,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
       {activeTab === 'notebook' && notebookAccess.allowed && (
         <div className="space-y-5">
           {/* Offline Stage Bundles & Conflict-Safe Cloud Sync */}
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                   <HardDrive className="w-4 h-4" />
                   <span>Paquets Hors-Ligne Complets & Synchronisation sans Conflit</span>
                 </div>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5 tabular-nums">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5 tabular-nums">
                   {offlineStats
                     ? `${formatFrenchCount(offlineStats.cachedStagesCount, 'niveau téléchargé', 'niveaux téléchargés')} · ${formatFrenchCount(offlineStats.cachedExercisesCount, 'exercice hors-ligne', 'exercices hors-ligne')} (${Math.max(1, Math.round((offlineStats.totalBundleBytes || 0) / 1024))} Ko) · ${formatFrenchCount(offlineStats.pendingMutationsCount, 'action en attente de synchro', 'actions en attente de synchro')}`
                     : 'Chargement de l’état du cache local...'}
@@ -1106,7 +1106,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     type="button"
                     disabled={bundleBusyId === currentStage.id}
                     onClick={() => handleDownloadStageBundle(currentStage)}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-60 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>
@@ -1121,7 +1121,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     type="button"
                     disabled={syncingOffline}
                     onClick={handleTriggerManualSync}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${syncingOffline ? 'animate-spin' : ''}`} />
                     <span>{syncingOffline ? 'Synchronisation...' : 'Synchroniser & fusionner'}</span>
@@ -1140,14 +1140,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   return (
                     <div
                       key={bundle.stageId}
-                      className="p-3 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] flex items-center justify-between gap-2 text-xs"
+                      className="p-3 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-[#050505] dark:text-[#E4E6EB] truncate flex items-center gap-1">
+                        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate flex items-center gap-1">
                           <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span>{bundle.stageTitle}</span>
                         </div>
-                        <div className="text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                        <div className="text-[#475569] dark:text-[#94A3B8] tabular-nums">
                           {formatFrenchCount(bundle.courses.length, 'cours', 'cours')} · {exCount} exercices ·{' '}
                           {Math.max(1, Math.round((bundle.bundleBytes || 0) / 1024))} Ko
                         </div>
@@ -1156,7 +1156,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                         type="button"
                         onClick={() => handleRemoveStageBundle(bundle.stageId)}
                         aria-label={`Supprimer le paquet hors-ligne ${bundle.stageTitle}`}
-                        className="p-1.5 rounded-lg text-[#65676B] hover:text-rose-600 hover:bg-white dark:hover:bg-[#242526] cursor-pointer shrink-0"
+                        className="p-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-rose-600 hover:bg-white dark:hover:bg-[#111927] cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1168,10 +1168,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-4 shadow-xs">
+            <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
               <div className="flex items-center gap-2">
-                <NotebookPen className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF]" />
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <NotebookPen className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8]" />
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Nouvelle Fiche / Synthèse
                 </h3>
               </div>
@@ -1180,12 +1180,12 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="Titre de la fiche (ex: Équilibre FR / BFR / Trésorerie)"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
               <select
                 value={noteCourseId}
                 onChange={(e) => setNoteCourseId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 <option value="general">Général / Transversal</option>
                 {ACADEMIC_STAGES.flatMap((s) => s.courses)
@@ -1201,29 +1201,29 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
                 placeholder="Écrivez vos propres mots, formules clés, schémas mentaux ou pièges à éviter..."
-                className="w-full p-3 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="w-full p-3 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
               <input
                 type="text"
                 value={noteTags}
                 onChange={(e) => setNoteTags(e.target.value)}
                 placeholder="Mots-clés séparés par virgule (ex: TVA, BFR, OHADA)"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
               />
               <button
                 type="button"
                 onClick={handleSaveNote}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-sm font-semibold cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-sm font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Enregistrer dans mon cahier
               </button>
             </div>
 
-            <div className="lg:col-span-2 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-4 shadow-xs">
+            <div className="lg:col-span-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <GitBranch className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Arbre des Connaissances & Fiches ({notes.length})
                   </h3>
                 </div>
@@ -1234,7 +1234,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   <button
                     type="button"
                     onClick={handleExportNotes}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Exporter (.txt)
                   </button>
@@ -1242,7 +1242,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               </div>
 
               {notes.length === 0 ? (
-                <div className="p-8 text-center rounded-xl border border-dashed border-[#CED0D4] dark:border-[#3E4042] text-sm text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="p-8 text-center rounded-xl border border-dashed border-[#D9E1EC] dark:border-[#243146] text-sm text-[#475569] dark:text-[#94A3B8]">
                   Votre cahier intelligent est prêt. Ajoutez votre première fiche pour mémoriser durablement vos formules et concepts.
                 </div>
               ) : (
@@ -1250,30 +1250,30 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   {notes.map((n) => (
                     <div
                       key={n.id}
-                      className="p-4 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] space-y-2"
+                      className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-1.5">
+                          <div className="text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
                             <Layers className="w-3.5 h-3.5" />
                             <span>{n.courseId}</span>
                           </div>
-                          <h4 className="font-bold text-[#050505] dark:text-[#E4E6EB]">{n.title}</h4>
+                          <h4 className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{n.title}</h4>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteNote(n.id)}
                           aria-label="Supprimer cette fiche"
-                          className="p-1.5 text-[#65676B] hover:text-rose-600 rounded-lg cursor-pointer"
+                          className="p-1.5 text-[#475569] dark:text-[#94A3B8] hover:text-rose-600 rounded-lg cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <p className="text-xs text-[#050505] dark:text-[#E4E6EB] whitespace-pre-wrap leading-relaxed">
+                      <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] whitespace-pre-wrap leading-relaxed">
                         {n.content}
                       </p>
                       {n.tags.length > 0 && (
-                        <div className="text-xs text-[#1877F2] dark:text-[#4599FF] font-medium">
+                        <div className="text-xs text-[#0F4C81] dark:text-[#38BDF8] font-medium">
                           {n.tags.join(' · ')}
                         </div>
                       )}
@@ -1288,15 +1288,15 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
       {activeTab === 'knowledge_center' && (
         <div className="space-y-4 text-xs">
-          <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-4 shadow-xs">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
             <div>
-              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 Chapitre 13 · AEHS Knowledge Center &amp; Ingestion Sécurisée
               </div>
-              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Dépôt multi-formats (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, images), Quarantaine &amp; Verdicts
               </h2>
-              <p className="text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-[#475569] dark:text-[#94A3B8]">
                 Le dépôt n’emporte pas transfert automatique de propriété. Les fichiers suspects sont isolés <strong>En quarantaine</strong> et ne sont jamais indexés ; les documents <strong>Non pertinents</strong> ne modifient aucun cours.
               </p>
             </div>
@@ -1351,7 +1351,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   setKcBusy(false);
                 }
               }}
-              className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+              className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]"
             >
               <input
                 type="text"
@@ -1359,7 +1359,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 placeholder="Titre du document"
                 value={kcTitle}
                 onChange={(e) => setKcTitle(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <input
                 type="text"
@@ -1367,14 +1367,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 placeholder="Auteur déclaré"
                 value={kcAuthor}
                 onChange={(e) => setKcAuthor(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <input
                 type="text"
                 placeholder="Catégorie (ex: Comptabilité SYSCOHADA, Droit OHADA)"
                 value={kcCategory}
                 onChange={(e) => setKcCategory(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <input
                 type="file"
@@ -1390,14 +1390,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   };
                   r.readAsDataURL(f);
                 }}
-                className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <textarea
                 rows={2}
                 placeholder="Description ou extrait de contenu..."
                 value={kcRawText}
                 onChange={(e) => setKcRawText(e.target.value)}
-                className="md:col-span-2 px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="md:col-span-2 px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <label className="md:col-span-2 flex items-start gap-2 cursor-pointer">
                 <input
@@ -1413,7 +1413,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               <button
                 type="submit"
                 disabled={kcBusy}
-                className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white font-bold cursor-pointer w-fit"
+                className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] font-bold cursor-pointer w-fit"
               >
                 {kcBusy ? 'Analyse & Quarantaine...' : 'Déposer dans Knowledge Center'}
               </button>
@@ -1425,12 +1425,12 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 placeholder="Rechercher dans la base de connaissances indexée..."
                 value={kcSearchQ}
                 onChange={(e) => setKcSearchQ(e.target.value)}
-                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]"
               />
               <button
                 type="button"
                 onClick={() => void refreshKnowledgeCenter(kcSearchQ)}
-                className="px-4 py-2 rounded-lg bg-[#1877F2] text-white font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer"
               >
                 Rechercher
               </button>
@@ -1440,7 +1440,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               {kcDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5"
+                  className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{doc.title}</span>
@@ -1456,7 +1456,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                       {doc.verdict}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     {doc.fileName} · Auteur : {doc.declaredAuthor} · Indexé : {doc.indexedForSearch ? 'Oui' : 'Non'}
                   </div>
                   {doc.ownerUid === uid && (

@@ -16,11 +16,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 bg-[#021124] shadow-xs ${sizeClass} ${className}`}
+      className={`inline-flex items-center justify-center rounded-xl overflow-hidden shrink-0 bg-[#0B1F3A] ring-1 ring-[#D97706]/40 shadow-xs ${sizeClass} ${className}`}
     >
       <img
         src={AEHS_LOGO_SRC}
         alt={alt}
+        referrerPolicy="no-referrer"
         className="w-full h-full object-cover scale-[1.09] select-none pointer-events-none"
         draggable={false}
       />

@@ -22,8 +22,8 @@ interface ExploreServicesHubProps {
 }
 
 const ROUTE_TITLES: Record<PlusServiceRoute, string> = {
-  overview: 'Explorer tous les services',
-  aicoach: 'Professeurs IA',
+  overview: 'Atelier · Tous les services',
+  aicoach: 'Mentors IA Maïeutiques',
   labs_sciences: 'Laboratoire Scientifique & Informatique',
   labs_langues: 'Laboratoire de Langues',
   labs_comm: 'Recherche & Rédaction Pro',
@@ -103,42 +103,42 @@ export const ExploreServicesHub: React.FC<ExploreServicesHubProps> = ({
     if (!routeAccess.allowed) {
       return (
         <div className="space-y-4">
-          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
             <button
               type="button"
               onClick={onBackToOverview}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+              <ArrowLeft className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
               <span>Tous les services</span>
             </button>
-            <span className="text-xs sm:text-sm font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+            <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
               {ROUTE_TITLES[activeService] || 'Service AEHS'}
             </span>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-[#242526] border border-amber-300 dark:border-amber-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
-            <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-amber-300 dark:border-amber-800 p-6 sm:p-8 text-center space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300 flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Service verrouillé à votre niveau actuel
             </h2>
-            <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8] max-w-lg mx-auto leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
               {routeAccess.reason}
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'classe' })}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
               >
                 Revenir à Ma Classe
               </button>
               <button
                 type="button"
                 onClick={onBackToOverview}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
               >
                 Voir les services accessibles
               </button>
@@ -150,16 +150,16 @@ export const ExploreServicesHub: React.FC<ExploreServicesHubProps> = ({
 
     return (
       <div className="space-y-4">
-        <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
+        <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
           <button
             type="button"
             onClick={onBackToOverview}
-            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+            <ArrowLeft className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>Tous les services</span>
           </button>
-          <span className="text-xs sm:text-sm font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+          <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
             {ROUTE_TITLES[activeService] || 'Service AEHS'}
           </span>
         </div>
@@ -171,35 +171,35 @@ export const ExploreServicesHub: React.FC<ExploreServicesHubProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
+      <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
-              Explorer tous les services
+            <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Catalogue Atelier des Services
             </h1>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-              Déblocage progressif par classe : avancez dans vos cours pour ouvrir les laboratoires, entreprises, outils SYSCOHADA et carrière.
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Déblocage progressif au mérite : avancez dans vos classes pour ouvrir laboratoires, simulateurs, outils SYSCOHADA et carrière.
             </p>
           </div>
-          <span className="px-3 py-1.5 rounded-full bg-[#E7F3FF] dark:bg-[#263951] text-xs font-mono font-bold text-[#1877F2] dark:text-[#4599FF] shrink-0 tabular-nums">
+          <span className="px-3 py-1.5 rounded-md bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/20 dark:border-[#38BDF8]/30 text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] shrink-0 tabular-nums">
             {unlockStats.unlocked} / {unlockStats.total} débloqués · Palier {currentStage.order}
           </span>
         </div>
 
         <div className="relative">
-          <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Filtrer un service (ex: SYSCOHADA, Clarisse, Emploi, Paie, Labo, Audit...)"
-            className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+            placeholder="Filtrer un outil ou laboratoire (ex: SYSCOHADA, Mentor, Emploi, Paie, Audit...)"
+            className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#475569] dark:placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
           />
         </div>
       </div>
 
       {filteredCategories.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-8 text-center text-xs text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-8 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
           Aucun service ne correspond à « {filterText} ».
         </div>
       ) : (

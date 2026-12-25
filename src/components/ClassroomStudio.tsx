@@ -395,6 +395,9 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       }
     >
   >({});
+  const [socraticHypothesis, setSocraticHypothesis] = useState<string>('');
+  const [socraticRevealed, setSocraticRevealed] = useState<boolean>(false);
+  const [feynmanDraft, setFeynmanDraft] = useState<string>('');
 
   useEffect(() => {
     focusSecondsRef.current = focusSeconds;
@@ -651,6 +654,9 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     setContestTicketId(null);
     setContestReason('');
     setContestError(null);
+    setSocraticHypothesis('');
+    setSocraticRevealed(false);
+    setFeynmanDraft('');
     stopSpeech();
     setIsSpeaking(false);
   }, [activeSession.id, course.id, isSessionDone, learnerName]);
@@ -1767,30 +1773,32 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Course Header Bar */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
-        <div className="flex items-center gap-4">
+      {/* Studio Command Header */}
+      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={() => {
               stopSpeech();
               onBack();
             }}
-            className="px-3.5 py-2 bg-[#E4E6EB] dark:bg-[#3A3B3C] hover:bg-[#D8DADF] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-2 bg-[#F7F8FA] dark:bg-[#182235] hover:bg-[#EDF1F7] dark:hover:bg-[#1E2B42] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Tous les cours</span>
+            <span>Catalogue</span>
           </button>
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#475467] dark:text-[#94A3B8]">
               <span>{stage.title}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono">{course.code}</span>
+              <span className="font-mono tabular-nums">{course.code}</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#1877F2] dark:text-[#4599FF] font-semibold">
-                Enseignement Approfondi & Blocus
+              <span className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold">
+                Pédagogie Maïeutique AEHS
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">{course.name}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-[#101828] dark:text-[#F1F5F9] mt-0.5 truncate">
+              {course.name}
+            </h2>
           </div>
         </div>
 
@@ -1827,26 +1835,26 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 setFocusPaused(false);
               }
             }}
-            className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors cursor-pointer font-mono tabular-nums ${
+            className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors cursor-pointer font-mono tabular-nums whitespace-nowrap shrink-0 ${
               focusMode
-                ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] border-[#0F4C81] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9]'
             }`}
           >
-            {focusMode ? `Mode Focus (${formatFocusDuration(focusSeconds)})` : 'Activer Mode Focus'}
+            {focusMode ? `Focus (${formatFocusDuration(focusSeconds)})` : 'Mode Focus'}
           </button>
           {focusMode && (
             <button
               type="button"
               onClick={() => setFocusPaused((p) => !p)}
-              className="px-3 py-1.5 rounded-xl font-semibold bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg font-semibold bg-amber-50 dark:bg-amber-950/50 border border-[#B45309]/40 text-[#B45309] dark:text-[#F59E0B] cursor-pointer whitespace-nowrap shrink-0"
             >
               {focusPaused ? 'Reprendre' : 'Pause'}
             </button>
           )}
           <div className="text-right">
-            <div className="text-slate-500 dark:text-slate-400">Maîtrise</div>
-            <div className="font-semibold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="text-[#475467] dark:text-[#94A3B8]">Maîtrise</div>
+            <div className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
               {masteryStatus === 'memorie_durable'
                 ? 'Mémoire durable'
                 : masteryStatus === 'maitrise'
@@ -1859,16 +1867,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
             </div>
           </div>
           <div className="text-right">
-            <div className="text-slate-500 dark:text-slate-400">Heures validées</div>
-            <div className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+            <div className="text-[#475467] dark:text-[#94A3B8]">Heures</div>
+            <div className="font-mono font-semibold text-[#101828] dark:text-[#F1F5F9] tabular-nums">
               {completedHoursInCourse}h / {course.totalHours}h
             </div>
           </div>
           <div className="text-right">
-            <div className="text-slate-500 dark:text-slate-400">Énergie du jour</div>
+            <div className="text-[#475467] dark:text-[#94A3B8]">Énergie</div>
             <div
               className={`font-mono font-semibold tabular-nums ${
-                dailyEnergy >= 25 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
+                dailyEnergy >= 25 ? 'text-[#047857] dark:text-[#10B981]' : 'text-[#B45309] dark:text-[#F59E0B]'
               }`}
             >
               {dailyEnergy}%
@@ -1877,7 +1885,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         </div>
       </div>
 
-      {/* Mandatory Revision Banner (after failing a J+1/J+3/J+7/J+30 challenge) */}
+      {/* Mandatory Revision Banner */}
       {isMandatoryRevision && (
         <div className="bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 text-xs text-red-950 dark:text-red-100 max-w-2xl">
@@ -1887,7 +1895,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 Révision obligatoire avant nouvelle tentative (Échec #{mandatoryFailureCount})
               </div>
               <p className="mt-0.5 leading-relaxed">
-                Relisez attentivement les notes, images et exemples audio ci-dessous, puis cliquez sur le bouton pour repasser le défi obligatoire avec une nouvelle composition de questions.
+                Parcourez le déclencheur socratique, les micro-labos et exemples audio ci-dessous, puis relancez le défi avec une nouvelle composition de questions.
               </p>
             </div>
           </div>
@@ -1903,7 +1911,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         </div>
       )}
 
-      {/* Mode Focus Active Perks & Distraction Status Banner */}
+      {/* Mode Focus Banner */}
       {(focusMode || focusNotice) && (
         <div
           className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs ${
@@ -1911,11 +1919,11 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               ? 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-800 text-red-950 dark:text-red-100'
               : focusNotice?.kind === 'reward'
               ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
-              : 'bg-[#E7F3FF] dark:bg-[#263951]/60 border-[#1877F2]/40 text-[#050505] dark:text-[#E4E6EB]'
+              : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#0F4C81]/30 dark:border-[#38BDF8]/30 text-[#101828] dark:text-[#F1F5F9]'
           }`}
         >
           <div className="flex items-start gap-2">
-            <Target className="w-4 h-4 shrink-0 mt-0.5 text-[#1877F2] dark:text-[#4599FF]" />
+            <Target className="w-4 h-4 shrink-0 mt-0.5 text-[#0F4C81] dark:text-[#38BDF8]" />
             <div>
               {focusMode ? (
                 <div className="font-bold">
@@ -1937,15 +1945,15 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         </div>
       )}
 
-      {/* Méthode AEHS 4-Step Progress Bar + Applied Document Enrichments */}
+      {/* Parcours Maïeutique AEHS en 4 Temps */}
       {!focusMode && (
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-3 shadow-xs">
+        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             {[
-              { step: '1. Apprendre', tab: 'cours' as const, active: studyTab === 'plan' || studyTab === 'cours', locked: false },
-              { step: '2. Comprendre', tab: 'exercices' as const, active: studyTab === 'exercices', locked: !isReadingConfirmed },
-              { step: '3. Appliquer', tab: 'simulateur' as const, active: studyTab === 'simulateur', locked: !canOpenSimulator },
-              { step: '4. Transmettre à l’IA', tab: 'cours' as const, active: false, locked: studyTab === 'exercices' },
+              { step: '1. Hypothèse & Cours', tab: 'cours' as const, active: studyTab === 'plan' || studyTab === 'cours', locked: false },
+              { step: '2. Vérification Active', tab: 'exercices' as const, active: studyTab === 'exercices', locked: !isReadingConfirmed },
+              { step: '3. Pratique Atelier', tab: 'simulateur' as const, active: studyTab === 'simulateur', locked: !canOpenSimulator },
+              { step: '4. Synthèse Feynman IA', tab: 'cours' as const, active: false, locked: studyTab === 'exercices' },
             ].map((st) => (
               <button
                 key={st.step}
@@ -1963,7 +1971,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 onClick={() => {
                   if (st.step.startsWith('4.')) {
                     if (studyTab !== 'exercices') {
-                      askTeacher(`Je souhaite pratiquer l'étape 4 (Transmettre à l'IA) : voici ce que j'ai retenu de "${course.name}" : `, false);
+                      const summaryToTest =
+                        feynmanDraft.trim() ||
+                        `Je souhaite pratiquer l'étape 4 (Synthèse Feynman) : voici ce que j'ai compris de « ${course.name} » : `;
+                      askTeacher(summaryToTest, false);
                     }
                   } else if (st.tab === 'exercices') {
                     handleOpenExercisesTab();
@@ -1973,12 +1984,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     setStudyTab(st.tab);
                   }
                 }}
-                className={`py-2 px-3 rounded-lg font-semibold text-left border transition-colors flex items-center justify-between gap-2 ${
+                className={`py-2.5 px-3 rounded-lg font-semibold text-left border transition-colors flex items-center justify-between gap-2 ${
                   st.locked
-                    ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C]/50 border-[#CED0D4] dark:border-[#3E4042] text-[#8A8D91] cursor-not-allowed'
+                    ? 'bg-[#F7F8FA] dark:bg-[#0B111B] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#98A2B3] dark:text-[#64748B] cursor-not-allowed'
                     : st.active
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#1877F2] dark:text-[#4599FF] cursor-pointer'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] cursor-pointer'
+                    ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8] cursor-pointer'
+                    : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81]/50 cursor-pointer'
                 }`}
               >
                 <span className="truncate">{st.step}</span>
@@ -1988,13 +1999,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
           </div>
 
           {readingGateNotice && (
-            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-medium">
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-[#B45309]/40 text-xs text-amber-950 dark:text-amber-200 font-medium">
               {readingGateNotice}
             </div>
           )}
 
           {appliedEnrichments.length > 0 && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-100 space-y-1">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-[#047857]/30 text-xs text-emerald-950 dark:text-emerald-100 space-y-1">
               <div className="font-bold">
                 Actualisation Documentaire Active ({formatFrenchCount(appliedEnrichments.length, 'fiche ajoutée', 'fiches ajoutées')})
               </div>
@@ -2012,13 +2023,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       {dailyEnergy < 25 && !isSessionDone && (() => {
         const rt = getRealTimeClockSummary(timeZone);
         return (
-          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200">
-              <Moon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <div className="bg-amber-50 dark:bg-amber-950/40 border border-[#B45309]/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3 text-xs text-amber-950 dark:text-amber-200">
+              <Moon className="w-5 h-5 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
               <div>
                 <div className="font-bold">Journée d’étude intensive ({dailyEnergy}% d’énergie restante)</div>
                 <div>
-                  Le passage au jour suivant et la recharge automatique à 100% s’effectuent automatiquement à minuit (00:00 · {rt.timeZone}, dans {rt.countdownLabel}). Vous pouvez continuer vos séances dès maintenant.
+                  Recharge automatique à 100% à minuit (00:00 · {rt.timeZone}, dans {rt.countdownLabel}). Vous pouvez poursuivre vos séances librement.
                 </div>
               </div>
             </div>
@@ -2026,11 +2037,11 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         );
       })()}
 
-      {/* Main Layout: Exclut la fenêtre IA pendant les exercices */}
+      {/* Main Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className={`${studyTab === 'exercices' ? 'lg:col-span-12' : 'lg:col-span-8'} space-y-6`}>
-          {/* Session Selector Strip (Progression séquentielle : pas de séance N avant d'avoir terminé N-1) */}
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-2 flex flex-wrap gap-2 shadow-xs">
+          {/* Session Selector Strip */}
+          <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-2 flex flex-wrap gap-2">
             {course.sessions.map((session, idx) => {
               const done = completedSessionIds.includes(session.id);
               const isLocked = idx > maxUnlockedSessionIdx && !done;
@@ -2052,12 +2063,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   }}
                   className={`flex-1 min-w-[160px] px-4 py-2.5 rounded-lg text-left transition-colors ${
                     isLocked
-                      ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C]/40 text-[#8A8D91] opacity-70 cursor-not-allowed'
+                      ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] dark:text-[#64748B] opacity-75 cursor-not-allowed'
                       : isActive
-                      ? 'bg-[#1877F2] text-white shadow-sm cursor-pointer'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
                       : done
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 cursor-pointer'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/30 text-[#047857] dark:text-[#10B981] hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer'
+                      : 'bg-[#F7F8FA] dark:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81]/40 border border-transparent cursor-pointer'
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs font-semibold">
@@ -2070,7 +2081,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                   <div
                     className={`text-[11px] truncate mt-0.5 ${
-                      isActive ? 'text-white/85' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                      isActive ? 'opacity-85' : 'text-[#475467] dark:text-[#94A3B8]'
                     }`}
                   >
                     {session.title.replace(/^Séance \d+\s*:\s*/, '')}
@@ -2081,25 +2092,24 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
           </div>
 
           {/* Academic Lecture & Drill Workbench */}
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-6 sm:p-8 space-y-6">
             {/* Session Title & Audio Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E6EC] dark:border-[#1F2A3C]">
               <div className="space-y-1 min-w-0">
-                <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                   <GraduationCap className="w-4 h-4 shrink-0" />
-                  <span>Objectif pédagogique : {activeSession.objective}</span>
+                  <span>Cap de la séance : {activeSession.objective}</span>
                 </div>
-                <h3 className="text-xl font-extrabold text-[#050505] dark:text-[#E4E6EB]">{activeSession.title}</h3>
+                <h3 className="text-xl font-bold text-[#101828] dark:text-[#F1F5F9]">{activeSession.title}</h3>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto">
-                {/* Font size adjustments */}
-                <div className="hidden sm:flex items-center bg-[#F0F2F5] dark:bg-[#3A3B3C] p-1 rounded-lg text-xs font-bold text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="hidden sm:flex items-center bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] p-1 rounded-lg text-xs font-bold text-[#475467] dark:text-[#94A3B8]">
                   <button
                     type="button"
                     onClick={() => setReadingFontSize('normal')}
                     className={`px-2 py-1 rounded-md cursor-pointer ${
-                      readingFontSize === 'normal' ? 'bg-white dark:bg-[#242526] text-[#1877F2] shadow-xs' : ''
+                      readingFontSize === 'normal' ? 'bg-white dark:bg-[#111927] text-[#0F4C81] dark:text-[#38BDF8]' : ''
                     }`}
                     title="Texte standard"
                   >
@@ -2109,7 +2119,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     type="button"
                     onClick={() => setReadingFontSize('large')}
                     className={`px-2 py-1 rounded-md cursor-pointer ${
-                      readingFontSize === 'large' ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#4599FF] shadow-xs' : ''
+                      readingFontSize === 'large' ? 'bg-white dark:bg-[#111927] text-[#0F4C81] dark:text-[#38BDF8]' : ''
                     }`}
                     title="Texte confort"
                   >
@@ -2119,7 +2129,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     type="button"
                     onClick={() => setReadingFontSize('xlarge')}
                     className={`px-2 py-1 rounded-md cursor-pointer ${
-                      readingFontSize === 'xlarge' ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#4599FF] shadow-xs' : ''
+                      readingFontSize === 'xlarge' ? 'bg-white dark:bg-[#111927] text-[#0F4C81] dark:text-[#38BDF8]' : ''
                     }`}
                     title="Grand texte"
                   >
@@ -2131,10 +2141,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   <button
                     type="button"
                     onClick={handleReadFullLecture}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer max-w-full ${
+                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isSpeaking
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#D8EAFF] dark:hover:bg-[#2E4562] text-[#1877F2] dark:text-[#4599FF] border border-[#1877F2]/30'
+                        ? 'bg-[#B45309] text-white'
+                        : 'bg-[#F7F8FA] dark:bg-[#182235] hover:border-[#0F4C81] text-[#0F4C81] dark:text-[#38BDF8] border border-[#E2E6EC] dark:border-[#1F2A3C]'
                     }`}
                   >
                     {isSpeaking ? (
@@ -2145,7 +2155,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     ) : (
                       <>
                         <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Écouter la séance magistrale</span>
+                        <span>Écouter la séance</span>
                       </>
                     )}
                   </button>
@@ -2154,42 +2164,42 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setDictOpen((v) => !v)}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border max-w-full ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
                     dictOpen
-                      ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                      : 'bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042]'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                      : 'bg-[#F7F8FA] dark:bg-[#182235] hover:border-[#0F4C81]/50 text-[#101828] dark:text-[#F1F5F9] border-[#E2E6EC] dark:border-[#1F2A3C]'
                   }`}
                   title="Dictionnaire contextuel multi-disciplines hors-ligne"
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Dictionnaire</span>
+                  <span>Lexique</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsScratchpadOpen(true)}
-                  className="px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer max-w-full bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4] dark:border-[#3E4042]"
-                  title="Ouvrir le brouillon personnel, calculatrice et formules économiques"
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 bg-[#F7F8FA] dark:bg-[#182235] hover:border-[#0F4C81]/50 text-[#101828] dark:text-[#F1F5F9] border border-[#E2E6EC] dark:border-[#1F2A3C]"
+                  title="Ouvrir le brouillon personnel et la calculatrice"
                 >
-                  <Calculator className="w-3.5 h-3.5 shrink-0 text-[#1877F2] dark:text-[#4599FF]" />
-                  <span>Brouillon & Calcul</span>
+                  <Calculator className="w-3.5 h-3.5 shrink-0 text-[#0F4C81] dark:text-[#38BDF8]" />
+                  <span>Brouillon</span>
                 </button>
 
-                <div className="flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl">
-                  <Clock className="w-4 h-4 shrink-0 text-slate-400" />
-                  <span>{activeSession.durationHours}h au programme</span>
+                <div className="flex items-center gap-1.5 text-xs font-mono text-[#475467] dark:text-[#94A3B8] tabular-nums whitespace-nowrap bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] px-3 py-2 rounded-lg">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>{activeSession.durationHours}h</span>
                 </div>
               </div>
             </div>
 
             {dictOpen && (
-              <div className="bg-[#F0F2F5] dark:bg-[#1C1E21] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-3">
+              <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                    <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9]">
                       Dictionnaire contextuel ({stage.title})
                     </div>
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[11px] text-[#475467] dark:text-[#94A3B8]">
                       Définitions adaptées à votre niveau pour « {course.name} ».
                     </div>
                   </div>
@@ -2202,47 +2212,47 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         ? 'Chercher un mot simple...'
                         : 'Chercher un terme du programme...'
                     }
-                    className="w-full sm:w-72 px-3 py-2 text-xs bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                    className="w-full sm:w-72 px-3 py-2 text-xs bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                   />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
                   {dictionaryHits.slice(0, 6).map((entry) => (
                     <div
                       key={entry.term}
-                      className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-3 space-y-1.5 text-xs"
+                      className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3 space-y-1.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">{entry.term}</span>
+                        <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">{entry.term}</span>
                         {entry.pronunciation && (
-                          <span className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8]">
+                          <span className="text-[11px] font-mono text-[#475467] dark:text-[#94A3B8]">
                             {entry.pronunciation}
                           </span>
                         )}
                       </div>
-                      <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                      <p className="text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
                         {stage.order <= 6 || learnerAge <= 12
                           ? entry.childFriendlyNote || entry.generalMeaning
                           : entry.generalMeaning}
                       </p>
                       {stage.order >= 7 && (
-                        <div className="space-y-1 pt-1 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                        <div className="space-y-1 pt-1 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
                           {entry.senses.slice(0, 2).map((s) => (
-                            <div key={s.discipline} className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
-                              <strong className="text-[#050505] dark:text-[#E4E6EB]">{s.disciplineLabel} :</strong>{' '}
+                            <div key={s.discipline} className="text-[11px] text-[#475467] dark:text-[#94A3B8]">
+                              <strong className="text-[#101828] dark:text-[#F1F5F9]">{s.disciplineLabel} :</strong>{' '}
                               {s.definition}
                             </div>
                           ))}
                         </div>
                       )}
                       {stage.order >= 5 && entry.synonyms.length > 0 && (
-                        <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+                        <div className="text-[10px] text-[#475467] dark:text-[#94A3B8]">
                           Synonymes : {entry.synonyms.join(', ')}
                         </div>
                       )}
                     </div>
                   ))}
                   {dictionaryHits.length === 0 && (
-                    <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] col-span-2 py-2">
+                    <div className="text-xs text-[#475467] dark:text-[#94A3B8] col-span-2 py-2">
                       Aucun résultat pour « {dictQuery} » à ce niveau. Consultez le lexique de la séance ci-dessous pour les mots clés du cours.
                     </div>
                   )}
@@ -2250,19 +2260,19 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               </div>
             )}
 
-            {/* Navigation Switch: [0. Plan du Cours] -> [1. Manuel] -> [2. Exercices] -> [3. Simulateur] */}
-            <div ref={studyTabsTopRef} className="scroll-mt-24 flex flex-wrap items-center gap-2 border-b border-[#E4E6EB] dark:border-[#3E4042] pb-3">
+            {/* Navigation Switch */}
+            <div ref={studyTabsTopRef} className="scroll-mt-24 flex flex-wrap items-center gap-2 border-b border-[#E2E6EC] dark:border-[#1F2A3C] pb-3">
               <button
                 type="button"
                 onClick={() => setStudyTab('plan')}
                 className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   studyTab === 'plan'
-                    ? 'bg-[#1877F2] text-white shadow-xs'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-[#F7F8FA] dark:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] border border-[#E2E6EC] dark:border-[#1F2A3C]'
                 }`}
               >
                 <Layers className="w-4 h-4" />
-                <span>Plan du Cours ({formatFrenchCount(course.sessions.length, 'séance')})</span>
+                <span>Plan ({formatFrenchCount(course.sessions.length, 'séance')})</span>
               </button>
 
               <button
@@ -2270,12 +2280,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 onClick={() => setStudyTab('cours')}
                 className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   studyTab === 'cours'
-                    ? 'bg-[#1877F2] text-white shadow-xs'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                    : 'bg-[#F7F8FA] dark:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] border border-[#E2E6EC] dark:border-[#1F2A3C]'
                 }`}
               >
                 <BookMarked className="w-4 h-4" />
-                <span>Manuel & Notes Magistrales</span>
+                <span>Cours Maïeutique</span>
               </button>
 
               <button
@@ -2288,15 +2298,15 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 }
                 className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap shrink-0 ${
                   !isReadingConfirmed
-                    ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 text-[#8A8D91] border border-[#CED0D4] dark:border-[#3E4042] cursor-not-allowed'
+                    ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] dark:text-[#64748B] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-not-allowed'
                     : studyTab === 'exercices'
-                    ? 'bg-[#1877F2] text-white shadow-xs cursor-pointer'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
+                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
+                    : 'bg-[#F7F8FA] dark:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-pointer'
                 }`}
               >
                 {isReadingConfirmed ? <ListChecks className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                 <span>
-                  Exercices ({drillExercises.length}) · {correctDrillsCount}/{drillExercises.length}
+                  Exercices ({correctDrillsCount}/{drillExercises.length})
                 </span>
               </button>
 
@@ -2311,14 +2321,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   }
                   className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap shrink-0 ${
                     !canOpenSimulator
-                      ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 text-[#8A8D91] border border-[#CED0D4] dark:border-[#3E4042] cursor-not-allowed'
+                      ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] dark:text-[#64748B] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-not-allowed'
                       : studyTab === 'simulateur'
-                      ? 'bg-[#1877F2] text-white shadow-xs cursor-pointer'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
+                      ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
+                      : 'bg-[#F7F8FA] dark:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-pointer'
                   }`}
                 >
                   {canOpenSimulator ? <Calculator className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                  <span>Simulateur & Pratique</span>
+                  <span>Atelier & Pratique</span>
                 </button>
               )}
             </div>
@@ -2326,41 +2336,41 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
             {/* TAB 0: PLAN COMPLET DU COURS (SYLLABUS) */}
             {studyTab === 'plan' && (
               <div className="space-y-6">
-                <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-3">
+                <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
-                        Programme officiel du cours · {course.code} · {course.totalHours}h
+                      <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                        Programme officiel Atelier · {course.code} · {course.totalHours}h
                       </div>
-                      <h4 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+                      <h4 className="text-lg font-bold text-[#101828] dark:text-[#F1F5F9]">
                         Tout ce que vous apprendrez dans « {course.name} »
                       </h4>
                     </div>
                     <button
                       type="button"
                       onClick={() => setStudyTab('cours')}
-                      className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                      className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>Commencer la Séance {activeSessionIdx + 1}</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                     {course.description}
                   </p>
 
                   {course.keyTopics.length > 0 && (
-                    <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700 space-y-2">
-                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2">
+                      <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9]">
                         Compétences et notions clés au programme :
                       </div>
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         {course.keyTopics.map((topic, tIdx) => (
                           <li
                             key={tIdx}
-                            className="flex items-start gap-2 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2"
+                            className="flex items-start gap-2 text-[#101828] dark:text-[#F1F5F9] bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl px-3 py-2"
                           >
-                            <span className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                            <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                               {String(tIdx + 1).padStart(2, '0')}.
                             </span>
                             <span>{topic}</span>
@@ -2371,13 +2381,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   )}
                 </div>
 
-                {/* Detailed Session-by-Session Outline with Chapters */}
+                {/* Detailed Session-by-Session Outline */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
                       Plan détaillé des {formatFrenchCount(courseOutlineSessions.length, 'séance')} & chapitres
                     </h4>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-xs text-[#475467] dark:text-[#94A3B8] font-mono tabular-nums">
                       {(() => {
                         const doneCount = course.sessions.filter((s) =>
                           completedSessionIds.includes(s.id)
@@ -2397,24 +2407,24 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       return (
                         <div
                           key={session.id}
-                          className={`rounded-2xl border p-5 space-y-3 transition-colors ${
+                          className={`rounded-xl border p-5 space-y-3 transition-colors ${
                             done
-                              ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800'
+                              ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-[#047857]/30'
                               : isCurrent
-                              ? 'bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border-[#1877F2]/50 dark:border-[#4599FF]/50'
-                              : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
+                              ? 'bg-[#F7F8FA] dark:bg-[#182235]/60 border-[#0F4C81]/50 dark:border-[#38BDF8]/50'
+                              : 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C]'
                           }`}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="space-y-1 max-w-2xl">
-                              <div className="text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-2">
-                                <span className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF]">
+                              <div className="text-xs font-medium text-[#475467] dark:text-[#94A3B8] flex items-center gap-2">
+                                <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                                   Séance {sIdx + 1}
                                 </span>
                                 <span aria-hidden="true">·</span>
                                 <span className="font-mono tabular-nums">{session.durationHours}h</span>
                                 <span aria-hidden="true">·</span>
-                                <span className={done ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : ''}>
+                                <span className={done ? 'text-[#047857] dark:text-[#10B981] font-semibold' : ''}>
                                   {done
                                     ? 'Accomplie'
                                     : isLocked
@@ -2424,11 +2434,11 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                     : 'Au programme'}
                                 </span>
                               </div>
-                              <h5 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                              <h5 className="text-base font-bold text-[#101828] dark:text-[#F1F5F9]">
                                 {session.title.replace(/^Séance \d+\s*:\s*/, '')}
                               </h5>
-                              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                                <strong>Objectif :</strong> {session.objective}
+                              <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
+                                <strong className="text-[#101828] dark:text-[#F1F5F9]">Objectif :</strong> {session.objective}
                               </p>
                             </div>
 
@@ -2442,8 +2452,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               }}
                               className={`px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                                 isLocked
-                                  ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#8A8D91] cursor-not-allowed'
-                                  : 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
+                                  ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-not-allowed'
+                                  : 'bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
                               }`}
                             >
                               {isLocked && <Lock className="w-3.5 h-3.5" />}
@@ -2457,14 +2467,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             </button>
                           </div>
 
-                          <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-                            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-                              Chapitres abordés dans cette séance :
+                          <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
+                            <div className="text-[11px] font-semibold text-[#475467] dark:text-[#94A3B8] mb-1.5">
+                              Séquence maïeutique de la séance :
                             </div>
-                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#101828] dark:text-[#F1F5F9]">
                               {sections.map((sec, chapIdx) => (
                                 <li key={chapIdx} className="flex items-start gap-1.5">
-                                  <span className="font-mono font-semibold text-[#1877F2] dark:text-[#4599FF] shrink-0">
+                                  <span className="font-mono font-semibold text-[#0F4C81] dark:text-[#38BDF8] shrink-0">
                                     {chapIdx + 1}.
                                   </span>
                                   <span>{sec.title}</span>
@@ -2480,51 +2490,50 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
                 {/* Practice & Evaluation Summary */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-1.5">
-                    <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                      <Briefcase className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-1.5">
+                    <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <Briefcase className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Cas pratique réel en fin de cours</span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                       {course.practiceScenario
                         ? `${course.practiceScenario.roleTitle} — ${course.practiceScenario.taskPrompt}`
                         : 'Mise en application guidée dans les exercices de synthèse du cours.'}
                     </p>
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-1.5">
-                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <ListChecks className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                      <span>Évaluation & Mémorisation</span>
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-1.5">
+                    <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <ListChecks className="w-4 h-4 text-[#047857] dark:text-[#10B981]" />
+                      <span>Évaluation Maïeutique & Mémorisation</span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Exercices essentiels adaptés au niveau de la séance, correction immédiate, reprise ciblée en cas d’erreur et entraînement supplémentaire optionnel.
+                    <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
+                      Hypothèse initiale, démonstration guidée par micro-labos, exercices graduels et reformulation Feynman obligatoire.
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 1: MANUEL MAGISTRAL & NOTES COMPLÈTES */}
+            {/* TAB 1: COURS MAÏEUTIQUE & DÉCOUVERTE ACTIVE */}
             {studyTab === 'cours' && (
               <div className="space-y-6">
-                {/* Applied Course Enrichments / Updates if any */}
                 {appliedEnrichments.length > 0 && (
-                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-2xl p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                      <Sparkles className="w-5 h-5 text-emerald-600" />
-                      <span>Modifications & Mises à Jour Appliquées au Cours ({appliedEnrichments.length})</span>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-[#047857]/30 rounded-xl p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#047857] dark:text-[#10B981]">
+                      <Sparkles className="w-5 h-5" />
+                      <span>Actualisations Appliquées au Cours ({appliedEnrichments.length})</span>
                     </div>
                     <div className="space-y-2 text-xs text-emerald-950 dark:text-emerald-100">
                       {appliedEnrichments.map((enr) => (
-                        <div key={enr.id} className="p-3 rounded-xl bg-white dark:bg-[#242526] border border-emerald-200 dark:border-emerald-800 space-y-1">
-                          <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">{enr.title}</div>
+                        <div key={enr.id} className="p-3 rounded-xl bg-white dark:bg-[#111927] border border-[#047857]/30 space-y-1">
+                          <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">{enr.title}</div>
                           <p className="leading-relaxed">{enr.summary}</p>
                           {enr.beforeAfterReason && (
-                            <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] italic">Justification : {enr.beforeAfterReason}</p>
+                            <p className="text-[11px] text-[#475467] dark:text-[#94A3B8] italic">Justification : {enr.beforeAfterReason}</p>
                           )}
                           {enr.keyAdditions && enr.keyAdditions.length > 0 && (
-                            <div className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                            <div className="text-[11px] text-[#047857] dark:text-[#10B981]">
                               Points clés ajoutés : {enr.keyAdditions.join(' · ')}
                             </div>
                           )}
@@ -2534,45 +2543,82 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
-                {/* Introduction concise de la séance */}
-                <div className="bg-[#E7F3FF]/70 dark:bg-[#263951]/50 border border-[#1877F2]/30 rounded-xl p-4 sm:p-5 space-y-1.5">
-                  <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] uppercase tracking-wider flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
-                    <span>{stage.category === 'maternelle' ? 'Aperçu de la leçon' : 'Présentation de la séance'}</span>
+                {/* Temps 1 — Déclencheur Socratique & Hypothèse */}
+                <div className="rounded-xl bg-[#0F4C81]/5 dark:bg-[#38BDF8]/10 border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider flex items-center gap-1.5">
+                      <HelpCircle className="w-4 h-4" />
+                      <span>Temps 1 · Déclencheur Socratique (avant le cours)</span>
+                    </div>
+                    {socraticRevealed && (
+                      <span className="text-[11px] font-semibold text-[#047857] dark:text-[#10B981]">
+                        Intuition posée — comparez avec l’analyse ci-dessous
+                      </span>
+                    )}
                   </div>
-                  <p className={`${fontSizeClass} text-[#050505] dark:text-[#E4E6EB] font-medium`}>
+                  <p className="text-sm font-semibold text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                    {activeSession.socraticHook ||
+                      `À votre avis, pourquoi l’enjeu « ${activeSession.objective} » change-t-il concrètement les résultats de « ${course.name} » ?`}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={socraticHypothesis}
+                      onChange={(e) => setSocraticHypothesis(e.target.value)}
+                      placeholder={
+                        stage.category === 'maternelle'
+                          ? 'Dis ton idée en quelques mots...'
+                          : 'Notez votre hypothèse initiale en 1 phrase avant de lire...'
+                      }
+                      className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSocraticRevealed(true)}
+                      className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Valider mon intuition
+                    </button>
+                  </div>
+                </div>
+
+                {/* Introduction concise de la séance */}
+                <div className="bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 sm:p-5 space-y-1.5">
+                  <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4" />
+                    <span>{stage.category === 'maternelle' ? 'Fil directeur de la leçon' : 'Problématique & Cap de la séance'}</span>
+                  </div>
+                  <p className={`${fontSizeClass} text-[#101828] dark:text-[#F1F5F9] font-medium`}>
                     {lectureNotes.introduction}
                   </p>
                 </div>
 
-                {/* Sections progressives sans répétition */}
+                {/* Sections Maïeutiques Progressives */}
                 <div className="space-y-5">
                   {lectureNotes.sections.map((sec, sIdx) => (
                     <div
                       key={sIdx}
                       ref={sIdx === 0 ? lectureSection0Ref : undefined}
-                      className="scroll-mt-24 bg-[#F0F2F5]/70 dark:bg-[#3A3B3C]/40 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 sm:p-6 space-y-4 shadow-xs"
+                      className="scroll-mt-24 bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 sm:p-6 space-y-4"
                     >
-                      <div className="border-b border-[#E4E6EB] dark:border-[#3E4042] pb-2.5">
-                        <h4 className="text-base font-extrabold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-lg bg-[#1877F2] text-white text-xs flex items-center justify-center shrink-0">
+                      <div className="border-b border-[#E2E6EC] dark:border-[#1F2A3C] pb-2.5">
+                        <h4 className="text-base font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-2.5">
+                          <span className="w-6 h-6 rounded-md bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] text-xs font-mono font-bold flex items-center justify-center shrink-0 tabular-nums">
                             {sIdx + 1}
                           </span>
                           <span>{sec.title}</span>
                         </h4>
                         {sec.subtitle && (
-                          <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-medium mt-1 pl-8">
+                          <div className="text-xs text-[#475467] dark:text-[#94A3B8] font-medium mt-1 pl-8">
                             {sec.subtitle}
                           </div>
                         )}
                       </div>
 
-                      {/* Core explanation */}
-                      <div className={`${fontSizeClass} text-[#050505] dark:text-[#E4E6EB] space-y-3 whitespace-pre-line leading-relaxed`}>
+                      <div className={`${fontSizeClass} text-[#101828] dark:text-[#F1F5F9] space-y-3 whitespace-pre-line leading-relaxed`}>
                         {sec.content}
                       </div>
 
-                      {/* Single clean visual illustration card per session (zero duplication!) */}
                       {sIdx === 0 && (
                         <CourseVisualCard
                           stage={stage}
@@ -2585,60 +2631,57 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         />
                       )}
 
-                      {/* Key Rule / Solution Box */}
                       {sec.formulaOrRule && (
-                        <div className="bg-[#18191A] text-[#E4E6EB] p-4 rounded-xl text-xs border border-[#3E4042] space-y-1 shadow-inner">
-                          <div className="text-[10px] text-amber-300 uppercase font-bold tracking-wider">
+                        <div className="bg-[#0F4C81] dark:bg-[#182235] text-white p-4 rounded-xl text-xs border border-[#0F4C81] dark:border-[#38BDF8]/30 space-y-1">
+                          <div className="text-[11px] font-mono text-amber-300 uppercase font-bold tracking-wider">
                             {stage.category === 'maternelle' ? 'Ce qu’il faut retenir' : 'Règle clé & justification'}
                           </div>
                           <div className="text-white font-semibold leading-relaxed">{sec.formulaOrRule}</div>
                         </div>
                       )}
 
-                      {/* Concrete Example Box (stage-appropriate label) */}
                       {sec.exampleBox && (
-                        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 text-xs space-y-2">
+                        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 text-xs space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                            <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                               <Briefcase className="w-3.5 h-3.5" />
                               <span>
                                 {stage.category === 'maternelle' || stage.category === 'primaire'
                                   ? 'Exemple du quotidien'
                                   : stage.category === 'secondaire'
                                   ? 'Application concrète'
-                                  : 'Application professionnelle'}
+                                  : 'Cas terrain & application'}
                               </span>
                             </div>
                             {speechAvailable && (
                               <button
                                 type="button"
                                 onClick={() => handleToggleSpeech(sec.exampleBox || '')}
-                                className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#D8EAFF]"
+                                className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#0F4C81] dark:text-[#38BDF8] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 <Volume2 className="w-3 h-3" />
                                 <span>Écouter</span>
                               </button>
                             )}
                           </div>
-                          <div className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                          <div className="text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
                             {sec.exampleBox}
                           </div>
                         </div>
                       )}
 
-                      {/* Key Points Checklist */}
                       {sec.keyPoints && sec.keyPoints.length > 0 && (
                         <div className="space-y-1.5 pt-1">
-                          <div className="text-[11px] font-bold text-[#65676B] dark:text-[#B0B3B8] uppercase tracking-wider">
+                          <div className="text-[11px] font-bold text-[#475467] dark:text-[#94A3B8] uppercase tracking-wider">
                             Points clés de maîtrise :
                           </div>
                           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             {sec.keyPoints.map((kp, kpIdx) => (
                               <li
                                 key={kpIdx}
-                                className="flex items-start gap-2 bg-white dark:bg-[#242526] p-2.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]"
+                                className="flex items-start gap-2 bg-white dark:bg-[#111927] p-2.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9]"
                               >
-                                <Check className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                                <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#10B981] mt-0.5 shrink-0" />
                                 <span>{kp}</span>
                               </li>
                             ))}
@@ -2649,21 +2692,21 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   ))}
                 </div>
 
-                {/* Lexique & Définitions Clés */}
+                {/* Lexique */}
                 {lectureNotes.lexique && lectureNotes.lexique.length > 0 && (
-                  <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB] pb-2 border-b border-[#E4E6EB] dark:border-[#3E4042]">
-                      <Layers className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9] pb-2 border-b border-[#E2E6EC] dark:border-[#1F2A3C]">
+                      <Layers className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Lexique & Définitions Clés de la Séance</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                       {lectureNotes.lexique.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1"
+                          className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1"
                         >
-                          <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">{item.term}</div>
-                          <div className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                          <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">{item.term}</div>
+                          <div className="text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                             {item.definition}
                           </div>
                         </div>
@@ -2672,20 +2715,20 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
-                {/* Pièges Classiques d'Examen (Callout box) */}
+                {/* Pièges Classiques d'Examen */}
                 {lectureNotes.pitfallsToAvoid && lectureNotes.pitfallsToAvoid.length > 0 && (
                   <div
                     ref={lecturePitfallsRef}
-                    className="scroll-mt-24 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-2xl p-5 space-y-3"
+                    className="scroll-mt-24 bg-amber-50 dark:bg-amber-950/35 border border-[#B45309]/35 rounded-xl p-5 space-y-3"
                   >
-                    <div className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
-                      <AlertTriangle className="w-5 h-5 text-amber-600" />
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#B45309] dark:text-[#F59E0B]">
+                      <AlertTriangle className="w-5 h-5" />
                       <span>Pièges d'Examen & Erreurs Fréquentes à Bannir</span>
                     </div>
                     <ul className="space-y-2 text-xs text-amber-950 dark:text-amber-100">
                       {lectureNotes.pitfallsToAvoid.map((pit, pIdx) => (
                         <li key={pIdx} className="flex items-start gap-2">
-                          <span className="font-bold text-amber-700 dark:text-amber-400">⚠️</span>
+                          <span className="font-mono font-bold text-[#B45309] dark:text-[#F59E0B] shrink-0">!</span>
                           <span>{pit}</span>
                         </li>
                       ))}
@@ -2693,14 +2736,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
-                {/* Questions de vérification rapide (lecture active) */}
+                {/* Questions de révision active */}
                 {lectureNotes.blocusReviewQuestions && lectureNotes.blocusReviewQuestions.length > 0 && (
-                  <div className="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
-                      <Flame className="w-4 h-4 text-amber-400" />
+                  <div className="bg-[#0B111B] dark:bg-[#0B111B] border border-[#1F2A3C] text-white rounded-xl p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-300 uppercase tracking-wider">
+                      <Flame className="w-4 h-4 text-[#F59E0B]" />
                       <span>
                         {stage.category === 'maternelle' || stage.category === 'primaire'
-                          ? 'Questions pour vérifier si tu as compris'
+                          ? 'Auto-vérification orale rapide'
                           : 'Questions de révision active'}
                       </span>
                     </div>
@@ -2714,41 +2757,75 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
-                {/* Parcours de révision espacée (replié par défaut pour alléger la lecture mobile) */}
-                <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/50 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-3">
+                {/* Temps 4 — Synthèse Feynman */}
+                <div className="rounded-xl bg-[#047857]/5 dark:bg-[#10B981]/10 border border-[#047857]/25 dark:border-[#10B981]/30 p-5 space-y-3">
+                  <div className="text-xs font-mono font-bold text-[#047857] dark:text-[#10B981] uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4" />
+                    <span>Temps 4 · Test Feynman (Expliquer avec ses propres mots)</span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                    {activeSession.feynmanPrompt ||
+                      `Expliquez simplement à un camarade ce que change « ${activeSession.title.replace(/^Séance \d+\s*:\s*/, '')} » dans la pratique.`}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={feynmanDraft}
+                      onChange={(e) => setFeynmanDraft(e.target.value)}
+                      placeholder="Ma synthèse en une phrase claire..."
+                      className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#047857]"
+                    />
+                    <button
+                      type="button"
+                      disabled={!feynmanDraft.trim() || loadingAI}
+                      onClick={() =>
+                        askTeacher(
+                          `Voici ma synthèse Feynman sur « ${activeSession.title} » : « ${feynmanDraft.trim()} ». Est-elle exacte et que me manque-t-il ?`,
+                          false
+                        )
+                      }
+                      className="px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] disabled:opacity-40 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Faire vérifier par le mentor IA
+                    </button>
+                  </div>
+                </div>
+
+                {/* Parcours de révision espacée */}
+                <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">
                   <button
                     type="button"
                     onClick={() => setShowSpiralDetails((v) => !v)}
                     className="w-full flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
                   >
-                    <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
-                      <span>Méthode de révision ({spiralPlan.spacedScheduleLabels.join(' · ')})</span>
+                    <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <Layers className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Méthode de révision espacée ({spiralPlan.spacedScheduleLabels.join(' · ')})</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                    <span className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                       {showSpiralDetails ? 'Masquer le détail' : 'Voir les 6 étapes →'}
                     </span>
                   </button>
                   {showSpiralDetails && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs pt-2 border-t border-[#CED0D4] dark:border-[#3E4042]">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
                       {spiralPlan.steps.map((unit) => (
                         <div
                           key={unit.id}
-                          className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-3.5 flex flex-col justify-between gap-2.5"
+                          className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-3.5 flex flex-col justify-between gap-2.5"
                         >
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <span className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+                              <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                                 {unit.title}
                               </span>
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/40 whitespace-nowrap">
+                              <span className="text-[10px] font-mono text-[#B45309] dark:text-[#F59E0B] whitespace-nowrap">
                                 {unit.difficultyLabel}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                            <p className="text-[11px] text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
                               {unit.summary}
                             </p>
-                            <div className="p-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4]/80 dark:border-[#3E4042] text-[11px] text-[#050505] dark:text-[#E4E6EB]">
+                            <div className="p-2 rounded-lg bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[11px] text-[#475467] dark:text-[#94A3B8]">
                               {unit.challengePrompt}
                             </div>
                           </div>
@@ -2761,8 +2838,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             }}
                             className={`w-full py-2 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer touch-manipulation select-none flex items-center justify-center gap-1 ${
                               selectedSpiralStep?.id === unit.id
-                                ? 'bg-[#1877F2] text-white'
-                                : 'bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#1877F2] hover:text-white dark:hover:text-white text-[#1877F2] dark:text-[#4599FF]'
+                                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                                : 'bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81] text-[#0F4C81] dark:text-[#38BDF8]'
                             }`}
                           >
                             <span>{selectedSpiralStep?.id === unit.id ? 'Étape ouverte' : 'Ouvrir'}</span>
@@ -2775,18 +2852,18 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 </div>
 
                 {/* Bottom Confirmation Gate to unlock Drill Exercises */}
-                <div className="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800">
-                  <div className="text-xs text-slate-600 dark:text-slate-300 max-w-xl">
+                <div className="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
+                  <div className="text-xs text-[#475467] dark:text-[#94A3B8] max-w-xl">
                     {isReadingConfirmed
                       ? `Lecture confirmée. Accédez librement aux ${formatFrenchCount(drillExercises.length, 'exercice')}.`
-                      : `Prêt(e) ? Confirmez avoir parcouru cette leçon pour ouvrir les ${formatFrenchCount(drillExercises.length, 'exercice')}.`}
+                      : `Prêt(e) ? Confirmez avoir parcouru cette leçon maïeutique pour ouvrir les ${formatFrenchCount(drillExercises.length, 'exercice')}.`}
                   </div>
                   {isReadingConfirmed ? (
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         disabled
-                        className="px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-400 dark:border-emerald-700 text-xs font-bold rounded-lg flex items-center gap-2 cursor-not-allowed opacity-90"
+                        className="px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/50 text-[#047857] dark:text-[#10B981] border border-[#047857]/40 text-xs font-bold rounded-lg flex items-center gap-2 cursor-not-allowed opacity-90 whitespace-nowrap shrink-0"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Lecture déjà confirmée (verrouillée)</span>
@@ -2797,7 +2874,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           setReadingGateNotice(null);
                           setStudyTab('exercices');
                         }}
-                        className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                        className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
                       >
                         <span>Voir les {formatFrenchCount(drillExercises.length, 'exercice')}</span>
                         <ChevronRight className="w-4 h-4" />
@@ -2812,11 +2889,11 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         setReadingGateNotice(null);
                         setStudyTab('exercices');
                       }}
-                      className="px-6 py-3 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold rounded-lg flex items-center gap-2 shadow-sm cursor-pointer transition-all"
+                      className="px-6 py-3 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold rounded-lg flex items-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       <span>
-                        {`Confirmer que le cours a été lu et accéder aux ${formatFrenchCount(drillExercises.length, 'exercice')}`}
+                        {`Confirmer la lecture et ouvrir les ${formatFrenchCount(drillExercises.length, 'exercice')}`}
                       </span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -2825,25 +2902,24 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               </div>
             )}
 
-            {/* TAB 2: ATELIER D'ENTRAÎNEMENT (Sans chat IA, sans retour à zéro, niveau programmé par l'IA) */}
+            {/* TAB 2: ATELIER D'ENTRAÎNEMENT MAÏEUTIQUE */}
             {studyTab === 'exercices' && (
               <div className="space-y-6">
-                {/* Stepper bar */}
-                <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-[#F7F8FA] dark:bg-[#0B111B] p-4 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <GraduationCap className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+                    <GraduationCap className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                      <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex flex-wrap items-center gap-2">
                         <span>
                           Série #{practiceRoundSeed + 1} · Niveau : {difficultyTier}
                         </span>
                         {remediationCompetencies.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
-                            Reprise ciblée ({remediationCompetencies.length})
+                          <span className="text-[11px] font-mono text-[#B45309] dark:text-[#F59E0B]">
+                            · Reprise ciblée ({remediationCompetencies.length})
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] tabular-nums">
                         {correctDrillsCount}/{drillExercises.length} {correctDrillsCount <= 1 ? 'réussi' : 'réussis'} ·{' '}
                         {submittedDrillsCount}/{drillExercises.length} {submittedDrillsCount <= 1 ? 'traité' : 'traités'} ({requiredDrillsCount} requis pour valider
                         {isSessionDone && submittedDrillsCount < drillExercises.length
@@ -2852,7 +2928,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           ? ' · seuil atteint, entraînement supplémentaire facultatif'
                           : ''})
                       </div>
-                      <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                      <div className="text-[10px] text-[#475467] dark:text-[#94A3B8] mt-0.5">
                         {adaptivePlan.rationale}
                       </div>
                     </div>
@@ -2863,7 +2939,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowExtraPractice(true)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border border-[#1877F2]/30 text-[11px] font-bold cursor-pointer hover:brightness-95 transition-all"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] text-[#0F4C81] dark:text-[#38BDF8] border border-[#0F4C81]/30 dark:border-[#38BDF8]/30 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
                         title="Ajouter des exercices d’approfondissement facultatifs"
                       >
                         S’entraîner davantage
@@ -2896,21 +2972,21 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               setStep7Report(null);
                               setActiveDrillIdx(idx);
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
                               isExLocked
-                                ? 'bg-[#F0F2F5] dark:bg-[#18191A] text-[#8A8D91] border border-[#CED0D4] dark:border-[#3E4042] opacity-60 cursor-not-allowed'
+                                ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] dark:text-[#64748B] border border-[#E2E6EC] dark:border-[#1F2A3C] opacity-65 cursor-not-allowed'
                                 : isChosen
-                                ? 'bg-[#1877F2] text-white shadow-xs cursor-pointer'
+                                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
                                 : isPassed
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-500 cursor-pointer'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-[#10B981] border border-[#047857] cursor-pointer'
                                 : isFailed
-                                ? 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300 border border-red-500 cursor-pointer'
-                                : 'bg-white dark:bg-[#242526] text-[#65676B] dark:text-[#B0B3B8] border border-[#CED0D4] dark:border-[#3E4042] cursor-pointer'
+                                ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-500 cursor-pointer'
+                                : 'bg-white dark:bg-[#111927] text-[#475467] dark:text-[#94A3B8] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-pointer'
                             }`}
                           >
                             {isExLocked && <Lock className="w-3 h-3" />}
                             <span>Ex. {idx + 1}</span>
-                            {isPassed && <Check className="w-3 h-3 text-emerald-600" />}
+                            {isPassed && <Check className="w-3 h-3 text-[#047857] dark:text-[#10B981]" />}
                           </button>
                         );
                       });
@@ -2923,7 +2999,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   const currentEx = drillExercises[activeDrillIdx] || drillExercises[0];
                   if (!currentEx) {
                     return (
-                      <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/50 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 text-center text-sm text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-6 text-center text-sm text-[#475467] dark:text-[#94A3B8]">
                         Aucun exercice disponible pour cette séance. Passez à la séance suivante ou relancez l’entraînement.
                       </div>
                     );
@@ -2941,7 +3017,6 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   const isExerciseLocked = isSubmitted;
                   const isCorrect = isDrillCorrect(activeDrillIdx);
 
-                  // Quick touch chips for Maternelle manual answer construction
                   const maternelleWordChips = Array.from(
                     new Set(
                       currentEx.options
@@ -2951,61 +3026,54 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   ).slice(0, 6);
 
                   return (
-                    <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/50 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-6 space-y-5 shadow-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#CED0D4] dark:border-[#3E4042]">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-md bg-[#1877F2] text-white text-xs font-extrabold">
+                    <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-6 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C]">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider">
                             {currentEx.typeLabel}
                           </span>
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-400/40">
+                          <span aria-hidden="true" className="text-[#98A2B3]">·</span>
+                          <span className="font-semibold text-[#B45309] dark:text-[#F59E0B]">
                             Niveau : {currentEx.difficulty}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 text-[11px] font-bold border ${
-                              exMode === 'manual'
-                                ? 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-400/40'
-                                : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] border-[#1877F2]/30'
-                            }`}
-                          >
+                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                             {exMode === 'manual' ? (
                               <>
                                 <Keyboard className="w-3.5 h-3.5" />
-                                <span>Format imposé : Réponse manuelle</span>
+                                <span>Réponse rédigée</span>
                               </>
                             ) : (
                               <>
                                 <ListChecks className="w-3.5 h-3.5" />
-                                <span>Format imposé : QCM</span>
+                                <span>QCM structuré</span>
                               </>
                             )}
                           </span>
-                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                          <div className="font-mono text-[#475467] dark:text-[#94A3B8] tabular-nums">
                             Ex. {activeDrillIdx + 1}/{drillExercises.length}
                           </div>
                         </div>
                       </div>
 
-                      {/* Context Prompt */}
                       {currentEx.contextPrompt && (
-                        <div className="text-xs text-slate-600 dark:text-slate-400 italic bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8] italic bg-white dark:bg-[#111927] p-3 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C]">
                           {currentEx.contextPrompt}
                         </div>
                       )}
 
-                      {/* Protected question text + Audio Listen */}
                       <div className="space-y-2">
                         <ProtectedTextCanvas
                           text={currentEx.question}
                           fontSize={15}
-                          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3"
+                          className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-3"
                         />
                         {speechAvailable && (
                           <button
                             type="button"
                             onClick={() => handleToggleSpeech(currentEx.question)}
-                            className="px-3 py-1 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                             <span>Écouter la question</span>
@@ -3013,11 +3081,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         )}
                       </div>
 
-                      {/* Manual Fill-In Response Mode OR Multiple-Choice Mode */}
                       {exMode === 'manual' ? (
-                        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-3">
-                          <label className="block text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-                            Écris ta réponse manuellement (corrigée en temps réel par l’IA) :
+                        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">
+                          <label className="block text-xs font-bold text-[#101828] dark:text-[#F1F5F9]">
+                            Rédigez votre réponse manuellement (corrigée en temps réel par l’IA) :
                           </label>
                           <div className="flex items-start gap-2">
                             {stage.category === 'maternelle' ? (
@@ -3032,7 +3099,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                   }))
                                 }
                                 placeholder="Ex : 3, rouge, rond, bonjour..."
-                                className="flex-1 min-w-0 px-4 py-3 text-sm font-semibold rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                                className="flex-1 min-w-0 px-4 py-3 text-sm font-semibold rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                               />
                             ) : (
                               <textarea
@@ -3045,8 +3112,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                     [activeDrillIdx]: e.target.value,
                                   }))
                                 }
-                                placeholder="Rédige ton résultat, ton raisonnement ou ta réponse avec tes propres mots..."
-                                className="flex-1 min-w-0 px-4 py-2.5 text-xs rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                                placeholder="Rédigez votre résultat, raisonnement ou calcul avec vos propres mots..."
+                                className="flex-1 min-w-0 px-4 py-2.5 text-xs rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                               />
                             )}
                             <VoiceMicButton
@@ -3063,15 +3130,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           </div>
 
                           {drillVoiceError && (
-                            <div className="text-[11px] text-amber-700 dark:text-amber-300">
+                            <div className="text-[11px] text-[#B45309] dark:text-[#F59E0B]">
                               {drillVoiceError}
                             </div>
                           )}
 
-                          {/* Clavier tactile simplifié (chiffres 0-10 & mots-clés) dès la 1re Maternelle */}
                           {stage.category === 'maternelle' && !isExerciseLocked && (
                             <div className="space-y-2 pt-1">
-                              <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+                              <div className="text-[11px] font-semibold text-[#475467] dark:text-[#94A3B8]">
                                 Touches rapides pour remplir facilement :
                               </div>
                               <div className="flex flex-wrap gap-1.5">
@@ -3085,7 +3151,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                         [activeDrillIdx]: `${prev[activeDrillIdx] ? prev[activeDrillIdx] + ' ' : ''}${num}`,
                                       }))
                                     }
-                                    className="w-9 h-9 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E7F3FF] dark:hover:bg-[#263951] text-sm font-bold text-[#050505] dark:text-[#E4E6EB] cursor-pointer"
+                                    className="w-9 h-9 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] bg-[#F7F8FA] dark:bg-[#182235] hover:border-[#0F4C81] text-sm font-mono font-bold text-[#101828] dark:text-[#F1F5F9] cursor-pointer"
                                   >
                                     {num}
                                   </button>
@@ -3100,7 +3166,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                         [activeDrillIdx]: `${prev[activeDrillIdx] ? prev[activeDrillIdx] + ' ' : ''}${chip}`,
                                       }))
                                     }
-                                    className="px-3 h-9 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#E7F3FF]/70 dark:bg-[#263951]/70 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] cursor-pointer"
+                                    className="px-3 h-9 rounded-lg border border-[#0F4C81]/30 dark:border-[#38BDF8]/30 bg-[#0F4C81]/5 dark:bg-[#38BDF8]/10 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] cursor-pointer"
                                   >
                                     {chip}
                                   </button>
@@ -3119,8 +3185,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             <div
                               className={`p-3 rounded-lg border text-xs space-y-1.5 ${
                                 manualEval.passed
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
-                                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-[#047857]/40 text-emerald-950 dark:text-emerald-100'
+                                  : 'bg-amber-50 dark:bg-amber-950/40 border-[#B45309]/40 text-amber-950 dark:text-amber-100'
                               }`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
@@ -3157,7 +3223,6 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           )}
                         </div>
                       ) : (
-                        /* Options QCM (verrouillées définitivement après validation de cet exercice ou de la séance) */
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {currentEx.options.map((opt, optIdx) => {
                             const chosen = drillAnswers[activeDrillIdx] === optIdx;
@@ -3176,18 +3241,18 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                   isExerciseLocked ? 'cursor-not-allowed' : 'cursor-pointer'
                                 } ${
                                   isRightChoice
-                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-600 text-slate-900 dark:text-slate-100 ring-2 ring-emerald-500'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-[#047857] text-[#101828] dark:text-[#F1F5F9] ring-2 ring-[#047857]'
                                     : isWrongChosen
-                                    ? 'bg-red-50 dark:bg-red-950/60 border-red-500 text-slate-900 dark:text-slate-100'
+                                    ? 'bg-red-50 dark:bg-red-950/60 border-red-500 text-[#101828] dark:text-[#F1F5F9]'
                                     : chosen
-                                    ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] ring-2 ring-[#1877F2] shadow-sm'
+                                    ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8] text-[#101828] dark:text-[#F1F5F9] ring-2 ring-[#0F4C81] dark:ring-[#38BDF8]'
                                     : isExerciseLocked
-                                    ? 'bg-white/70 dark:bg-[#242526]/60 border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] opacity-75'
-                                    : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/60'
+                                    ? 'bg-white/70 dark:bg-[#111927]/60 border-[#E2E6EC] dark:border-[#1F2A3C] text-[#475467] opacity-75'
+                                    : 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81] dark:hover:border-[#38BDF8]'
                                 }`}
                               >
-                                <div className="flex items-start gap-2">
-                                  <span className="w-5 h-5 rounded-full bg-[#E4E6EB] dark:bg-[#3A3B3C] flex items-center justify-center text-[10px] font-bold shrink-0">
+                                <div className="flex items-start gap-2.5">
+                                  <span className="w-5 h-5 rounded-md bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
                                     {String.fromCharCode(65 + optIdx)}
                                   </span>
                                   <span>{opt}</span>
@@ -3198,10 +3263,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         </div>
                       )}
 
-                      {/* Auto-évaluation avant réponse (obligatoire avant validation) */}
-                      <div className="p-3.5 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-2">
-                        <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-                          Auto-évaluation avant réponse : choisis ton niveau de certitude
+                      {/* Auto-évaluation avant réponse */}
+                      <div className="p-3.5 rounded-xl bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2">
+                        <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9]">
+                          Auto-évaluation avant réponse : choisis ton degré de certitude
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                           {(
@@ -3225,8 +3290,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 }
                                 className={`py-2 px-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
                                   selected
-                                    ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]'
+                                    ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                                    : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81]'
                                 }`}
                               >
                                 {opt.label}
@@ -3236,32 +3301,32 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         </div>
                       </div>
 
-                      {/* Validation Verdict & Ultra-Detailed 4-Block Explanation */}
+                      {/* Validation Verdict & 4-Block Explanation */}
                       {isSubmitted && (
                         <div
-                          className={`p-5 rounded-2xl border text-xs space-y-3 ${
+                          className={`p-5 rounded-xl border text-xs space-y-3 ${
                             isCorrect
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-950 dark:text-emerald-100'
-                              : 'bg-red-50 dark:bg-red-950/40 border-red-500 text-red-950 dark:text-red-100'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-[#047857] text-emerald-950 dark:text-emerald-100'
+                              : 'bg-red-50 dark:bg-red-950/35 border-red-500 text-red-950 dark:text-red-100'
                           }`}
                         >
                           <div className="font-bold flex items-center gap-2 text-sm">
                             {isCorrect ? (
                               <>
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                                <span>Exact ! Voici l’ancrage complet pour que ça reste gravé.</span>
+                                <CheckCircle2 className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+                                <span>Exact ! Voici la décomposition complète pour ancrer la notion.</span>
                               </>
                             ) : (
                               <>
                                 <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
-                                <span>Réponse enregistrée (tentative verrouillée). Lisez la décomposition ci-dessous et poursuivez vers les autres exercices.</span>
+                                <span>Réponse enregistrée (tentative verrouillée). Lisez l’analyse ci-dessous puis poursuivez.</span>
                               </>
                             )}
                           </div>
 
                           <p className="leading-relaxed font-medium">{currentEx.explanation}</p>
                           {chosenConfidence && (
-                            <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-white/80 dark:bg-[#242526]/80 border border-current/15 font-medium">
+                            <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-white/80 dark:bg-[#111927]/80 border border-current/15 font-medium">
                               <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                               <span>
                                 {getStrategyEncouragement(isCorrect, chosenConfidence, 'quiz')}
@@ -3271,20 +3336,20 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                             {currentEx.corePrinciple && (
-                              <div className="bg-white/90 dark:bg-[#242526]/90 p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
-                                <div className="text-[11px] font-bold uppercase tracking-wider text-[#1877F2] dark:text-[#4599FF]">
-                                  1. Principe qui doit entrer au cerveau
+                              <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
+                                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
+                                  1. Principe fondamental
                                 </div>
-                                <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                                <p className="text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
                                   {currentEx.corePrinciple}
                                 </p>
                               </div>
                             )}
 
                             {currentEx.memoryAnchor && (
-                              <div className="bg-amber-50/90 dark:bg-amber-950/40 p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 space-y-1">
-                                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                                  2. Astuce de mémorisation rapide
+                              <div className="bg-amber-50/90 dark:bg-amber-950/35 p-3.5 rounded-xl border border-[#B45309]/35 space-y-1">
+                                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
+                                  2. Ancrage mémoriel
                                 </div>
                                 <p className="text-amber-950 dark:text-amber-100 font-semibold leading-relaxed">
                                   {currentEx.memoryAnchor}
@@ -3294,22 +3359,22 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           </div>
 
                           {currentEx.detailedResolution && (
-                            <div className="bg-white/90 dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                                3. Démonstration complète & Étapes de calcul / raisonnement
+                            <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1.5">
+                              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#047857] dark:text-[#10B981]">
+                                3. Démonstration pas à pas
                               </div>
-                              <p className="text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed">
+                              <p className="text-[#101828] dark:text-[#F1F5F9] whitespace-pre-line leading-relaxed">
                                 {currentEx.detailedResolution}
                               </p>
                             </div>
                           )}
 
                           {currentEx.trapBreakdown && (
-                            <div className="bg-white/90 dark:bg-slate-900/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
-                                4. Pourquoi les autres propositions sont des pièges
+                            <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
+                              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
+                                4. Analyse des pièges
                               </div>
-                              <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                              <p className="text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                                 {currentEx.trapBreakdown}
                               </p>
                             </div>
@@ -3332,17 +3397,17 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                         type="button"
                                         disabled={drillDiagLoading}
                                         onClick={() => handleDiagnoseDrillError(activeDrillIdx)}
-                                        className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer"
+                                        className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
                                       >
                                         {drillDiagLoading
                                           ? 'Analyse en cours...'
-                                          : 'Diagnostiquer cette erreur (Tuteur IA)'}
+                                          : 'Diagnostiquer cette erreur (Mentor IA)'}
                                       </button>
                                     </div>
                                     {diag && (
-                                      <div className="p-3 rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-slate-800 dark:text-slate-200 space-y-1.5">
-                                        <div className="text-[11px] font-bold text-[#1877F2] dark:text-[#4599FF]">
-                                          Diagnostic en 3 temps {diag.offlineStaticFallback ? '(Banque vérifiée hors-ligne)' : '(Tuteur IA)'}
+                                      <div className="p-3 rounded-xl bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] space-y-1.5">
+                                        <div className="text-[11px] font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                                          Diagnostic en 3 temps {diag.offlineStaticFallback ? '(Banque vérifiée hors-ligne)' : '(Mentor IA)'}
                                         </div>
                                         <p><strong>Ce qui est juste :</strong> {diag.understoodWell}</p>
                                         <p><strong>Erreur détectée :</strong> {diag.detectedMisconception}</p>
@@ -3357,12 +3422,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         </div>
                       )}
 
-                      {/* Niveau programmé automatiquement par l'IA (lecture seule) & Correction 7 étapes post-soumission */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                        <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                          <span>Calibration automatique par l’IA : </span>
-                          <strong className="text-[#1877F2] dark:text-[#4599FF]">{difficultyTier}</strong>
-                          <span className="text-[#65676B] dark:text-[#B0B3B8]"> · Progression séquentielle : traitez les exercices dans l’ordre.</span>
+                      {/* Calibration & Correction 7 étapes */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
+                        <div className="text-[11px] text-[#475467] dark:text-[#94A3B8]">
+                          <span>Calibration automatique : </span>
+                          <strong className="text-[#0F4C81] dark:text-[#38BDF8]">{difficultyTier}</strong>
+                          <span> · Progression séquentielle dans l’ordre.</span>
                         </div>
 
                         {isSubmitted && (
@@ -3400,16 +3465,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 setStep7Loading(false);
                               }
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
                           >
-                            {step7Loading ? 'Analyse 7 étapes...' : 'Voir la grille de correction (7 étapes)'}
+                            {step7Loading ? 'Analyse 7 étapes...' : 'Grille de correction (7 étapes)'}
                           </button>
                         )}
                       </div>
 
                       {step7Report && (
-                        <div className="p-4 rounded-xl bg-white dark:bg-[#242526] border border-[#1877F2]/30 space-y-2.5 text-xs">
-                          <div className="flex items-center justify-between font-bold text-[#1877F2] dark:text-[#4599FF]">
+                        <div className="p-4 rounded-xl bg-white dark:bg-[#111927] border border-[#0F4C81]/30 dark:border-[#38BDF8]/30 space-y-2.5 text-xs text-[#101828] dark:text-[#F1F5F9]">
+                          <div className="flex items-center justify-between font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                             <span>Correction Pédagogique Structurée (7 Étapes)</span>
                             <span className="font-mono tabular-nums">{step7Report.scoreOn20}/20</span>
                           </div>
@@ -3420,8 +3485,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           <p><strong>5. Diagnostic :</strong> {step7Report.steps.errorDiagnosis}</p>
                           <p><strong>6. Méthode alternative :</strong> {step7Report.steps.alternativeMethod}</p>
                           <p><strong>7. Consolidation :</strong> {step7Report.steps.consolidationExercise}</p>
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                          <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[#047857] dark:text-[#10B981] font-medium">
                               {step7Report.enterpriseTransferTip}
                             </span>
                             {onOpenEnterpriseSimulator && (
@@ -3430,10 +3495,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 disabled={!canOpenEnterprise}
                                 onClick={canOpenEnterprise ? onOpenEnterpriseSimulator : undefined}
                                 title={canOpenEnterprise ? 'Ouvrir mon entreprise simulée' : enterpriseLockLabel}
-                                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold ${
+                                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 ${
                                   canOpenEnterprise
-                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
-                                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
+                                    ? 'bg-[#047857] hover:bg-[#065F46] text-white cursor-pointer'
+                                    : 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] cursor-not-allowed'
                                 }`}
                               >
                                 {canOpenEnterprise
@@ -3443,11 +3508,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             )}
                           </div>
 
-                          {/* AI Accountability: Contester une décision IA */}
-                          <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-2">
+                          <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2">
                             {contestTicketId ? (
-                              <div className="p-2.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/40 text-[#050505] dark:text-[#E4E6EB]">
-                                <strong>Contestation enregistrée (#{contestTicketId}) :</strong> le score initial ({step7Report.scoreOn20}/20) est conservé en archive et la révision indépendante est en file d’examen.
+                              <div className="p-2.5 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#0F4C81]/30">
+                                <strong>Contestation enregistrée (#{contestTicketId}) :</strong> le score initial ({step7Report.scoreOn20}/20) est conservé et la révision indépendante est en file d’examen.
                               </div>
                             ) : (
                               <div className="flex flex-wrap items-center gap-2">
@@ -3456,7 +3520,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                   value={contestReason}
                                   onChange={(e) => setContestReason(e.target.value)}
                                   placeholder="Motif précis si vous contestez cette correction IA..."
-                                  className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg text-[#050505] dark:text-[#E4E6EB]"
+                                  className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9]"
                                 />
                                 <button
                                   type="button"
@@ -3488,7 +3552,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                       setContestSubmitting(false);
                                     }
                                   }}
-                                  className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:bg-[#3A3B3C] dark:hover:bg-[#4E4F50] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] text-[11px] font-semibold disabled:opacity-50 cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-[11px] font-semibold disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                                 >
                                   {contestSubmitting ? 'Envoi...' : 'Contester une décision IA'}
                                 </button>
@@ -3501,7 +3565,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         </div>
                       )}
 
-                      {/* Actions for current exercise */}
+                      {/* Actions */}
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                         <button
                           type="button"
@@ -3516,14 +3580,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             isExerciseLocked ||
                             manualLoading
                           }
-                          className={`px-5 py-2.5 text-white text-xs font-bold rounded-lg transition-all shadow-sm ${
+                          className={`px-5 py-2.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap shrink-0 ${
                             isExerciseLocked
                               ? isCorrect
-                                ? 'bg-[#42B72A] opacity-90 cursor-not-allowed'
-                                : 'bg-[#65676B] opacity-85 cursor-not-allowed'
+                                ? 'bg-[#047857] text-white opacity-90 cursor-not-allowed'
+                                : 'bg-[#475467] text-white opacity-85 cursor-not-allowed'
                               : !hasAnswered || !chosenConfidence || manualLoading
-                              ? 'bg-[#1877F2] opacity-50 cursor-not-allowed'
-                              : 'bg-[#1877F2] hover:bg-[#166FE5] cursor-pointer'
+                              ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] opacity-45 cursor-not-allowed'
+                              : 'bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
                           }`}
                         >
                           {manualLoading
@@ -3549,7 +3613,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 setStep7Report(null);
                                 setActiveDrillIdx(activeDrillIdx - 1);
                               }}
-                              className="px-3 py-2 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-2 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <ChevronLeft className="w-3.5 h-3.5" />
                               <span>Précédent</span>
@@ -3562,7 +3626,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 setStep7Report(null);
                                 setActiveDrillIdx(activeDrillIdx + 1);
                               }}
-                              className="px-3 py-2 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-2 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <span>{isSubmitted ? 'Exercice suivant' : 'Passer sans traiter →'}</span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -3574,14 +3638,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   );
                 })()}
 
-                {/* Global Session Final Validation Banner */}
-                <div className="bg-slate-100 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
+                {/* Official Session Validation Banner */}
+                <div className="bg-[#F7F8FA] dark:bg-[#0B111B] p-5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                    <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Validation Officielle de la Séance ({activeSession.durationHours}h)</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] mt-0.5">
                       {isAllDrillsPassed
                         ? `${drillExercises.length}/${drillExercises.length} exercices résolus avec succès !`
                         : hasMetStrictThreshold && !isSessionDone
@@ -3589,26 +3653,26 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         : isSessionDone && submittedDrillsCount < drillExercises.length
                         ? `Séance validée (${correctDrillsCount}/${drillExercises.length} réussis). Les exercices non traités restent ouverts de façon facultative.`
                         : allCurrentDrillsSubmitted
-                        ? `Série terminée (${correctDrillsCount}/${drillExercises.length} réussis, ${requiredDrillsCount} requis). Passez à la série suivante programmée par l’IA avec de nouveaux exercices.`
-                        : `Règle d'excellence AEHS : minimum ${formatFrenchCount(requiredDrillsCount, 'exercice')} sur ${drillExercises.length} requis pour valider la séance (sans blocage automatique).`}
+                        ? `Série terminée (${correctDrillsCount}/${drillExercises.length} réussis, ${requiredDrillsCount} requis). Passez à la série suivante avec de nouvelles variantes.`
+                        : `Règle d'excellence AEHS : minimum ${formatFrenchCount(requiredDrillsCount, 'exercice')} sur ${drillExercises.length} requis pour valider la séance.`}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
                     {isSessionDone ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-4 py-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-emerald-500">
+                        <span className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-[#10B981] font-bold text-xs rounded-lg flex items-center gap-1.5 border border-[#047857]">
                           <CheckCircle2 className="w-4 h-4" />
                           <span>Séance validée</span>
                         </span>
                         <div className="flex items-center gap-1 text-[10px]">
                           {satisfactionSent ? (
-                            <span className="text-[#65676B] dark:text-[#B0B3B8] px-2">
+                            <span className="text-[#475467] dark:text-[#94A3B8] px-2">
                               Merci pour votre retour !
                             </span>
                           ) : (
                             <>
-                              <span className="text-[#65676B] dark:text-[#B0B3B8] mr-0.5">Durée :</span>
+                              <span className="text-[#475467] dark:text-[#94A3B8] mr-0.5">Durée :</span>
                               {(
                                 [
                                   ['trop_long', 'Trop long'],
@@ -3623,7 +3687,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                     trackSatisfactionPulse(val);
                                     setSatisfactionSent(val);
                                   }}
-                                  className="px-2 py-1 rounded-md bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2] font-medium cursor-pointer"
+                                  className="px-2 py-1 rounded-md bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81] font-medium cursor-pointer"
                                 >
                                   {label}
                                 </button>
@@ -3653,7 +3717,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           }
                         }}
                         disabled={!hasMetStrictThreshold || isSessionDone}
-                        className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer transition-all"
+                        className="px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] disabled:opacity-45 text-white font-bold text-xs rounded-lg cursor-pointer transition-all whitespace-nowrap shrink-0"
                       >
                         Valider Officiellement la Séance (+{activeSession.durationHours}h)
                       </button>
@@ -3689,9 +3753,9 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           setActiveDrillIdx(0);
                           setStep7Report(null);
                         }}
-                        className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-4 py-2.5 bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                       >
-                        <span>Reprise ciblée (nouvelles variantes sur mes erreurs)</span>
+                        <span>Reprise ciblée (nouvelles variantes)</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -3703,7 +3767,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           setActiveSessionIdx(activeSessionIdx + 1);
                           setStudyTab('cours');
                         }}
-                        className="px-4 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold rounded-lg cursor-pointer transition-colors"
+                        className="px-4 py-2.5 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
                       >
                         Séance suivante →
                       </button>
@@ -3713,21 +3777,21 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               </div>
             )}
 
-            {/* TAB 3: SIMULATEURS PRATIQUES & CAS D'ENTREPRISE */}
+            {/* TAB 3: ATELIERS PRATIQUES & CAS D'ENTREPRISE */}
             {studyTab === 'simulateur' && (
               <div className="space-y-6">
                 {course.simType === 'counting' && (
-                  <div className="bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h4 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-                          Atelier Manipulable : Compter avec des Cubes
+                        <h4 className="text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                          Atelier Manipulable : Compter avec des Jetons
                         </h4>
-                        <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                          Ajoute ou retire des cubes pour observer la quantité (jusqu’à {maxBlockLimit}).
+                        <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+                          Ajoutez ou retirez des jetons pour observer la quantité (jusqu’à {maxBlockLimit}).
                         </p>
                       </div>
-                      <div className="text-2xl font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                      <div className="text-2xl font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                         {blockCount}
                       </div>
                     </div>
@@ -3736,13 +3800,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       {Array.from({ length: blockCount }).map((_, i) => (
                         <div
                           key={i}
-                          className="w-9 h-9 rounded-lg bg-[#1877F2] text-white font-mono text-xs font-bold flex items-center justify-center shadow-xs"
+                          className="w-9 h-9 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] font-mono text-xs font-bold flex items-center justify-center tabular-nums"
                         >
                           {i + 1}
                         </div>
                       ))}
                       {blockCount === 0 && (
-                        <span className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Aucun cube sur la table (0)</span>
+                        <span className="text-xs text-[#475467] dark:text-[#94A3B8]">Aucun jeton sur la table (0)</span>
                       )}
                     </div>
 
@@ -3750,46 +3814,46 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => setBlockCount((c) => Math.max(0, c - 1))}
-                        className="px-3.5 py-2 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="px-3.5 py-2 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81] text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Minus className="w-3.5 h-3.5" /> Retirer 1
                       </button>
                       <button
                         type="button"
                         onClick={() => setBlockCount((c) => Math.min(maxBlockLimit, c + 1))}
-                        className="px-3.5 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="px-3.5 py-2 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" /> Ajouter 1
                       </button>
                       <button
                         type="button"
                         onClick={() => setBlockCount(1)}
-                        className="px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-2 text-[#475467] dark:text-[#94A3B8] hover:text-[#101828] dark:hover:text-[#F1F5F9] text-xs font-medium flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Remettre à 1
                       </button>
-                      </div>
+                    </div>
                   </div>
                 )}
 
                 {course.simType === 'sensory' && (
                   <div className="space-y-4">
-                    <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
+                    <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h4 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">Jeu des Couleurs</h4>
-                          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                            Touche une couleur pour l’entendre et voir son exemple.
+                          <h4 className="text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">Atelier des Couleurs</h4>
+                          <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+                            Touchez une couleur pour l’écouter et découvrir son repère concret.
                           </p>
                         </div>
-                        <span className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">{selectedColor}</span>
+                        <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">{selectedColor}</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {[
-                          { name: 'Rouge', bg: 'bg-red-500', ex: 'Comme une tomate mûre' },
-                          { name: 'Jaune', bg: 'bg-amber-400', ex: 'Comme une banane' },
-                          { name: 'Bleu', bg: 'bg-[#1877F2]', ex: 'Comme le ciel clair' },
-                          { name: 'Vert', bg: 'bg-emerald-500', ex: 'Comme les feuilles' },
+                          { name: 'Rouge', bg: 'bg-red-600', ex: 'Comme une tomate mûre' },
+                          { name: 'Jaune', bg: 'bg-[#B45309]', ex: 'Comme un épi doré' },
+                          { name: 'Bleu', bg: 'bg-[#0F4C81]', ex: 'Comme le fleuve calme' },
+                          { name: 'Vert', bg: 'bg-[#047857]', ex: 'Comme les feuilles vives' },
                         ].map((c) => (
                           <button
                             key={c.name}
@@ -3799,7 +3863,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               setSelectedColor(label);
                               if (speechAvailable) speakFrench(label, { rate: 0.9 });
                             }}
-                            className={`p-4 rounded-xl ${c.bg} text-white font-bold text-sm shadow-xs hover:opacity-90 transition-opacity cursor-pointer text-left`}
+                            className={`p-4 rounded-xl ${c.bg} text-white font-bold text-sm hover:opacity-90 transition-opacity cursor-pointer text-left`}
                           >
                             <div>{c.name}</div>
                             <div className="text-[11px] font-normal opacity-90 mt-1">{c.ex}</div>
@@ -3808,16 +3872,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       </div>
                     </div>
 
-                    <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
+                    <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h4 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">Rond ou Carré ?</h4>
-                          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-                            Touche la forme demandée : <span className="font-bold uppercase text-[#1877F2] dark:text-[#4599FF]">{shapeTarget}</span>
+                          <h4 className="text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">Rond ou Carré ?</h4>
+                          <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+                            Touchez la forme demandée : <span className="font-bold uppercase text-[#0F4C81] dark:text-[#38BDF8]">{shapeTarget}</span>
                           </p>
                         </div>
                         {shapeFeedback && (
-                          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{shapeFeedback}</span>
+                          <span className="text-xs font-bold text-[#047857] dark:text-[#10B981]">{shapeFeedback}</span>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-6">
@@ -3831,7 +3895,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               setShapeFeedback('C’est un rond. On cherche le carré !');
                             }
                           }}
-                          className="w-20 h-20 rounded-full bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-xs flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-105"
+                          className="w-20 h-20 rounded-full bg-[#0F4C81] hover:bg-[#0D3F6B] text-white font-bold text-xs flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
                         >
                           Rond
                         </button>
@@ -3845,7 +3909,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               setShapeFeedback('C’est un carré. On cherche le rond !');
                             }
                           }}
-                          className="w-20 h-20 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-105"
+                          className="w-20 h-20 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-xs flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
                         >
                           Carré
                         </button>
@@ -3855,7 +3919,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             setShapeTarget((t) => (t === 'rond' ? 'carre' : 'rond'));
                             setShapeFeedback('');
                           }}
-                          className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer"
+                          className="px-3 py-2 text-xs font-medium text-[#475467] dark:text-[#94A3B8] hover:text-[#101828] dark:hover:text-[#F1F5F9] cursor-pointer"
                         >
                           Changer la consigne
                         </button>
@@ -3865,14 +3929,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 )}
 
                 {course.simType === 'pocket_money' && (
-                  <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-                      <Calculator className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Simulateur d’Achat & Rendu de Monnaie</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mb-1">
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">
                           Billet donné au commerçant (CDF)
                         </label>
                         <input
@@ -3880,11 +3944,11 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           step="100"
                           value={moneyGiven}
                           onChange={(e) => setMoneyGiven(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mb-1">
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">
                           Prix de l’article acheté (CDF)
                         </label>
                         <input
@@ -3892,13 +3956,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           step="100"
                           value={itemPrice}
                           onChange={(e) => setItemPrice(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                     </div>
-                    <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-4 flex items-center justify-between">
-                      <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Monnaie à te rendre :</div>
-                      <div className="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-4 flex items-center justify-between">
+                      <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Monnaie à rendre :</div>
+                      <div className="text-lg font-mono font-bold text-[#047857] dark:text-[#10B981] tabular-nums">
                         {moneyGiven >= itemPrice ? `${(moneyGiven - itemPrice).toLocaleString()} CDF` : 'Argent insuffisant'}
                       </div>
                     </div>
@@ -3906,50 +3970,50 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 )}
 
                 {course.simType === 'finance' && (
-                  <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-                      <Calculator className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Simulateur Financier : Capital Social & Dividende par Action</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mb-1">Nombre d’actions</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Nombre d’actions</label>
                         <input
                           type="number"
                           value={nbShares}
                           onChange={(e) => setNbShares(Math.max(1, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mb-1">Valeur nominale (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Valeur nominale (CDF)</label>
                         <input
                           type="number"
                           value={nominalValue}
                           onChange={(e) => setNominalValue(Math.max(1, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#65676B] dark:text-[#B0B3B8] mb-1">Bénéfice distribuable (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Bénéfice distribuable (CDF)</label>
                         <input
                           type="number"
                           value={netProfit}
                           onChange={(e) => setNetProfit(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-3">
-                        <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Capital Social Total</div>
-                        <div className="text-sm font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Capital Social Total</div>
+                        <div className="text-sm font-mono font-bold text-[#101828] dark:text-[#F1F5F9] tabular-nums">
                           {(nbShares * nominalValue).toLocaleString()} CDF
                         </div>
                       </div>
-                      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-lg p-3">
-                        <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">Dividende par Action</div>
-                        <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Dividende par Action</div>
+                        <div className="text-sm font-mono font-bold text-[#047857] dark:text-[#10B981] tabular-nums">
                           {Math.round(netProfit / nbShares).toLocaleString()} CDF / action
                         </div>
                       </div>
@@ -3958,69 +4022,69 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                 )}
 
                 {course.simType === 'accounting' && (
-                  <div className="bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-                      <Calculator className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>Simulateur Bilan & Équilibre Financier (FRNG, BFR, Trésorerie)</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Capitaux Propres (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Capitaux Propres (CDF)</label>
                         <input
                           type="number"
                           value={capitauxPropres}
                           onChange={(e) => setCapitauxPropres(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Actif Immobilisé (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Actif Immobilisé (CDF)</label>
                         <input
                           type="number"
                           value={actifImmo}
                           onChange={(e) => setActifImmo(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Actif Circulant (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Actif Circulant (CDF)</label>
                         <input
                           type="number"
                           value={actifCirc}
                           onChange={(e) => setActifCirc(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Passif Circulant (CDF)</label>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Passif Circulant (CDF)</label>
                         <input
                           type="number"
                           value={passifCirc}
                           onChange={(e) => setPassifCirc(Math.max(0, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg tabular-nums"
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
-                        <div className="text-xs text-slate-500 dark:text-slate-400">FRNG (Ressources - Immo)</div>
-                        <div className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">FRNG</div>
+                        <div className="text-sm font-mono font-bold text-[#101828] dark:text-[#F1F5F9] tabular-nums">
                           {(capitauxPropres - actifImmo).toLocaleString()} CDF
                         </div>
                       </div>
-                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
-                        <div className="text-xs text-slate-500 dark:text-slate-400">BFR (Actif C. - Passif C.)</div>
-                        <div className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">BFR</div>
+                        <div className="text-sm font-mono font-bold text-[#101828] dark:text-[#F1F5F9] tabular-nums">
                           {(actifCirc - passifCirc).toLocaleString()} CDF
                         </div>
                       </div>
-                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Trésorerie Nette (FR - BFR)</div>
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Trésorerie Nette</div>
                         <div
                           className={`text-sm font-mono font-bold tabular-nums ${
                             capitauxPropres - actifImmo - (actifCirc - passifCirc) >= 0
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-red-700 dark:text-red-400'
+                              ? 'text-[#047857] dark:text-[#10B981]'
+                              : 'text-red-600 dark:text-red-400'
                           }`}
                         >
                           {(capitauxPropres - actifImmo - (actifCirc - passifCirc)).toLocaleString()} CDF
@@ -4030,16 +4094,239 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
+                {course.simType === 'tax' && (
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Simulateur Fiscal : IBP (30%) & Minimum 1% CA</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Chiffre d’affaires annuel HT (CDF)</label>
+                        <input
+                          type="number"
+                          value={caAnnuel}
+                          onChange={(e) => setCaAnnuel(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Charges déductibles justifiées (CDF)</label>
+                        <input
+                          type="number"
+                          value={chargesDed}
+                          onChange={(e) => setChargesDed(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Résultat fiscal</div>
+                        <div className="text-sm font-mono font-bold text-[#101828] dark:text-[#F1F5F9] tabular-nums">
+                          {Math.max(0, caAnnuel - chargesDed).toLocaleString()} CDF
+                        </div>
+                      </div>
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Minimum 1% CA</div>
+                        <div className="text-sm font-mono font-bold text-[#B45309] dark:text-[#F59E0B] tabular-nums">
+                          {Math.round(caAnnuel * 0.01).toLocaleString()} CDF
+                        </div>
+                      </div>
+                      <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3">
+                        <div className="text-xs text-[#475467] dark:text-[#94A3B8]">Impôt dû (IBP)</div>
+                        <div className="text-sm font-mono font-bold text-[#047857] dark:text-[#10B981] tabular-nums">
+                          {Math.max(
+                            Math.round(Math.max(0, caAnnuel - chargesDed) * 0.3),
+                            Math.round(caAnnuel * 0.01)
+                          ).toLocaleString()} CDF
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {course.simType === 'math_fin' && (
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Simulateur Capitalisation & Valeur Future</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Capital initial (CDF)</label>
+                        <input
+                          type="number"
+                          value={finPrincipal}
+                          onChange={(e) => setFinPrincipal(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Taux annuel (%)</label>
+                        <input
+                          type="number"
+                          value={finRatePct}
+                          onChange={(e) => setFinRatePct(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Durée (ans)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={30}
+                          value={finYears}
+                          onChange={(e) => setFinYears(Math.max(1, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3 flex items-center justify-between">
+                      <span className="text-xs text-[#475467] dark:text-[#94A3B8]">Valeur acquise composée :</span>
+                      <span className="text-sm font-mono font-bold text-[#047857] dark:text-[#10B981] tabular-nums">
+                        {Math.round(finPrincipal * Math.pow(1 + finRatePct / 100, finYears)).toLocaleString()} CDF
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {course.simType === 'production_ro' && (
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Simulateur Seuil de Rentabilité & Production</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Charges fixes (CDF)</label>
+                        <input
+                          type="number"
+                          value={roFixedCost}
+                          onChange={(e) => setRoFixedCost(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Prix de vente unitaire (CDF)</label>
+                        <input
+                          type="number"
+                          value={roUnitPrice}
+                          onChange={(e) => setRoUnitPrice(Math.max(1, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Coût variable unitaire (CDF)</label>
+                        <input
+                          type="number"
+                          value={roVarCost}
+                          onChange={(e) => setRoVarCost(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3 flex items-center justify-between">
+                      <span className="text-xs text-[#475467] dark:text-[#94A3B8]">Point mort (unités à produire) :</span>
+                      <span className="text-sm font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
+                        {roUnitPrice > roVarCost
+                          ? `${Math.ceil(roFixedCost / (roUnitPrice - roVarCost)).toLocaleString()} unités`
+                          : 'Marge unitaire négative'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {course.simType === 'marketing' && (
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Simulateur Tunnel Commercial & Marge</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Prospects contactés</label>
+                        <input
+                          type="number"
+                          value={mktLeads}
+                          onChange={(e) => setMktLeads(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Conversion (%)</label>
+                        <input
+                          type="number"
+                          value={mktConvPct}
+                          onChange={(e) => setMktConvPct(Math.max(0, Math.min(100, Number(e.target.value))))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Marge unitaire (CDF)</label>
+                        <input
+                          type="number"
+                          value={mktMarginUnit}
+                          onChange={(e) => setMktMarginUnit(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3 flex items-center justify-between">
+                      <span className="text-xs text-[#475467] dark:text-[#94A3B8]">Marge commerciale générée :</span>
+                      <span className="text-sm font-mono font-bold text-[#047857] dark:text-[#10B981] tabular-nums">
+                        {Math.round(mktLeads * (mktConvPct / 100) * mktMarginUnit).toLocaleString()} CDF
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {(course.simType === 'entrepreneurship' || course.simType === 'law_case' || course.simType === 'hr_payroll' || course.simType === 'project_gantt') && (
+                  <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                      <span>Simulateur Masse Salariale & Dotation Projet</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Enveloppe de base mensuelle (CDF)</label>
+                        <input
+                          type="number"
+                          value={hrBaseSalary}
+                          onChange={(e) => setHrBaseSalary(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475467] dark:text-[#94A3B8] mb-1">Majoration / Aléas (%)</label>
+                        <input
+                          type="number"
+                          value={hrOvertimePct}
+                          onChange={(e) => setHrOvertimePct(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg tabular-nums"
+                        />
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg p-3 flex items-center justify-between">
+                      <span className="text-xs text-[#475467] dark:text-[#94A3B8]">Coût total budgété :</span>
+                      <span className="text-sm font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
+                        {Math.round(hrBaseSalary * (1 + hrOvertimePct / 100)).toLocaleString()} CDF
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Real Enterprise Practice Workbench */}
                 {course.practiceScenario && (
-                  <div className="bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4">
+                  <div className="bg-[#F7F8FA] dark:bg-[#182235]/70 border border-[#0F4C81]/25 dark:border-[#38BDF8]/25 rounded-xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
-                        <Briefcase className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
+                        <Briefcase className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                         <span>Pratique Réelle en Entreprise · {course.practiceScenario.roleTitle}</span>
                       </div>
                       {isPracticeDone && (
-                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                        <span className="text-xs font-semibold text-[#047857] dark:text-[#10B981] flex items-center gap-1">
                           <CheckCircle2 className="w-4 h-4" /> Cas pratique validé
                         </span>
                       )}
@@ -4047,8 +4334,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
                     {isPracticeBlockedByPrep && onCompletePrepTraining && (
                       <div className="space-y-2.5">
-                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                          <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-[#B45309]/40 rounded-xl text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                          <Lock className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0 mt-0.5" />
                           <span>
                             <strong>Pré-entraînement préalable requis :</strong> validez d’abord les 3 drills + l’audit d’anomalie de {stage.title} ci-dessous avant de soumettre ce cas pratique en entreprise.
                           </span>
@@ -4065,14 +4352,14 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       </div>
                     )}
 
-                    <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 space-y-2 text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                    <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-2 text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                       <p>{course.practiceScenario.companyContext}</p>
-                      <p className="font-semibold text-[#050505] dark:text-[#E4E6EB]">{course.practiceScenario.taskPrompt}</p>
+                      <p className="font-semibold text-[#101828] dark:text-[#F1F5F9]">{course.practiceScenario.taskPrompt}</p>
                     </div>
 
                     {course.practiceScenario.inputType === 'number' && (
                       <div className="flex flex-wrap items-center gap-3">
-                        <label className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                        <label className="text-xs font-semibold text-[#101828] dark:text-[#F1F5F9]">
                           {course.practiceScenario.inputLabel} :
                         </label>
                         <input
@@ -4092,17 +4379,17 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               ? 'Pré-entraînement requis ci-dessus...'
                               : 'Saisissez votre calcul exact...'
                           }
-                          className="px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#242526] disabled:opacity-70 disabled:cursor-not-allowed border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                          className="px-3.5 py-2 text-sm font-mono bg-white dark:bg-[#111927] disabled:opacity-70 disabled:cursor-not-allowed border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
                         />
                         {course.practiceScenario.unit && (
-                          <span className="text-xs font-mono text-[#65676B] dark:text-[#B0B3B8]">{course.practiceScenario.unit}</span>
+                          <span className="text-xs font-mono text-[#475467] dark:text-[#94A3B8]">{course.practiceScenario.unit}</span>
                         )}
                       </div>
                     )}
 
                     {course.practiceScenario.inputType === 'choice' && course.practiceScenario.options && (
                       <div className="space-y-2">
-                        <div className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                        <div className="text-xs font-semibold text-[#101828] dark:text-[#F1F5F9]">
                           {course.practiceScenario.inputLabel} :
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -4120,8 +4407,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                                 isPracticeDone || isPracticeBlockedByPrep ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
                               } ${
                                 practiceChoiceIdx === item.origIdx
-                                  ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] ring-1 ring-[#1877F2]'
-                                  : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/60'
+                                  ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8] text-[#101828] dark:text-[#F1F5F9] ring-1 ring-[#0F4C81]'
+                                  : 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] hover:border-[#0F4C81]'
                               }`}
                             >
                               {item.text}
@@ -4133,7 +4420,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
                     {course.practiceScenario.inputType === 'text' && (
                       <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                        <label className="block text-xs font-semibold text-[#101828] dark:text-[#F1F5F9]">
                           {course.practiceScenario.inputLabel} :
                         </label>
                         <WordDocumentTriggerCard
@@ -4174,7 +4461,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     {practiceResult && practiceResult.rubric ? (
                       <div className="space-y-1.5">
                         {practiceResult.submittedAt && (
-                          <div className="text-[11px] font-medium text-[#65676B] dark:text-[#B0B3B8]">
+                          <div className="text-[11px] font-medium text-[#475467] dark:text-[#94A3B8]">
                             Rapport pratique archivé le {formatSubmissionDate(practiceResult.submittedAt)} · consultable à tout moment via le bouton Word ci-dessus.
                           </div>
                         )}
@@ -4188,8 +4475,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                       <div
                         className={`p-3.5 rounded-xl border text-xs ${
                           practiceResult.ok
-                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                            : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-[#047857]/40 text-emerald-950 dark:text-emerald-200'
+                            : 'bg-amber-50 dark:bg-amber-950/40 border-[#B45309]/40 text-amber-950 dark:text-amber-200'
                         }`}
                       >
                         {practiceResult.msg}
@@ -4201,12 +4488,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         type="button"
                         disabled={isPracticeDone || isPracticeBlockedByPrep}
                         onClick={handleValidatePractice}
-                        className={`px-4 py-2.5 text-xs font-semibold rounded-lg transition-colors shadow-xs flex items-center gap-1.5 ${
+                        className={`px-4 py-2.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                           isPracticeDone
-                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-400 dark:border-emerald-700 cursor-not-allowed opacity-90'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-[#10B981] border border-[#047857]/40 cursor-not-allowed opacity-90'
                             : isPracticeBlockedByPrep
-                            ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] cursor-not-allowed'
-                            : 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
+                            ? 'bg-[#F7F8FA] dark:bg-[#0B111B] text-[#98A2B3] border border-[#E2E6EC] dark:border-[#1F2A3C] cursor-not-allowed'
+                            : 'bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
                         }`}
                       >
                         {isPracticeDone && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -4226,10 +4513,10 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                             true
                           )
                         }
-                        className="px-4 py-2.5 bg-white dark:bg-[#242526] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] border border-[#1877F2]/40 text-[#1877F2] dark:text-[#4599FF] text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-4 py-2.5 bg-white dark:bg-[#111927] hover:border-[#0F4C81] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#0F4C81] dark:text-[#38BDF8] text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <HelpCircle className="w-4 h-4" />
-                        <span>Je suis bloqué(e) — L’IA m’explique ce cas</span>
+                        <span>Débloquer ce cas avec le mentor IA</span>
                       </button>
                     </div>
                   </div>
@@ -4239,129 +4526,128 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
           </div>
         </div>
 
-        {/* Right Zone: Age-Calibrated Teacher Assistant (4 cols) — exclu pendant les exercices */}
+        {/* Right Zone: Maieutic Mentor Rail — exclu pendant les exercices */}
         {studyTab !== 'exercices' && (
-          <div className="lg:col-span-4 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5 space-y-4 shadow-xs">
-          <div className="pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between">
-            <div>
-              <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
-                <span>{stage.teacherTitle.split('·')[0].trim()}</span>
-              </div>
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
-                Tuteur d'Appui & Déblocage Pédagogique
+          <div className="lg:col-span-4 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
+            <div className="pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C] flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                  <span>{stage.teacherTitle.split('·')[0].trim()}</span>
+                </div>
+                <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] mt-0.5">
+                  Mentor Socratique & Vérificateur Feynman
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 p-2.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] leading-relaxed">
-            ℹ️ <strong>Rôle du tuteur :</strong> La matière complète se trouve dans vos notes de cours magistraux à gauche. Le tuteur intervient uniquement en complément pour vous aider à débloquer un calcul ou éclairer un point mal compris.
-          </div>
+            <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] bg-[#F7F8FA] dark:bg-[#0B111B] p-2.5 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] leading-relaxed">
+              <strong>Guidage socratique :</strong> Posez une question sur le cours, testez votre hypothèse ou soumettez votre phrase Feynman. Le mentor ne dévoile jamais les réponses des exercices.
+            </div>
 
-          <div className="h-80 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
-              >
+            <div className="h-80 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
+              {messages.map((m, idx) => (
                 <div
-                  className={`max-w-[90%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
-                    m.sender === 'user'
-                      ? 'bg-[#1877F2] text-white shadow-xs'
-                      : m.isError
-                      ? 'bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
-                  }`}
+                  key={idx}
+                  className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
                 >
-                  {m.text}
-                </div>
-                {m.sender === 'teacher' && m.reasoningSummary && (
-                  <div className="max-w-[90%] mt-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedReasonIdx((cur) => (cur === idx ? null : idx))
-                      }
-                      className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] cursor-pointer hover:underline"
-                    >
-                      {expandedReasonIdx === idx
-                        ? 'Masquer le raisonnement IA'
-                        : 'Voir le raisonnement IA'}
-                    </button>
-                    {expandedReasonIdx === idx && (
-                      <div className="mt-1 p-2 rounded-lg bg-[#E7F3FF]/60 dark:bg-[#263951]/50 border border-[#1877F2]/25 text-[11px] text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
-                        {m.reasoningSummary}
-                      </div>
+                  <div
+                    className={`max-w-[90%] px-3.5 py-2.5 rounded-xl text-xs leading-relaxed ${
+                      m.sender === 'user'
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : m.isError
+                        ? 'bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200'
+                        : 'bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9]'
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                  {m.sender === 'teacher' && m.reasoningSummary && (
+                    <div className="max-w-[90%] mt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedReasonIdx((cur) => (cur === idx ? null : idx))
+                        }
+                        className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] cursor-pointer hover:underline"
+                      >
+                        {expandedReasonIdx === idx
+                          ? 'Masquer le raisonnement IA'
+                          : 'Voir le raisonnement IA'}
+                      </button>
+                      {expandedReasonIdx === idx && (
+                        <div className="mt-1 p-2 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#0F4C81]/25 text-[11px] text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                          {m.reasoningSummary}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3 mt-1">
+                    {m.sender === 'teacher' && !m.isError && speechAvailable && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSpeech(m.text)}
+                        className="text-[11px] text-[#475467] dark:text-[#94A3B8] hover:text-[#0F4C81] dark:hover:text-[#38BDF8] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>Écouter</span>
+                      </button>
                     )}
                   </div>
-                )}
-                <div className="flex items-center gap-3 mt-1">
-                  {m.sender === 'teacher' && !m.isError && speechAvailable && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSpeech(m.text)}
-                      className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1877F2] dark:hover:text-[#4599FF] flex items-center gap-1 cursor-pointer"
-                    >
-                      <Volume2 className="w-3 h-3" />
-                      <span>Écouter</span>
-                    </button>
-                  )}
                 </div>
-              </div>
-            ))}
-            {loadingAI && (
-              <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] italic">Raisonnement en temps réel avec l’IA...</div>
-            )}
-          </div>
+              ))}
+              {loadingAI && (
+                <div className="text-xs text-[#475467] dark:text-[#94A3B8] italic">Raisonnement socratique en cours...</div>
+              )}
+            </div>
 
+            <div className="flex flex-wrap gap-1.5">
+              {quickPrompts.map((qp) => (
+                <button
+                  key={qp}
+                  type="button"
+                  onClick={() => askTeacher(qp)}
+                  disabled={loadingAI}
+                  className="px-2.5 py-1.5 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81] text-[#101828] dark:text-[#F1F5F9] text-[11px] font-medium rounded-lg transition-colors cursor-pointer"
+                >
+                  {qp}
+                </button>
+              ))}
+            </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {quickPrompts.map((qp) => (
-              <button
-                key={qp}
-                type="button"
-                onClick={() => askTeacher(qp)}
-                disabled={loadingAI}
-                className="px-2.5 py-1.5 bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-[11px] font-medium rounded-full transition-colors cursor-pointer"
-              >
-                {qp}
-              </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              askTeacher();
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              maxLength={400}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                stage.category === 'maternelle'
-                  ? 'Pose une question simple...'
-                  : 'Pose ta question sur ce cours ou un calcul...'
-              }
-              className="flex-1 px-3.5 py-2.5 text-xs bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-full text-[#050505] dark:text-[#E4E6EB] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
-            />
-            <button
-              type="submit"
-              disabled={!query.trim() || loadingAI}
-              className="p-2.5 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-40 text-white rounded-full cursor-pointer transition-colors shadow-xs"
-              title="Envoyer au tuteur"
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                askTeacher();
+              }}
+              className="flex gap-2"
             >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
+              <input
+                type="text"
+                maxLength={400}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  stage.category === 'maternelle'
+                    ? 'Pose une question simple...'
+                    : 'Pose ta question sur ce cours ou un calcul...'
+                }
+                className="flex-1 px-3.5 py-2.5 text-xs bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
+              />
+              <button
+                type="submit"
+                disabled={!query.trim() || loadingAI}
+                className="p-2.5 bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-40 text-white rounded-lg cursor-pointer transition-colors"
+                title="Envoyer au mentor"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
         )}
       </div>
 
-      {/* Interactive Spiral Step Detail Modal (portaled to document.body to bypass stacking/clipping contexts) */}
+      {/* Interactive Spiral Step Detail Modal */}
       {selectedSpiralStep &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -4373,167 +4659,168 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
             aria-labelledby="spiral-step-modal-title"
           >
             <div
-              className="w-full max-w-lg max-h-[88vh] overflow-y-auto overscroll-contain bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl shadow-xl p-5 space-y-4"
+              className="w-full max-w-lg max-h-[88vh] overflow-y-auto overscroll-contain bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl shadow-xl p-5 space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-            <div className="flex items-start justify-between gap-3 border-b border-[#E4E6EB] dark:border-[#3E4042] pb-3">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]">
-                    Phase : {selectedSpiralStep.phaseLabel}
-                  </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/40">
-                    {selectedSpiralStep.difficultyLabel}
-                  </span>
-                </div>
-                <h3
-                  id="spiral-step-modal-title"
-                  className="text-base font-extrabold text-[#050505] dark:text-[#E4E6EB]"
-                >
-                  {selectedSpiralStep.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSpiralStep(null)}
-                aria-label="Fermer l’étape"
-                className="p-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-white cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
-                {selectedSpiralStep.summary}
-              </p>
-
-              {selectedSpiralStep.id === 'micro_cours_1' && (
-                <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">
-                      Exemple concret à retenir
+              <div className="flex items-start justify-between gap-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C] pb-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                    <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                      Phase : {selectedSpiralStep.phaseLabel}
                     </span>
-                    {speechAvailable && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleToggleSpeech(
-                            `${activeSession.objective}. Exemple concret : ${activeSession.concreteExample}`
-                          )
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#D8EAFF]"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                        <span>{isSpeaking ? 'Arrêter' : 'Écouter'}</span>
-                      </button>
-                    )}
+                    <span aria-hidden="true" className="text-[#98A2B3]">·</span>
+                    <span className="text-[#B45309] dark:text-[#F59E0B]">
+                      {selectedSpiralStep.difficultyLabel}
+                    </span>
                   </div>
-                  <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
-                    {activeSession.concreteExample}
-                  </p>
-                  {lectureNotes.sections[0]?.keyPoints && lectureNotes.sections[0].keyPoints.length > 0 && (
-                    <ul className="space-y-1 pt-1 border-t border-[#CED0D4]/70 dark:border-[#3E4042]">
-                      {lectureNotes.sections[0].keyPoints.slice(0, 3).map((kp, idx) => (
-                        <li key={idx} className="flex items-start gap-1.5 text-[11px] text-[#050505] dark:text-[#E4E6EB]">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
-                          <span>{kp}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <h3
+                    id="spiral-step-modal-title"
+                    className="text-base font-bold text-[#101828] dark:text-[#F1F5F9]"
+                  >
+                    {selectedSpiralStep.title}
+                  </h3>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedSpiralStep(null)}
+                  aria-label="Fermer l’étape"
+                  className="p-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#475467] dark:text-[#94A3B8] hover:text-[#101828] dark:hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-              {selectedSpiralStep.id === 'micro_cours_2' &&
-                lectureNotes.pitfallsToAvoid &&
-                lectureNotes.pitfallsToAvoid.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-2">
-                    <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                      <AlertTriangle className="w-4 h-4 text-amber-600" />
-                      <span>Pièges fréquents à démasquer</span>
+              <div className="space-y-3 text-xs">
+                <p className="text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                  {selectedSpiralStep.summary}
+                </p>
+
+                {selectedSpiralStep.id === 'micro_cours_1' && (
+                  <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                        Exemple concret à retenir
+                      </span>
+                      {speechAvailable && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleSpeech(
+                              `${activeSession.objective}. Exemple concret : ${activeSession.concreteExample}`
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#0F4C81] dark:text-[#38BDF8] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                          <span>{isSpeaking ? 'Arrêter' : 'Écouter'}</span>
+                        </button>
+                      )}
                     </div>
-                    <ul className="space-y-1.5 text-[11px] text-amber-950 dark:text-amber-100">
-                      {lectureNotes.pitfallsToAvoid.slice(0, 4).map((pit, idx) => (
-                        <li key={idx} className="flex items-start gap-1.5">
-                          <span className="shrink-0">•</span>
-                          <span>{pit}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                      {activeSession.concreteExample}
+                    </p>
+                    {lectureNotes.sections[0]?.keyPoints && lectureNotes.sections[0].keyPoints.length > 0 && (
+                      <ul className="space-y-1 pt-1 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
+                        {lectureNotes.sections[0].keyPoints.slice(0, 3).map((kp, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5 text-[11px] text-[#101828] dark:text-[#F1F5F9]">
+                            <Check className="w-3.5 h-3.5 text-[#047857] dark:text-[#10B981] mt-0.5 shrink-0" />
+                            <span>{kp}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
 
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4]/80 dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]">
-                <span className="font-bold text-rose-700 dark:text-rose-300">Défi exigé : </span>
-                {selectedSpiralStep.challengePrompt}
-              </div>
+                {selectedSpiralStep.id === 'micro_cours_2' &&
+                  lectureNotes.pitfallsToAvoid &&
+                  lectureNotes.pitfallsToAvoid.length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-[#B45309]/35 space-y-2">
+                      <div className="font-bold text-[#B45309] dark:text-[#F59E0B] flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4" />
+                        <span>Pièges fréquents à démasquer</span>
+                      </div>
+                      <ul className="space-y-1.5 text-[11px] text-amber-950 dark:text-amber-100">
+                        {lectureNotes.pitfallsToAvoid.slice(0, 4).map((pit, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5">
+                            <span className="shrink-0">•</span>
+                            <span>{pit}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-              <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                Seuil : {selectedSpiralStep.masteryGate}
-              </div>
-
-              <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8]">
-                Révisions espacées : {selectedSpiralStep.spacedIntervalsDays.map((d) => `J+${d}`).join(' · ')}
-              </div>
-
-              {selectedSpiralStep.targetTab === 'exercices' && !isReadingConfirmed && (
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                  <Lock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                  <span>
-                    Les exercices sont encore verrouillés. Confirmez que vous avez lu le cours pour débloquer et ouvrir directement cette étape.
-                  </span>
+                <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9]">
+                  <span className="font-bold text-rose-700 dark:text-rose-400">Défi exigé : </span>
+                  {selectedSpiralStep.challengePrompt}
                 </div>
-              )}
-            </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-              {selectedSpiralStep.id === 'micro_cours_2' ? (
+                <div className="text-[11px] font-medium text-[#047857] dark:text-[#10B981]">
+                  Seuil : {selectedSpiralStep.masteryGate}
+                </div>
+
+                <div className="text-[11px] font-mono text-[#475467] dark:text-[#94A3B8]">
+                  Révisions espacées : {selectedSpiralStep.spacedIntervalsDays.map((d) => `J+${d}`).join(' · ')}
+                </div>
+
+                {selectedSpiralStep.targetTab === 'exercices' && !isReadingConfirmed && (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-[#B45309]/35 text-[11px] text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                    <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309] dark:text-[#F59E0B]" />
+                    <span>
+                      Les exercices sont encore verrouillés. Confirmez que vous avez lu le cours pour débloquer et ouvrir directement cette étape.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
+                {selectedSpiralStep.id === 'micro_cours_2' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSpiralStep(null);
+                      setStudyTab('cours');
+                      scrollToElement(lecturePitfallsRef.current || lectureSection0Ref.current);
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Voir les pièges dans le cours
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSpiralStep(null);
+                      setStudyTab('cours');
+                      scrollToElement(lectureSection0Ref.current || studyTabsTopRef.current);
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Lire le cours
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedSpiralStep(null);
-                    setStudyTab('cours');
-                    scrollToElement(lecturePitfallsRef.current || lectureSection0Ref.current);
-                  }}
-                  className="px-3.5 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-bold cursor-pointer"
+                  onClick={() =>
+                    jumpToExercisesForSpiralStep(
+                      selectedSpiralStep.targetTab === 'exercices' ? selectedSpiralStep.id : 'rappel_actif',
+                      !isReadingConfirmed
+                    )
+                  }
+                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Voir les pièges dans le cours
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {isReadingConfirmed
+                      ? 'Ouvrir les exercices'
+                      : 'Confirmer la lecture & ouvrir les exercices'}
+                  </span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedSpiralStep(null);
-                    setStudyTab('cours');
-                    scrollToElement(lectureSection0Ref.current || studyTabsTopRef.current);
-                  }}
-                  className="px-3.5 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-bold cursor-pointer"
-                >
-                  Lire le cours
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() =>
-                  jumpToExercisesForSpiralStep(
-                    selectedSpiralStep.targetTab === 'exercices' ? selectedSpiralStep.id : 'rappel_actif',
-                    !isReadingConfirmed
-                  )
-                }
-                className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>
-                  {isReadingConfirmed
-                    ? 'Ouvrir les exercices'
-                    : 'Confirmer la lecture & ouvrir les exercices'}
-                </span>
-              </button>
+              </div>
             </div>
-          </div>
-        </div>,
+          </div>,
           document.body
         )}
 
@@ -4547,4 +4834,5 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     </div>
   );
 };
+
 

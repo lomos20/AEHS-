@@ -181,21 +181,21 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
   if (isOpen === false) return null;
 
   const panelContent = (
-    <div className={`rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] ${compact ? 'p-3' : 'p-4'} space-y-3 text-xs min-w-0 ${isOpen ? 'w-full max-w-xl max-h-[88dvh] overflow-y-auto shadow-2xl' : ''}`}>
+    <div className={`rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] ${compact ? 'p-3' : 'p-4'} space-y-3 text-xs min-w-0 ${isOpen ? 'w-full max-w-xl max-h-[88dvh] overflow-y-auto shadow-2xl' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-bold text-[#050505] dark:text-[#E4E6EB]">
-          <Calculator className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+        <div className="flex items-center gap-2 font-display font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          <Calculator className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           <span>Calculatrice de brouillon & Annexe traçable</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+          <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] tabular-nums">
             {entries.length} calcul{entries.length > 1 ? 's' : ''} enregistré{entries.length > 1 ? 's' : ''}
           </span>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-lg hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+              className="p-1 rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
               aria-label="Fermer la calculatrice"
             >
               <X className="w-4 h-4" />
@@ -210,7 +210,7 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Libellé (ex: Total, Moyenne)"
-          className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C]"
+          className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
         />
         <input
           type="text"
@@ -218,19 +218,19 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
           onChange={(e) => setExpression(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleCompute()}
           placeholder="Calcul (ex: (12+8)*2)"
-          className="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] font-mono"
+          className="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] font-mono"
         />
         <input
           type="text"
           value={unit}
           onChange={(e) => setUnit(e.target.value)}
           placeholder="Unité"
-          className="sm:col-span-1 px-2 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-center"
+          className="sm:col-span-1 px-2 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-center"
         />
         <button
           type="button"
           onClick={handleCompute}
-          className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+          className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
         >
           <Plus className="w-3.5 h-3.5" /> Calculer
         </button>
@@ -243,18 +243,18 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
           {entries.map((entry) => (
             <div
               key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#E4E6EB] dark:border-[#3E4042]"
+              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]"
             >
               <div className="min-w-0">
-                <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                   {entry.label}{' '}
-                  <span className="text-[10px] font-normal text-[#65676B] dark:text-[#B0B3B8]">
+                  <span className="text-[10px] font-normal text-[#475569] dark:text-[#94A3B8]">
                     [{entry.sessionTag}]
                   </span>
                 </div>
-                <div className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                <div className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8] tabular-nums">
                   {entry.expression} ={' '}
-                  <strong className="text-[#1877F2] dark:text-[#4599FF]">
+                  <strong className="text-[#0F4C81] dark:text-[#38BDF8]">
                     {entry.result} {entry.unit}
                   </strong>
                 </div>
@@ -262,7 +262,7 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
               <button
                 type="button"
                 onClick={() => setEntries((prev) => prev.filter((x) => x.id !== entry.id))}
-                className="p-1 text-[#65676B] hover:text-red-600 cursor-pointer"
+                className="p-1 text-[#475569] dark:text-[#94A3B8] hover:text-red-600 cursor-pointer"
                 aria-label="Supprimer le calcul"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -277,16 +277,16 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Annexe copiée' : 'Copier comme annexe'}</span>
           </button>
           {onInsertAppendix && (
             <button
               type="button"
               onClick={() => onInsertAppendix(buildAppendixText())}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white font-semibold cursor-pointer transition-colors"
             >
               Insérer dans mon rapport Word
             </button>

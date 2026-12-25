@@ -248,16 +248,18 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 select-none">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Brain className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+            <div className="w-9 h-9 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] flex items-center justify-center shrink-0">
+              <Brain className="w-4.5 h-4.5 text-[#0F4C81] dark:text-[#38BDF8]" />
+            </div>
             <div>
-              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Réévaluation Cérébrale Hebdomadaire
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 Synthèse cumulative de la 1re Maternelle jusqu’à {currentStage.title}
               </p>
             </div>
@@ -266,7 +268,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+            className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -274,11 +276,11 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
         </div>
 
         {/* Automatic weekly status bar (no manual mode selector) */}
-        <div className="px-6 py-2.5 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-2 bg-[#F0F2F5]/60 dark:bg-[#18191A]/60 text-xs">
-          <span className="font-semibold text-[#1877F2] dark:text-[#4599FF]">
+        <div className="px-6 py-2.5 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-2 bg-[#EFF3F8]/70 dark:bg-[#182235]/70 text-xs">
+          <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
             {isDue ? 'Cycle hebdomadaire programmé automatiquement' : `Prochain cycle automatique dans ${formatFrenchCount(daysRemaining, 'jour')}`}
           </span>
-          <span className="font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+          <span className="font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
             {formatFrenchCount(weeklyQuizzesCompleted, 'bilan validé', 'bilans validés')}
           </span>
         </div>
@@ -294,53 +296,53 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
               <div
                 className={`p-5 rounded-xl border space-y-3 ${
                   isDue
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]/30'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#BFD9F2] dark:border-[#264366]'
                     : 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-                    <CalendarCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <CalendarCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                     <span>
                       {isDue
                         ? 'Bilan hebdomadaire recommandé dès maintenant'
                         : `Prochain cycle recommandé dans ${formatFrenchCount(daysRemaining, 'jour')}`}
                     </span>
                   </div>
-                  <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                     {formatFrenchCount(weeklyQuizzesCompleted, 'bilan validé', 'bilans validés')}
                   </span>
                 </div>
-                <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                   Chaque semaine, votre cerveau est réévalué sur vos acquis depuis le début de votre parcours ({formatFrenchCount(coveredStages.length, 'palier couvert', 'paliers couverts')}) afin que rien ne quitte votre esprit : rappels fondamentaux, défis de classe actuelle, matrice logique visuelle QI et audit comptable/pratique piégé.
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                  <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
                     Dernier bilan : il y a {formatFrenchCount(daysElapsed, 'jour')} · Prochain déclenchement automatique dans {formatFrenchCount(daysRemaining, 'jour')}.
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <h3 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase tracking-wider">
                   Historique de rétention & scores hebdomadaires
                 </h3>
                 {weeklyQuizHistory.length === 0 ? (
-                  <div className="p-4 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-xs text-[#475569] dark:text-[#94A3B8]">
                     Aucun bilan hebdomadaire enregistré pour le moment. Passez votre premier test de consolidation ci-dessus pour démarrer votre suivi cognitif.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-hidden">
+                  <div className="divide-y divide-[#D9E1EC] dark:divide-[#243146] border border-[#D9E1EC] dark:border-[#243146] rounded-xl overflow-hidden">
                     {weeklyQuizHistory.map((item) => (
                       <div
                         key={item.id}
-                        className="p-3.5 bg-white dark:bg-[#242526] flex flex-wrap items-center justify-between gap-3 text-xs"
+                        className="p-3.5 bg-white dark:bg-[#111927] flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div className="space-y-0.5 min-w-0">
-                          <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                          <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                             {item.stageTitle}
                           </div>
-                          <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
                             {new Date(item.completedAt).toLocaleDateString('fr-FR')} · {item.questionsCount} épreuves
                           </div>
                         </div>
@@ -363,19 +365,19 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
 
           {phase === 'quiz' && currentItem && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
-                <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
+                <span className="text-xs font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums">
                   Épreuve {currentIdx + 1} / {quizItems.length}
                 </span>
                 <div className="flex items-center gap-3">
-                  <span className="text-[11px] font-medium text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1">
+                  <span className="text-[11px] font-medium text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1">
                     <ShieldAlert className="w-3.5 h-3.5" /> Mode anti-copie actif
                   </span>
                   <span
                     className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1 tabular-nums ${
                       secondsLeft <= 10
                         ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300'
-                        : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                        : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" />
@@ -399,16 +401,16 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
               ) : (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                    <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                       Origine : {currentItem.sourceStage}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#EFF3F8] dark:bg-[#182235] font-semibold">
                       {manualSlotIndices.has(currentIdx)
                         ? 'Format programmé : saisie manuelle'
                         : 'Format programmé : QCM'}
                     </span>
                   </div>
-                  <div className="p-4 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
+                  <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
                     <ProtectedTextCanvas text={currentItem.q.question} fontSize={14} />
                   </div>
                   {manualSlotIndices.has(currentIdx) ? (
@@ -419,7 +421,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                         setManualAnswers((prev) => ({ ...prev, [currentIdx]: e.target.value }))
                       }
                       placeholder="Saisissez votre réponse directement avec vos mots ou votre résultat..."
-                      className="w-full p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A] text-xs sm:text-sm text-[#050505] dark:text-[#E4E6EB]"
+                      className="w-full p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#0B111B] text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                     />
                   ) : (
                     <div className="space-y-2">
@@ -432,8 +434,8 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                             onClick={() => setAnswers((prev) => ({ ...prev, [currentIdx]: idx }))}
                             className={`w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition-colors cursor-pointer ${
                               selected
-                                ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] font-semibold'
-                                : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]'
+                                ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9] font-semibold'
+                                : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
                             }`}
                           >
                             {opt}
@@ -449,7 +451,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                 <button
                   type="button"
                   onClick={handleNextOrSubmit}
-                  className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>
                     {currentIdx + 1 < quizItems.length
@@ -473,7 +475,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
               >
                 <div className="flex items-center gap-3">
                   {finalScorePct >= 75 ? (
-                    <CheckCircle2 className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-6 h-6 text-[#047857] dark:text-emerald-400 shrink-0" />
                   ) : (
                     <AlertCircle className="w-6 h-6 text-amber-700 dark:text-amber-400 shrink-0" />
                   )}
@@ -491,14 +493,14 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveResult}
-                  className="px-4 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-4 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Enregistrer mon bilan hebdomadaire
                 </button>
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase tracking-wider">
                   Corrigé explicatif
                 </h3>
                 {quizItems.map((item, idx) => {
@@ -515,10 +517,10 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                           : 'bg-red-50/40 dark:bg-red-950/20 border-red-200 dark:border-red-800'
                       }`}
                     >
-                      <div className="font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {idx + 1}. {title}
                       </div>
-                      <p className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{expl}</p>
+                      <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">{expl}</p>
                     </div>
                   );
                 })}

@@ -528,22 +528,22 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex flex-col bg-[#E5E7EB] dark:bg-[#121314] text-[#050505] dark:text-[#E4E6EB]"
+      className="fixed inset-0 z-[95] flex flex-col bg-[#EFF3F8] dark:bg-[#0B111B] text-[#0F172A] dark:text-[#F1F5F9]"
       role="dialog"
       aria-modal="true"
       aria-label={`Éditeur Word — ${documentTitle}`}
     >
-      {/* Classic Word Blue Header Bar */}
-      <header className="bg-[#185ABD] text-white px-3 sm:px-5 h-13 flex items-center justify-between gap-2 shrink-0 shadow-sm">
+      {/* Atelier Sapphire Header Bar */}
+      <header className="bg-[#0F4C81] text-white px-3 sm:px-5 h-13 flex items-center justify-between gap-2 shrink-0 shadow-sm">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
             <FileText className="w-4.5 h-4.5 text-white" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold truncate leading-tight">
+            <div className="font-display text-xs sm:text-sm font-bold truncate leading-tight">
               {documentTitle}
             </div>
-            <div className="text-[10px] sm:text-[11px] text-blue-100 truncate">
+            <div className="text-[10px] sm:text-[11px] text-white/80 truncate">
               {pageSpec.toneLabel} · Exigé : {pageSpec.pageLabel}
             </div>
           </div>
@@ -586,13 +586,13 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
       </header>
 
       {/* Word Formatting Ribbon */}
-      <div className="bg-white dark:bg-[#242526] border-b border-[#CED0D4] dark:border-[#3E4042] px-2 sm:px-5 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0 no-scrollbar">
-        <div className="flex items-center gap-0.5 pr-2 border-r border-[#E4E6EB] dark:border-[#3E4042] shrink-0">
+      <div className="bg-white dark:bg-[#111927] border-b border-[#D9E1EC] dark:border-[#243146] px-2 sm:px-5 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0 no-scrollbar">
+        <div className="flex items-center gap-0.5 pr-2 border-r border-[#D9E1EC] dark:border-[#243146] shrink-0">
           <button
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('bold')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Gras"
           >
             <Bold className="w-4 h-4" />
@@ -601,7 +601,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('italic')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Italique"
           >
             <Italic className="w-4 h-4" />
@@ -610,7 +610,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('underline')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Souligné"
           >
             <Underline className="w-4 h-4" />
@@ -619,19 +619,19 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('formatBlock', 'H3')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Titre de section"
           >
             <Heading2 className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-0.5 px-2 border-r border-[#E4E6EB] dark:border-[#3E4042] shrink-0">
+        <div className="flex items-center gap-0.5 px-2 border-r border-[#D9E1EC] dark:border-[#243146] shrink-0">
           <button
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('insertUnorderedList')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Liste à puces"
           >
             <List className="w-4 h-4" />
@@ -640,19 +640,19 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('insertOrderedList')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Liste numérotée"
           >
             <ListOrdered className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-0.5 px-2 border-r border-[#E4E6EB] dark:border-[#3E4042] shrink-0">
+        <div className="flex items-center gap-0.5 px-2 border-r border-[#D9E1EC] dark:border-[#243146] shrink-0">
           <button
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('justifyLeft')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Aligner à gauche"
           >
             <AlignLeft className="w-4 h-4" />
@@ -661,7 +661,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('justifyCenter')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Centrer"
           >
             <AlignCenter className="w-4 h-4" />
@@ -670,7 +670,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('justifyFull')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Justifier"
           >
             <AlignJustify className="w-4 h-4" />
@@ -679,14 +679,14 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={readOnly}
             onClick={() => applyFormat('removeFormat')}
-            className="p-2 rounded hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded hover:bg-[#EFF3F8] dark:hover:bg-[#182235] disabled:opacity-40 cursor-pointer"
             title="Effacer la mise en forme"
           >
             <RemoveFormatting className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1 px-2 border-r border-[#E4E6EB] dark:border-[#3E4042] shrink-0">
+        <div className="flex items-center gap-1 px-2 border-r border-[#D9E1EC] dark:border-[#243146] shrink-0">
           {(['sm', 'base', 'lg'] as const).map((sz) => (
             <button
               key={sz}
@@ -694,8 +694,8 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
               onClick={() => setDocFontSize(sz)}
               className={`px-2 py-1 rounded text-[11px] font-bold cursor-pointer ${
                 docFontSize === sz
-                  ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#185ABD] dark:text-[#4599FF]'
-                  : 'text-[#65676B] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]'
               }`}
               title={`Taille du texte (${sz})`}
             >
@@ -708,7 +708,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
           <button
             type="button"
             onClick={handleInsertOutline}
-            className="ml-1 px-2.5 py-1.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#D7E9FD] text-[#185ABD] dark:text-[#4599FF] text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="ml-1 px-2.5 py-1.5 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] hover:bg-[#BFD9F2]/50 text-[#0F4C81] dark:text-[#38BDF8] text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Insérer le plan type</span>
@@ -800,23 +800,23 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
 
       {/* Optional Scratchpad & Evaluation Report Drawer */}
       {(showScratchpad || analysisReport) && (
-        <div className="bg-[#F8FAFC] dark:bg-[#1E1F22] border-t border-[#CED0D4] dark:border-[#3E4042] px-3 sm:px-6 py-2.5 space-y-2 max-h-56 overflow-y-auto shrink-0">
+        <div className="bg-[#EFF3F8] dark:bg-[#182235] border-t border-[#D9E1EC] dark:border-[#243146] px-3 sm:px-6 py-2.5 space-y-2 max-h-56 overflow-y-auto shrink-0">
           {analysisReport && (
-            <div className="p-3 rounded-xl bg-white dark:bg-[#242526] border border-[#185ABD]/30 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2 font-bold text-[#185ABD] dark:text-[#60A5FA]">
+            <div className="p-3 rounded-xl bg-white dark:bg-[#111927] border border-[#BFD9F2] dark:border-[#264366] text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2 font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 <span>{analysisReport.title}</span>
                 <button
                   type="button"
                   onClick={() => setAnalysisReport(null)}
-                  className="text-[#65676B] hover:text-red-600 cursor-pointer"
+                  className="text-[#475569] dark:text-[#94A3B8] hover:text-red-600 cursor-pointer"
                   aria-label="Fermer le rapport"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <p className="text-[11px] text-[#050505] dark:text-[#E4E6EB]">{analysisReport.summary}</p>
+              <p className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9]">{analysisReport.summary}</p>
               {analysisReport.details.length > 0 && (
-                <ul className="list-disc list-inside text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                <ul className="list-disc list-inside text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   {analysisReport.details.map((d, i) => <li key={i}>{d}</li>)}
                 </ul>
               )}
@@ -841,13 +841,13 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
       )}
 
       {/* Bottom Sticky Action Bar */}
-      <footer className="bg-white dark:bg-[#242526] border-t border-[#CED0D4] dark:border-[#3E4042] px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+      <footer className="bg-white dark:bg-[#111927] border-t border-[#D9E1EC] dark:border-[#243146] px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
           <span>{words} mots · env. {estPages.toFixed(1)} p. ({pageSpec.pageLabel})</span>
           <button
             type="button"
             onClick={() => setShowScratchpad((v) => !v)}
-            className="px-2 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="px-2 py-1 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Calculator className="w-3 h-3" /> Calculs
           </button>
@@ -855,7 +855,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={analysisBusy !== null || !value.trim()}
             onClick={handleRunLongDocEval}
-            className="px-2 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="px-2 py-1 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <Layers className="w-3 h-3" /> {analysisBusy === 'long' ? 'Analyse...' : 'Par sections'}
           </button>
@@ -863,7 +863,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             type="button"
             disabled={analysisBusy !== null || !value.trim()}
             onClick={handleRunDualEval}
-            className="px-2 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="px-2 py-1 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] font-sans font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <Scale className="w-3 h-3" /> {analysisBusy === 'dual' ? 'Double avis...' : '2 regards IA'}
           </button>
@@ -873,7 +873,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="px-3 py-2 rounded-xl bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold cursor-pointer"
             >
               Enregistrer
             </button>
@@ -881,7 +881,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-2 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold cursor-pointer"
+            className="px-3 py-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold cursor-pointer"
           >
             Fermer
           </button>
@@ -890,7 +890,7 @@ export const WordDocumentModal: React.FC<WordDocumentModalProps> = ({
               type="button"
               disabled={submitting || !value.trim()}
               onClick={onSubmit}
-              className="px-4 py-2 rounded-xl bg-[#185ABD] hover:bg-[#144B9E] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{submitting ? 'Évaluation...' : submitLabel}</span>
@@ -933,11 +933,11 @@ export const WordDocumentTriggerCard: React.FC<WordDocumentTriggerCardProps> = (
       className={`rounded-xl border transition-all overflow-hidden ${
         locked
           ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
-          : 'border-[#185ABD]/35 bg-white dark:bg-[#1C1E21] shadow-xs'
+          : 'border-[#BFD9F2] dark:border-[#264366] bg-white dark:bg-[#111927] shadow-xs'
       }`}
     >
       {/* Mini Word Title Strip */}
-      <div className="bg-[#185ABD] text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="bg-[#0F4C81] text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 font-bold truncate">
           <FileText className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{title}</span>
@@ -949,13 +949,13 @@ export const WordDocumentTriggerCard: React.FC<WordDocumentTriggerCardProps> = (
 
       {/* Document Sheet Preview */}
       <div className="p-3.5 space-y-3">
-        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-[#FAFBFD] dark:bg-[#242526] p-3 min-h-[74px] flex flex-col justify-between gap-2">
+        <div className="rounded-lg border border-dashed border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8]/60 dark:bg-[#182235] p-3 min-h-[74px] flex flex-col justify-between gap-2">
           {preview ? (
-            <p className="text-xs font-serif text-slate-800 dark:text-slate-100 line-clamp-3 whitespace-pre-wrap leading-relaxed">
+            <p className="text-xs font-serif text-[#0F172A] dark:text-[#F1F5F9] line-clamp-3 whitespace-pre-wrap leading-relaxed">
               {preview}
             </p>
           ) : (
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] italic leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] italic leading-relaxed">
               {locked
                 ? lockedLabel
                 : disabled
@@ -963,7 +963,7 @@ export const WordDocumentTriggerCard: React.FC<WordDocumentTriggerCardProps> = (
                 : pageSpec.placeholder}
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
             <span>{words} mots · env. {estPages.toFixed(1)} page(s)</span>
             <span>{pageSpec.toneLabel}</span>
           </div>
@@ -977,8 +977,8 @@ export const WordDocumentTriggerCard: React.FC<WordDocumentTriggerCardProps> = (
             locked
               ? 'bg-emerald-600/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50 cursor-pointer'
               : disabled
-              ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] cursor-not-allowed'
-              : 'bg-[#185ABD] hover:bg-[#144B9E] text-white cursor-pointer shadow-xs'
+              ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] cursor-not-allowed'
+              : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] cursor-pointer shadow-xs'
           }`}
         >
           <FileText className="w-4 h-4" />

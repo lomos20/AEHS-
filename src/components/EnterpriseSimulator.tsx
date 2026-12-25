@@ -608,17 +608,17 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         <strong>Environnement pédagogique strictement fictif (Ch. 18.1) :</strong> les entreprises, montants CDF/USD, bilans SYSCOHADA, simulations Mobile Money et scénarios macroéconomiques ci-dessous ne constituent ni des comptes réels, ni des transactions réelles, ni des conseils professionnels personnalisés.
       </div>
       {/* Multi-Company & Multi-Sector Switcher */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Layers className="w-4 h-4" />
               <span>Simulateur Multi-Entreprises & Multi-Secteurs ({portfolioList.length} testée{portfolioList.length > 1 ? 's' : ''})</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Testez plusieurs entreprises et métiers selon votre futur emploi
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               Après vos études, vous pouvez intégrer une banque, un cabinet d’audit, une industrie, un opérateur télécom, une société minière ou une ONG. Basculez librement entre ces 7 secteurs ou créez une société test personnalisée : chaque portefeuille sauvegarde ses propres chiffres.
             </p>
           </div>
@@ -632,7 +632,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 className={`px-4 py-2.5 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                   !customCompat.compatible
                     ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                    : 'bg-[#1877F2] hover:bg-[#166FE5] text-white'
+                    : 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B]'
                 }`}
               >
                 {!customCompat.compatible ? (
@@ -746,25 +746,25 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         {/* 5 Guided Scenarios & Seeded Replayability Panel */}
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#1877F2]" />
+            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
               <span>5 Scénarios Guidés RDC / OHADA & Partie Rejouable par Graine</span>
             </div>
             <div className="flex items-center gap-2 text-xs">
-              <label className="flex items-center gap-1.5 text-[#65676B] dark:text-[#B0B3B8]">
+              <label className="flex items-center gap-1.5 text-[#475569] dark:text-[#94A3B8]">
                 <span>Graine :</span>
                 <input
                   type="number"
                   value={simSeed}
                   onChange={(e) => setSimSeed(Math.max(1, Number(e.target.value) || 202601))}
-                  className="w-24 px-2 py-1 rounded border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] font-mono text-xs text-[#050505] dark:text-[#E4E6EB]"
+                  className="w-24 px-2 py-1 rounded border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] font-mono text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                 />
               </label>
               <button
                 type="button"
                 onClick={handleGenerateDebrief}
                 disabled={debriefLoading}
-                className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
               >
                 {debriefLoading ? 'Débriefing...' : 'Débriefing IA fin de partie'}
               </button>
@@ -781,12 +781,12 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                   onClick={() => handleLaunchGuidedScenario(sc.id)}
                   className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#1877F2] dark:text-[#4599FF]'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/60'
+                      ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/60 dark:hover:border-[#38BDF8]/60'
                   }`}
                 >
                   <div className="text-[11px] font-bold leading-snug">{sc.title}</div>
-                  <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8] mt-1">
+                  <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] mt-1">
                     {sc.legalForm} · {sc.city}
                   </div>
                 </button>
@@ -801,24 +801,24 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
               </span>{' '}
               <span className="text-amber-950 dark:text-amber-100">{seededRandomEv.title}</span> — {seededRandomEv.description}
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-[#242526] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-[#111927] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200">
               Cours lié : {seededRandomEv.linkedCourse}
             </span>
           </div>
 
           {simDebrief && (
-            <div className="p-4 rounded-xl bg-white dark:bg-[#18191A] border border-[#1877F2]/40 space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111927] border border-[#BFD9F2] dark:border-[#264366] space-y-2 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-bold text-sm text-[#1877F2] dark:text-[#4599FF]">
+                <div className="font-bold text-sm text-[#0F4C81] dark:text-[#38BDF8]">
                   {simDebrief.verdictTitle}
                 </div>
                 {simDebrief.offlineStaticFallback && (
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]">
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]">
                     Analyse déterministe hors-ligne
                   </span>
                 )}
               </div>
-              <p className="text-[#050505] dark:text-[#E4E6EB]">{simDebrief.summary}</p>
+              <p className="text-[#0F172A] dark:text-[#F1F5F9]">{simDebrief.summary}</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
                   <div className="font-bold text-emerald-800 dark:text-emerald-300 mb-1">Points forts</div>
@@ -832,9 +832,9 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     {simDebrief.risks.map((r, i) => <li key={i}>{r}</li>)}
                   </ul>
                 </div>
-                <div className="p-2.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30">
-                  <div className="font-bold text-[#1877F2] dark:text-[#4599FF] mb-1">Prochaines décisions</div>
-                  <ul className="list-disc list-inside space-y-0.5 text-[#050505] dark:text-[#E4E6EB]">
+                <div className="p-2.5 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366]">
+                  <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8] mb-1">Prochaines décisions</div>
+                  <ul className="list-disc list-inside space-y-0.5 text-[#0F172A] dark:text-[#F1F5F9]">
                     {simDebrief.nextActions.map((a, i) => <li key={i}>{a}</li>)}
                   </ul>
                 </div>
@@ -861,12 +861,12 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 onClick={() => handleSelectTemplate(tpl.id)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-1.5 ${
                   isActive
-                    ? 'bg-[#1877F2] border-[#1877F2] text-white shadow-sm'
+                    ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B] shadow-sm'
                     : saved
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]/40 text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]'
+                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#BFD9F2] dark:border-[#264366] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] dark:hover:border-[#38BDF8]'
                     : !isTplCompatible
-                    ? 'bg-[#F0F2F5]/70 dark:bg-[#18191A]/40 border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] dark:text-[#B0B3B8] opacity-75'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]/50'
+                    ? 'bg-[#EFF3F8]/70 dark:bg-[#0B111B]/40 border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] opacity-75'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81]/50 dark:hover:border-[#38BDF8]/50'
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] font-semibold opacity-80 truncate">
@@ -880,7 +880,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                       ? 'text-white/90'
                       : !isTplCompatible
                       ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                      : 'text-[#65676B] dark:text-[#B0B3B8]'
+                      : 'text-[#475569] dark:text-[#94A3B8]'
                   }`}
                 >
                   {saved
@@ -897,7 +897,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         {/* Custom created companies strip if any */}
         {customPortfolioEntries.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+            <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
               Vos sociétés personnalisées :
             </span>
             {customPortfolioEntries.map(([id, ent]) => {
@@ -913,8 +913,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                     isActive
-                      ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                      ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
                   }`}
                 >
                   {ent.companyName} (Mois {ent.month})
@@ -926,21 +926,21 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
       </div>
 
       {/* Active Enterprise Header & Role Selector */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-5">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Building2 className="w-4 h-4" />
               <span>
                 Entreprise active · Collaborateur / Décideur : {learnerName} · Palier : {stageTitle}
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {enterprise.companyName}
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Secteur : {enterprise.sector} · Exercice Mois {enterprise.month} · Poste simulé :{' '}
-              <strong className="text-[#050505] dark:text-[#E4E6EB]">{currentRole}</strong>
+              <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{currentRole}</strong>
             </p>
           </div>
 
@@ -951,7 +951,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
               setDraftSector(enterprise.sector);
               setEditingMeta((v) => !v);
             }}
-            className="px-3.5 py-2 bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="px-3.5 py-2 bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Edit3 className="w-3.5 h-3.5" />
             <span>{editingMeta ? 'Annuler' : 'Modifier la société'}</span>
@@ -959,9 +959,9 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         </div>
 
         {/* Employee Role Selector */}
-        <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl space-y-2.5">
-          <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-            <UserCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+        <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl space-y-2.5">
+          <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+            <UserCheck className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             <span>Poste d’employé ou de cadre que vous testez dans cette entreprise :</span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -974,8 +974,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                   onClick={() => onUpdateRole(role)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                      : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2]'
+                      ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                      : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] dark:hover:border-[#38BDF8]'
                   }`}
                 >
                   {role}
@@ -1048,7 +1048,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
             <button
               type="submit"
-              className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg cursor-pointer"
+              className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg cursor-pointer"
             >
               Enregistrer les statuts
             </button>
@@ -1056,9 +1056,9 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         )}
 
         {/* Financial KPIs */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-          <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Trésorerie disponible</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+          <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Trésorerie disponible</div>
             <div
               className={`text-base sm:text-lg font-mono font-bold tabular-nums mt-0.5 ${
                 enterprise.cashCdf >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
@@ -1068,21 +1068,21 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
           </div>
 
-          <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Capitaux Propres / Dette</div>
-            <div className="text-base sm:text-lg font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+          <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Capitaux Propres / Dette</div>
+            <div className="text-base sm:text-lg font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
               {enterprise.equityCdf.toLocaleString()} CDF
             </div>
-            <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+            <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
               Dette : {enterprise.debtCdf.toLocaleString()} CDF
             </div>
           </div>
 
-          <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Résultat Net Mensuel estimé</div>
+          <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Résultat Net Mensuel estimé</div>
             <div
               className={`text-base sm:text-lg font-mono font-bold tabular-nums mt-0.5 flex items-center gap-1.5 ${
-                estNetResult >= 0 ? 'text-[#1877F2] dark:text-[#4599FF]' : 'text-red-700 dark:text-red-400'
+                estNetResult >= 0 ? 'text-[#0F4C81] dark:text-[#38BDF8]' : 'text-red-700 dark:text-red-400'
               }`}
             >
               {estNetResult >= 0 ? (
@@ -1092,22 +1092,22 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
               )}
               <span>{estNetResult.toLocaleString()} CDF</span>
             </div>
-            <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+            <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
               CA {enterprise.monthlyRevenueCdf.toLocaleString()} · Coûts {enterprise.monthlyCostCdf.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl space-y-1">
-            <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Gouvernance & Capital Humain</div>
-            <div className="flex items-center justify-between text-xs font-mono font-semibold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+          <div className="p-4 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl space-y-1">
+            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Gouvernance & Capital Humain</div>
+            <div className="flex items-center justify-between text-xs font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               <span className="flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" /> {enterprise.employeesCount} empl.
+                <Users className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" /> {enterprise.employeesCount} empl.
               </span>
               <span className="flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> DGI {enterprise.taxComplianceScore}%
               </span>
             </div>
-            <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+            <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
               Réputation marché : {enterprise.reputationScore}% · TVA/IBP ≈ {(estTvaNet + estIbp).toLocaleString()} CDF
             </div>
           </div>
@@ -1115,10 +1115,10 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
 
         {/* 3 Diagnostic Financial Ratios */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex items-center justify-between">
             <div>
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Marge Opérationnelle (EBIT / CA)</div>
-              <div className="text-xs text-[#050505] dark:text-[#E4E6EB]">
+              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Marge Opérationnelle (EBIT / CA)</div>
+              <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                 {operatingMarginPct >= 20
                   ? 'Rentabilité solide'
                   : operatingMarginPct > 0
@@ -1131,7 +1131,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 operatingMarginPct >= 15
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : operatingMarginPct > 0
-                  ? 'text-[#1877F2] dark:text-[#4599FF]'
+                  ? 'text-[#0F4C81] dark:text-[#38BDF8]'
                   : 'text-red-700 dark:text-red-400'
               }`}
             >
@@ -1139,10 +1139,10 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </span>
           </div>
 
-          <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex items-center justify-between">
             <div>
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Ratio Endettement (Dette / Capitaux)</div>
-              <div className="text-xs text-[#050505] dark:text-[#E4E6EB]">
+              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Ratio Endettement (Dette / Capitaux)</div>
+              <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                 {debtToEquityPct <= 50
                   ? 'Endettement maîtrisé'
                   : debtToEquityPct <= 100
@@ -1150,37 +1150,37 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                   : 'Endettement élevé'}
               </div>
             </div>
-            <span className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+            <span className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {debtToEquityPct}%
             </span>
           </div>
 
-          <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex items-center justify-between">
             <div>
-              <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Poids des Charges (Coûts / CA)</div>
-              <div className="text-xs text-[#050505] dark:text-[#E4E6EB]">
+              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Poids des Charges (Coûts / CA)</div>
+              <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                 {costRatioPct <= 75 ? 'Structure efficiente' : 'Charges élevées'}
               </div>
             </div>
-            <span className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+            <span className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {costRatioPct}%
             </span>
           </div>
         </div>
 
         {/* Tactical Working Capital & Pricing Levers */}
-        <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-3">
+        <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Leviers Tactiques de Direction (Cycle de Trésorerie & Tarification)
             </div>
-            <span className="text-[11px] font-mono text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+            <span className="text-[11px] font-mono text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
               DSO {dsoDays}j · DPO {dpoDays}j · Prix {pricingStrategy}
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Délai d’encaissement clients (DSO)
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1191,8 +1191,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     onClick={() => setDsoDays(d)}
                     className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                       dsoDays === d
-                        ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                        : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                        ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                     }`}
                   >
                     {d}j
@@ -1202,7 +1202,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Délai règlement fournisseurs (DPO)
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1213,8 +1213,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     onClick={() => setDpoDays(d)}
                     className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                       dpoDays === d
-                        ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                        : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                        ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                     }`}
                   >
                     {d}j
@@ -1224,7 +1224,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Positionnement tarifaire & marge
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1241,8 +1241,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     onClick={() => setPricingStrategy(p.id)}
                     className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                       pricingStrategy === p.id
-                        ? 'bg-[#1877F2] border-[#1877F2] text-white'
-                        : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                        ? 'bg-[#0F4C81] border-[#0F4C81] dark:bg-[#38BDF8] dark:border-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                     }`}
                   >
                     {p.label}
@@ -1254,13 +1254,13 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         </div>
 
         {/* Live Balanced SYSCOHADA Financial Statements */}
-        <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5]/60 dark:bg-[#18191A] p-4 space-y-3">
+        <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8]/60 dark:bg-[#182235]/60 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 États Financiers SYSCOHADA en Direct (Mois {enterprise.month})
               </div>
-              <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 Équilibre comptable vérifié : Total Actif = Total Passif & Capitaux Propres · FRNG − BFR = Trésorerie Nette.
               </p>
             </div>
@@ -1271,27 +1271,27 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
             {/* Compte de Résultat */}
-            <div className="p-3 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF] pb-1 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="p-3 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8] pb-1 border-b border-[#D9E1EC] dark:border-[#243146]">
                 Compte de Résultat (Mensuel)
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">70 · Chiffre d’Affaires</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">70 · Chiffre d’Affaires</span>
                 <span className="font-semibold">{enterprise.monthlyRevenueCdf.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">60/66 · Charges Exploitat.</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">60/66 · Charges Exploitat.</span>
                 <span>-{enterprise.monthlyCostCdf.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">135 · EBE / EBIT</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">135 · EBE / EBIT</span>
                 <span className="font-semibold">{operatingMargin.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">89 · Impôt IBP estimé</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">89 · Impôt IBP estimé</span>
                 <span>-{estIbp.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#E4E6EB] dark:border-[#3E4042] font-bold">
+              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#D9E1EC] dark:border-[#243146] font-bold">
                 <span>131 · Résultat Net</span>
                 <span className={estNetResult >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}>
                   {estNetResult.toLocaleString()} CDF
@@ -1300,54 +1300,54 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             {/* Bilan Actif */}
-            <div className="p-3 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5">
-              <div className="font-bold text-[#050505] dark:text-[#E4E6EB] pb-1 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="p-3 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-1 border-b border-[#D9E1EC] dark:border-[#243146]">
                 Bilan — ACTIF (Emplois)
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">2 · Actif Immobilisé Net</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">2 · Actif Immobilisé Net</span>
                 <span>{actifImmobilise.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">3 · Stocks & En-cours</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">3 · Stocks & En-cours</span>
                 <span>{stocksExistant.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">411 · Clients ({dsoDays}j)</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">411 · Clients ({dsoDays}j)</span>
                 <span>{creancesClients.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">521 · Trésorerie Actif</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">521 · Trésorerie Actif</span>
                 <span>{tresorerieActif.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#E4E6EB] dark:border-[#3E4042] font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#D9E1EC] dark:border-[#243146] font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 <span>TOTAL ACTIF</span>
                 <span>{totalActif.toLocaleString()} CDF</span>
               </div>
             </div>
 
             {/* Bilan Passif & FRNG/BFR */}
-            <div className="p-3 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5">
-              <div className="font-bold text-[#050505] dark:text-[#E4E6EB] pb-1 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="p-3 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] pb-1 border-b border-[#D9E1EC] dark:border-[#243146]">
                 Bilan — PASSIF (Ressources)
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">10/13 · Capitaux Propres</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">10/13 · Capitaux Propres</span>
                 <span>{enterprise.equityCdf.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">16 · Dettes Financières</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">16 · Dettes Financières</span>
                 <span>{enterprise.debtCdf.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">401 · Fournisseurs ({dpoDays}j)</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">401 · Fournisseurs ({dpoDays}j)</span>
                 <span>{dettesFournisseurs.toLocaleString()}</span>
               </div>
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#65676B] dark:text-[#B0B3B8]">44/56 · Fisc & Concours</span>
+                <span className="text-[#475569] dark:text-[#94A3B8]">44/56 · Fisc & Concours</span>
                 <span>{(dettesFiscalesSociales + concoursBancaires).toLocaleString()}</span>
               </div>
-              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#E4E6EB] dark:border-[#3E4042] font-bold text-[#1877F2] dark:text-[#4599FF]">
+              <div className="flex justify-between font-mono tabular-nums pt-1 border-t border-[#D9E1EC] dark:border-[#243146] font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 <span>TOTAL PASSIF</span>
                 <span>{totalPassif.toLocaleString()} CDF</span>
               </div>
@@ -1355,18 +1355,18 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono tabular-nums">
-            <div className="p-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] flex justify-between">
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">FRNG (Ress. stables - Immo)</span>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] flex justify-between">
+              <span className="text-[#475569] dark:text-[#94A3B8]">FRNG (Ress. stables - Immo)</span>
               <span className="font-bold">{frngCdf.toLocaleString()} CDF</span>
             </div>
-            <div className="p-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] flex justify-between">
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">BFR ({bfrCdf <= 0 ? 'BFR Négatif ✓' : 'À financer'})</span>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] flex justify-between">
+              <span className="text-[#475569] dark:text-[#94A3B8]">BFR ({bfrCdf <= 0 ? 'BFR Négatif ✓' : 'À financer'})</span>
               <span className={`font-bold ${bfrCdf <= 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
                 {bfrCdf.toLocaleString()} CDF
               </span>
             </div>
-            <div className="p-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] flex justify-between">
-              <span className="text-[#65676B] dark:text-[#B0B3B8]">Trésorerie Nette (FRNG - BFR)</span>
+            <div className="p-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] flex justify-between">
+              <span className="text-[#475569] dark:text-[#94A3B8]">Trésorerie Nette (FRNG - BFR)</span>
               <span className={`font-bold ${tresorerieNetteCdf >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
                 {tresorerieNetteCdf.toLocaleString()} CDF
               </span>
@@ -1375,8 +1375,8 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         </div>
 
         {/* Last Event Bulletin */}
-        <div className="p-3.5 bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 rounded-xl text-xs text-[#050505] dark:text-[#E4E6EB] flex items-start gap-2.5">
-          <Landmark className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF] shrink-0 mt-0.5" />
+        <div className="p-3.5 bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9] flex items-start gap-2.5">
+          <Landmark className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
           <div>
             <span className="font-bold">Dernier rapport de gestion : </span>
             <span>{enterprise.lastEventSummary}</span>
@@ -1415,20 +1415,20 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
 
         {/* Contextualized Micro-Exercise Drawer linked to Simulator Decision */}
         {pendingExerciseDecision && (
-          <div className="p-5 rounded-2xl bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border-2 border-[#1877F2] space-y-4">
+          <div className="p-5 rounded-2xl bg-[#EBF3FA]/70 dark:bg-[#162B44]/50 border-2 border-[#0F4C81] dark:border-[#38BDF8] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   Lien avec les cours · Micro-exercice contextualisé avant validation
                 </div>
-                <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Décision sélectionnée : {pendingExerciseDecision.decision.title}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingExerciseDecision(null)}
-                className="text-xs font-semibold text-[#65676B] hover:text-[#050505] dark:text-[#B0B3B8] cursor-pointer"
+                className="text-xs font-semibold text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] cursor-pointer"
               >
                 Fermer
               </button>
@@ -1466,26 +1466,26 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
           {combinedDecisions.map((dec) => (
             <div
               key={dec.id}
-              className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-5 flex flex-col justify-between space-y-4 hover:border-[#1877F2] dark:hover:border-[#4599FF] transition-colors"
+              className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-5 flex flex-col justify-between space-y-4 hover:border-[#0F4C81] dark:hover:border-[#38BDF8] transition-colors"
             >
               <div className="space-y-2">
-                <div className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <div className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                   <Briefcase className="w-3.5 h-3.5" />
                   <span>{dec.category}</span>
                 </div>
-                <h4 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">{dec.title}</h4>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{dec.description}</p>
+                <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">{dec.title}</h4>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{dec.description}</p>
               </div>
 
-              <div className="space-y-3 pt-3 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-                <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums space-y-0.5">
+              <div className="space-y-3 pt-3 border-t border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums space-y-0.5">
                   <div>
                     Impact trésorerie immédiat :{' '}
                     <span
                       className={
                         dec.costNowCdf <= 0
                           ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                          : 'text-[#050505] dark:text-[#E4E6EB] font-bold'
+                          : 'text-[#0F172A] dark:text-[#F1F5F9] font-bold'
                       }
                     >
                       {dec.costNowCdf <= 0
@@ -1501,7 +1501,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRequestDecisionWithExercise(dec)}
-                  className="w-full py-2.5 px-4 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Exécuter & micro-exercice</span>
@@ -1513,25 +1513,25 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
       </div>
 
       {/* Portfolio Comparison Table */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Comparatif de votre Portefeuille Multi-Entreprises
             </h3>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Comparez vos performances selon les entreprises et secteurs dans lesquels vous vous êtes exercé(e).
             </p>
           </div>
-          <span className="text-xs font-mono font-semibold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+          <span className="text-xs font-mono font-semibold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
             {portfolioList.length} entreprise{portfolioList.length > 1 ? 's' : ''} enregistrée{portfolioList.length > 1 ? 's' : ''}
           </span>
         </div>
 
-        <div className="overflow-x-auto border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
+        <div className="overflow-x-auto border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] dark:text-[#B0B3B8]">
+              <tr className="bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8]">
                 <th className="py-2.5 px-3 font-semibold">Entreprise & Poste</th>
                 <th className="py-2.5 px-3 font-semibold">Mois</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Trésorerie</th>
@@ -1540,7 +1540,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 <th className="py-2.5 px-3 font-semibold text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+            <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
               {portfolioList.map(([entId, ent]) => {
                 const isAct = entId === activeEnterpriseId;
                 const ebit = ent.monthlyRevenueCdf - ent.monthlyCostCdf;
@@ -1551,20 +1551,20 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     key={entId}
                     className={
                       isAct
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951]'
-                        : 'hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]/40'
+                        ? 'bg-[#EBF3FA] dark:bg-[#162B44]'
+                        : 'hover:bg-[#EFF3F8] dark:hover:bg-[#182235]/60'
                     }
                   >
                     <td className="py-2.5 px-3">
-                      <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">{ent.companyName}</div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{ent.companyName}</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         {ent.employeeRole || 'Dirigeant / Analyste'} · {ent.sector}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 font-mono tabular-nums text-[#050505] dark:text-[#E4E6EB]">
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
                       M{ent.month}
                     </td>
-                    <td className="py-2.5 px-3 font-mono tabular-nums text-right font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-right font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       {ent.cashCdf.toLocaleString()} CDF
                     </td>
                     <td
@@ -1574,12 +1574,12 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     >
                       {net.toLocaleString()} CDF
                     </td>
-                    <td className="py-2.5 px-3 font-mono tabular-nums text-right text-[#050505] dark:text-[#E4E6EB]">
+                    <td className="py-2.5 px-3 font-mono tabular-nums text-right text-[#0F172A] dark:text-[#F1F5F9]">
                       {ent.taxComplianceScore}% · {ent.reputationScore}%
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       {isAct ? (
-                        <span className="text-[11px] font-bold text-[#1877F2] dark:text-[#4599FF]">Active</span>
+                        <span className="text-[11px] font-bold text-[#0F4C81] dark:text-[#38BDF8]">Active</span>
                       ) : (
                         <button
                           type="button"
@@ -1588,7 +1588,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                             setLastDecisionLesson(null);
                             onSwitchEnterprise(entId);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#050505] dark:text-[#E4E6EB] rounded-lg text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] rounded-lg text-[11px] font-semibold cursor-pointer"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
                           <span>Basculer</span>
@@ -1625,13 +1625,13 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
       )}
 
       {/* Inter-Enterprise Performance Ranking (Highest to Lowest) & Co-Financing */}
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Classement Général des Entreprises (Plus Performante → Moins Performante)
             </h3>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Analysez les entreprises des autres participants, comparez les scores de solvabilité et simulez un financement / prise de participation.
             </p>
           </div>
@@ -1641,15 +1641,15 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         </div>
 
         {investMessage && (
-          <div className="p-3.5 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 text-xs text-[#050505] dark:text-[#E4E6EB]">
+          <div className="p-3.5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-xs text-[#0F172A] dark:text-[#F1F5F9]">
             {investMessage}
           </div>
         )}
 
-        <div className="overflow-x-auto border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
+        <div className="overflow-x-auto border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F0F2F5] dark:bg-[#18191A] border-b border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] dark:text-[#B0B3B8]">
+              <tr className="bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8]">
                 <th className="py-2.5 px-3 font-semibold">Rang</th>
                 <th className="py-2.5 px-3 font-semibold">Entreprise & Dirigeant</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Score</th>
@@ -1658,22 +1658,22 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                 <th className="py-2.5 px-3 font-semibold text-right">Co-Financement</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+            <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
               {rankings.slice(0, 12).map((rec, idx) => (
                 <tr key={rec.id}>
-                  <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-[#65676B] dark:text-[#B0B3B8]">
+                  <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-[#475569] dark:text-[#94A3B8]">
                     #{idx + 1}
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">{rec.companyName}</div>
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{rec.companyName}</div>
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       {rec.ownerName} · {rec.sector}
                     </div>
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                     {rec.performanceScore} pts
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#050505] dark:text-[#E4E6EB]">
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
                     {rec.cashCdf.toLocaleString()} CDF
                   </td>
                   <td className="py-2.5 px-3 text-right font-semibold">
@@ -1713,16 +1713,16 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
         const currentShock = getSeededShockForPeriod(ledgerState.seed, ledgerState.period);
 
         return (
-          <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl p-6 space-y-5">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] uppercase tracking-wider">
+                <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider">
                   Noyau Déterministe Partie Double · {ledgerState.isFictional ? 'Dossier Fictif Pédagogique' : 'Dossier Réel'}
                 </div>
-                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                   Journal SYSCOHADA & Cas {ledgerState.companyLabel} (Période #{ledgerState.period})
                 </h3>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
                   Données : {ledgerState.dataDateLabel} · Territoire : {ledgerState.jurisdiction} · Seed : {ledgerState.seed}
                 </p>
               </div>
@@ -1740,38 +1740,38 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">Stocks (311)</div>
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">Stocks (311)</div>
                 <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{statements.stocks.toLocaleString()} USD</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">Créances Clients (411)</div>
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">Créances Clients (411)</div>
                 <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{statements.creancesClients.toLocaleString()} USD</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">Dettes Fourn. (401)</div>
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">Dettes Fourn. (401)</div>
                 <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{statements.dettesFournisseurs.toLocaleString()} USD</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">Trésorerie Nette</div>
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">Trésorerie Nette</div>
                 <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{statements.tresorerieNette.toLocaleString()} USD</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">Résultat Net</div>
+              <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                <div className="text-[#475569] dark:text-[#94A3B8]">Résultat Net</div>
                 <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{statements.resultatNet.toLocaleString()} USD</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#E7F3FF]/60 dark:bg-[#263951]/40 border border-[#1877F2]/30 space-y-3 text-xs">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="p-4 rounded-xl bg-[#EBF3FA]/70 dark:bg-[#162B44]/50 border border-[#BFD9F2] dark:border-[#264366] space-y-3 text-xs">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 Événement sectoriel reproductible · {currentShock.title}
               </div>
-              <p className="text-[#050505] dark:text-[#E4E6EB]">{currentShock.description}</p>
+              <p className="text-[#0F172A] dark:text-[#F1F5F9]">{currentShock.description}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={caseDecisionChoice}
                   onChange={(e) => setCaseDecisionChoice(e.target.value as CaseDecisionChoice)}
-                  className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526]"
+                  className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927]"
                 >
                   <option value="negocier_fournisseur_recouvrement">
                     Négocier remise fournisseur (-6 %) + échelonnement amiable client (recommandé)
@@ -1790,7 +1790,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                     persistLedger(res.state);
                     setLedgerNotice(res.summary);
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer"
                 >
                   Clôturer la période & calculer les écritures
                 </button>
@@ -1807,7 +1807,7 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                       );
                     }
                   }}
-                  className="px-3.5 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-semibold cursor-pointer"
                 >
                   + Achat stock à crédit (1 000 USD)
                 </button>
@@ -1818,9 +1818,9 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-              <div className="border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-3 space-y-2">
+              <div className="border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-3 space-y-2">
                 <div className="font-bold">Balance des Comptes ({trialBalance.length} comptes)</div>
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+                <div className="max-h-48 overflow-y-auto divide-y divide-[#D9E1EC] dark:divide-[#243146]">
                   {trialBalance.map((r) => (
                     <div key={r.accountCode} className="py-1.5 flex items-center justify-between font-mono tabular-nums">
                       <span>{r.accountCode} · {r.accountLabel}</span>
@@ -1829,13 +1829,13 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
                   ))}
                 </div>
               </div>
-              <div className="border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-3 space-y-2">
+              <div className="border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-3 space-y-2">
                 <div className="font-bold">Journal Append-Only ({ledgerState.entries.length} écritures)</div>
-                <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E6EB] dark:divide-[#3E4042]">
+                <div className="max-h-48 overflow-y-auto divide-y divide-[#D9E1EC] dark:divide-[#243146]">
                   {ledgerState.entries.slice(-6).reverse().map((ent) => (
                     <div key={ent.id} className="py-1.5 space-y-0.5">
                       <div className="font-semibold">P{ent.period} · {ent.description}</div>
-                      <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8]">
                         {ent.lines
                           .map((l) =>
                             l.debit > 0
@@ -1879,9 +1879,9 @@ const EnterpriseTextPracticeAndScratchpad: React.FC<{ stageTitle: string }> = ({
 
   return (
     <div className="space-y-4 mt-4">
-      <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 space-y-3 text-xs">
+      <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-sm text-[#050505] dark:text-[#E4E6EB]">
+          <div className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
             Atelier de rédaction professionnelle native (Scénarios textuels)
           </div>
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200">
@@ -1899,30 +1899,30 @@ const EnterpriseTextPracticeAndScratchpad: React.FC<{ stageTitle: string }> = ({
                 setConsistencyNotes([]);
               }}
               className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                i === scenarioIdx ? 'bg-[#1877F2] text-white' : 'bg-[#F0F2F5] dark:bg-[#3A3B3C]'
+                i === scenarioIdx ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]' : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
               }`}
             >
               {sc.title.split(' ').slice(0, 3).join(' ')}
             </button>
           ))}
         </div>
-        <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] space-y-1">
+        <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] space-y-1">
           <div className="font-bold">{scenario.title}</div>
           <p className="text-[11px] opacity-90">{scenario.context}</p>
-          <p className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF]">{scenario.instructions}</p>
+          <p className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8]">{scenario.instructions}</p>
         </div>
         <textarea
           rows={4}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Rédigez votre note professionnelle, lettre commerciale ou protocole ici..."
-          className="w-full p-2.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C]"
+          className="w-full p-2.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]"
         />
         <button
           type="button"
           onClick={handleEvaluate}
           disabled={!draft.trim()}
-          className="px-4 py-1.5 rounded-lg bg-[#1877F2] text-white font-bold cursor-pointer disabled:opacity-50"
+          className="px-4 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold cursor-pointer disabled:opacity-50"
         >
           Vérifier ma production & la cohérence chiffrée
         </button>

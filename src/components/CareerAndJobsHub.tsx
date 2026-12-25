@@ -257,75 +257,43 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6">
+      <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-[#1877F2] dark:text-[#4599FF]">
-              Offres Officielles en Direct · Analyse de Conformité CV · Emploi & Portfolio
+            <p className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
+              Offres Officielles en Direct · Analyse de Conformité CV · Emploi &amp; Portfolio
             </p>
-            <h2 className="text-2xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1">
-              Carrière, Offres d’Emploi & Adéquation Entreprise
+            <h2 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              Carrière, Offres d’Emploi &amp; Adéquation Entreprise
             </h2>
-            <p className="text-sm text-[#65676B] dark:text-[#B0B3B8] mt-1">
+            <p className="text-sm text-[#475569] dark:text-[#94A3B8] mt-1">
               Recherchez des offres réelles sur les sites officiels d’entreprises, envoyez les exigences obligatoires d’un recruteur et obtenez un plan AEHS exact pour rendre votre CV conforme.
             </p>
           </div>
-          <div className="flex items-center gap-1 p-1 bg-[#F0F2F5] dark:bg-[#3A3B3C] rounded-xl shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('search')}
-              className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === 'search'
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
-              }`}
-            >
-              Offres Officielles
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('analyzer')}
-              className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === 'analyzer'
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
-              }`}
-            >
-              Conformité CV
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('cv')}
-              className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === 'cv'
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
-              }`}
-            >
-              CV & Portfolio
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('assessment')}
-              className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === 'assessment'
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
-              }`}
-            >
-              Assessment Center
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('roles_reversibles')}
-              className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === 'roles_reversibles'
-                  ? 'bg-[#1877F2] text-white shadow-sm'
-                  : 'text-[#65676B] dark:text-[#B0B3B8]'
-              }`}
-            >
-              Rôles &amp; Acquis Réversibles
-            </button>
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl shrink-0">
+            {(['search', 'analyzer', 'cv', 'assessment', 'roles_reversibles'] as const).map((tabKey) => {
+              const labels: Record<typeof tabKey, string> = {
+                search: 'Offres Officielles',
+                analyzer: 'Conformité CV',
+                cv: 'CV & Portfolio',
+                assessment: 'Assessment Center',
+                roles_reversibles: 'Rôles & Acquis Réversibles',
+              };
+              return (
+                <button
+                  key={tabKey}
+                  type="button"
+                  onClick={() => setActiveTab(tabKey)}
+                  className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                    activeTab === tabKey
+                      ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                  }`}
+                >
+                  {labels[tabKey]}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -410,7 +378,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleTransferJobToAnalyzer(job)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] hover:underline shrink-0"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline shrink-0 cursor-pointer"
                         >
                           Vérifier mon CV <ArrowRight className="w-3.5 h-3.5" />
                         </button>
@@ -421,9 +389,9 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
               )}
 
               {groundingLinks.length > 0 && (
-                <div className="pt-4 border-t border-[#E4E6EB] dark:border-[#3E4042] space-y-2">
-                  <h4 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
-                    Sources Web Vérifiées (Sites Carrières & Portails)
+                <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146] space-y-2">
+                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    Sources Web Vérifiées (Sites Carrières &amp; Portails)
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {groundingLinks.map((lnk, i) => (
@@ -432,7 +400,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                         href={lnk.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] text-xs text-[#1877F2] dark:text-[#4599FF] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] text-xs text-[#0F4C81] dark:text-[#38BDF8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span className="max-w-[240px] truncate">{lnk.title}</span>
@@ -493,7 +461,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
               type="button"
               disabled={analyzingGap}
               onClick={handleAnalyzeGap}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white text-sm font-semibold"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {analyzingGap ? 'Diagnostic d’écarts IA en cours...' : 'Analyser mon profil & recommander les formations'}
@@ -501,22 +469,22 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
           </div>
 
           {gapResult && (
-            <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+            <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#D9E1EC] dark:border-[#243146]">
                 <div>
-                  <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     Audit de conformité pour {jobTitle} — {companyName}
                   </div>
-                  <h3 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  <h3 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Taux de Conformité Actuel :{' '}
-                    <span className="tabular-nums text-[#1877F2] dark:text-[#4599FF]">
+                    <span className="tabular-nums text-[#0F4C81] dark:text-[#38BDF8]">
                       {gapResult.compliancePct}%
                     </span>
                   </h3>
                 </div>
-                <div className="w-full sm:w-56 h-3 rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] overflow-hidden">
+                <div className="w-full sm:w-56 h-2.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] overflow-hidden">
                   <div
-                    className="h-full bg-[#1877F2] transition-all"
+                    className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] transition-all"
                     style={{ width: `${gapResult.compliancePct}%` }}
                   />
                 </div>
@@ -524,7 +492,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-2">
-                  <h4 className="font-bold text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <h4 className="font-bold text-sm text-[#047857] dark:text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" /> Compétences déjà conformes
                   </h4>
                   <ul className="list-disc pl-5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
@@ -535,7 +503,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                 </div>
 
                 <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-2">
-                  <h4 className="font-bold text-sm text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                  <h4 className="font-bold text-sm text-[#B45309] dark:text-amber-400 flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4" /> Écarts à combler prioritairement
                   </h4>
                   <ul className="list-disc pl-5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
@@ -548,7 +516,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
 
               <div className="space-y-3">
                 <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                  Formations & Simulations AEHS Recommandées pour devenir Recommandable
+                  Formations &amp; Simulations AEHS Recommandées pour devenir Recommandable
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {gapResult.recommendedAehsModules.map((mod, i) => (
@@ -565,7 +533,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigateHub(mod.hubTarget || 'classroom')}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer"
                       >
                         Lancer ce module <ArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -625,14 +593,14 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                   {life.learnerName}
                   {life.username && !life.isMinorProtected ? ` (@${life.username})` : ''}
                 </h3>
-                <p className="text-sm text-[#1877F2] dark:text-[#4599FF] font-medium">
+                <p className="text-sm text-[#0F4C81] dark:text-[#38BDF8] font-medium">
                   {life.headline || `${currentStage.title} — Parcours Académie AEHS`}
                 </p>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-1">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
                   {life.location || 'Kinshasa / International'} · {life.bio || 'Apprenant engagé en gestion, finance et gouvernance.'}
                 </p>
               </div>
-              <div className="text-right tabular-nums text-xs text-[#65676B] dark:text-[#B0B3B8] space-y-1">
+              <div className="text-right tabular-nums text-xs text-[#475569] dark:text-[#94A3B8] space-y-1">
                 <div>Cours validés : {life.completedCourseIds.length}</div>
                 <div>Exercices réussis : {life.completedPracticeIds.length}</div>
                 <div>Jurys oraux : {life.passedJuryStageIds.length}</div>
@@ -642,20 +610,20 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <h4 className="font-bold text-sm text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                  <FileCheck2 className="w-4 h-4 text-emerald-600" /> Compétences Prouvées
+                <h4 className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <FileCheck2 className="w-4 h-4 text-[#047857] dark:text-emerald-400" /> Compétences Prouvées
                 </h4>
-                <ul className="text-xs text-[#050505] dark:text-[#E4E6EB] space-y-1.5">
-                  <li>Langage & Communication : {life.skills.langage}/100</li>
-                  <li>Logique & Méthodes Quantitatives : {life.skills.logique}/100</li>
-                  <li>Économie, Finance & SYSCOHADA : {life.skills.economie}/100</li>
-                  <li>Leadership & Gouvernance : {life.skills.social}/100</li>
+                <ul className="text-xs text-[#0F172A] dark:text-[#F1F5F9] space-y-1.5">
+                  <li>Langage &amp; Communication : {life.skills.langage}/100</li>
+                  <li>Logique &amp; Méthodes Quantitatives : {life.skills.logique}/100</li>
+                  <li>Économie, Finance &amp; SYSCOHADA : {life.skills.economie}/100</li>
+                  <li>Leadership &amp; Gouvernance : {life.skills.social}/100</li>
                 </ul>
               </div>
 
               <div className="space-y-2">
-                <h4 className="font-bold text-sm text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                  <Briefcase className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" /> Expérience en Entreprises Simulées
+                <h4 className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <Briefcase className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" /> Expérience en Entreprises Simulées
                 </h4>
                 <p className="text-xs text-slate-700 dark:text-slate-300">
                   {(() => {
@@ -675,7 +643,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
             {completedCourseNames.length > 0 && (
               <div className="space-y-2">
                 <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                  Matières Maîtrisées & Validées
+                  Matières Maîtrisées &amp; Validées
                 </h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   {completedCourseNames.slice(0, 24).join(' · ')}
@@ -692,17 +660,17 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
 
       {activeTab === 'assessment' && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-2">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
-                  Standards Internationaux · Consulting, Big 4 & Direction Financière
+                <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
+                  Standards Internationaux · Consulting, Big 4 &amp; Direction Financière
                 </div>
-                <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+                <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                   Assessment Center International (FR / EN)
                 </h3>
               </div>
-              <span className="text-xs font-mono font-bold tabular-nums text-[#1877F2] dark:text-[#4599FF]">
+              <span className="text-xs font-mono font-bold tabular-nums text-[#0F4C81] dark:text-[#38BDF8]">
                 {
                   INTERNATIONAL_ASSESSMENT_DRILLS.filter(
                     (d) =>
@@ -713,7 +681,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                 / {INTERNATIONAL_ASSESSMENT_DRILLS.length} validés
               </span>
             </div>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               Entraînez-vous aux tests techniques exigés par les cabinets internationaux, banques d’affaires, Big 4 et directions générales : Working Capital, Quality of Earnings (SYSCOHADA ↔ IFRS) et covenants bilingues.
             </p>
           </div>
@@ -726,16 +694,16 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
               return (
                 <div
                   key={drill.id}
-                  className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-5 space-y-3"
+                  className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-3"
                 >
                   <div className="space-y-1">
-                    <div className="text-[11px] font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                    <div className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                       {drill.track}
                     </div>
-                    <h4 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                    <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {drill.title}
                     </h4>
-                    <p className="text-xs sm:text-sm text-[#050505] dark:text-[#E4E6EB] leading-relaxed pt-1">
+                    <p className="text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed pt-1">
                       {drill.prompt}
                     </p>
                   </div>
@@ -752,16 +720,16 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                           onClick={() =>
                             setAssessmentAnswers((prev) => ({ ...prev, [drill.id]: idx }))
                           }
-                          className={`w-full text-left p-3 rounded-xl border text-xs transition-colors ${
+                          className={`w-full text-left p-3 rounded-lg border text-xs transition-colors ${
                             isChecked
                               ? isRightOpt
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-950 dark:text-emerald-100 font-semibold'
                                 : isChosen
                                 ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 text-rose-900 dark:text-rose-200'
-                                : 'bg-[#F0F2F5]/60 dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-70'
+                                : 'bg-[#EFF3F8]/60 dark:bg-[#0B111B] border-[#D9E1EC] dark:border-[#243146] opacity-70'
                               : isChosen
-                              ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] font-semibold cursor-pointer'
-                              : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:border-[#1877F2] cursor-pointer'
+                              ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer'
+                              : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#0F4C81] cursor-pointer'
                           }`}
                         >
                           {opt}
@@ -777,7 +745,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                       onClick={() =>
                         setAssessmentChecked((prev) => ({ ...prev, [drill.id]: true }))
                       }
-                      className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                     >
                       Valider l’épreuve technique
                     </button>
@@ -803,15 +771,15 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
       )}
 
       {activeTab === 'roles_reversibles' && (
-        <div className="rounded-2xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-6 space-y-5 text-xs">
+        <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-5 text-xs">
           <div>
-            <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
               Chapitre 15 · Carrières Réversibles, Mentorat &amp; Acquis Historiques Immuables
             </div>
-            <h3 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+            <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
               Statuts Actifs Fondés sur les Preuves (Actif · À réévaluer · Probation · Suspendu · Rétrogradé · Révoqué)
             </h3>
-            <p className="text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-[#475569] dark:text-[#94A3B8]">
               Les fonctions actives (apprenant avancé, expert, chercheur, innovateur, mentor, formateur, contributeur) sont réévaluables, mais vos diplômes et réussites historiques authentiquement acquis restent intégralement protégés et jamais effacés (Ch. 15.3).
             </p>
           </div>
@@ -853,13 +821,13 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                 setRoleMsg(d.error || 'Demande refusée.');
               }
             }}
-            className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-3"
+            className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <select
                 value={selectedRoleTitle}
                 onChange={(e) => setSelectedRoleTitle(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 <option value="apprenant_avance">Apprenant avancé</option>
                 <option value="expert">Expert en développement</option>
@@ -876,32 +844,34 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                 placeholder="Preuves vérifiables de compétences / réalisations (≥ 15 car.)"
                 value={roleEvidence}
                 onChange={(e) => setRoleEvidence(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042]"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[#1877F2] text-white font-bold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white font-bold cursor-pointer"
             >
               Activer ce rôle fondé sur les preuves
             </button>
           </form>
 
           <div className="space-y-2.5">
-            <div className="font-bold text-sm">Mes rôles actifs &amp; acquis historiques ({careerRoles.length})</div>
+            <div className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+              Mes rôles actifs &amp; acquis historiques ({careerRoles.length})
+            </div>
             {careerRoles.map((cr) => (
               <div
                 key={cr.id}
-                className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5"
+                className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm">{cr.roleTitle}</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-bold text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 font-bold text-[10px]">
                     Statut actif : {cr.status}
                   </span>
                 </div>
-                <div className="text-[#65676B] dark:text-[#B0B3B8]">{cr.evidenceSummary}</div>
-                <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                <div className="text-[#475569] dark:text-[#94A3B8]">{cr.evidenceSummary}</div>
+                <div className="font-semibold text-[#047857] dark:text-emerald-300">
                   Acquis historiques immuables ({(cr.historicalAcquis || []).length}) :{' '}
                   {(cr.historicalAcquis || []).map((a: any) => a.title).join(' · ')}
                 </div>

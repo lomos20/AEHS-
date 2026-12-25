@@ -88,14 +88,14 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
     <div className="space-y-4">
       {/* 1. Filière Rare : Devenir son propre patron & Architecture de la Richesse */}
       {!compactMode && (
-        <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+        <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
             <div className="space-y-1">
-              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+              <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 shrink-0" />
-                <span>Filière Rare · Devenir Son Propre Patron & Architecture de la Richesse</span>
+                <span>Filière Souveraine · Bâtir Son Entreprise &amp; Architecture Patrimoniale</span>
               </div>
-              <h3 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h3 className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {wealthModule.pillarTag} — {wealthModule.title}
               </h3>
             </div>
@@ -104,7 +104,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
               <button
                 type="button"
                 onClick={() => setShowAll16Paliers((v) => !v)}
-                className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#E2E8F0] dark:hover:bg-[#243146] border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
               >
                 {showAll16Paliers ? 'Masquer les 16 paliers' : 'Voir le cursus Richesse (16 paliers)'}
               </button>
@@ -112,11 +112,11 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#E4E6EB] dark:border-[#3E4042] space-y-1.5">
-              <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
-                Principe rare d’architecture patrimoniale
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Principe d’architecture patrimoniale
               </div>
-              <p className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+              <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                 {wealthModule.coreConcept}
               </p>
             </div>
@@ -124,18 +124,18 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
             <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
               <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span>Règle de survie dans le monde réel</span>
+                <span>Règle de réalité économique</span>
               </div>
               <p className="text-amber-900/90 dark:text-amber-100/90 leading-relaxed">
                 {wealthModule.capitalistRealityRule}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#BFD9FA] dark:border-[#3E5775] space-y-1.5">
-              <div className="font-bold text-[#1877F2] dark:text-[#4599FF]">
-                Cas concret & Mécanisme chiffré
+            <div className="p-3.5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] space-y-1.5">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                Cas concret &amp; Mécanisme chiffré
               </div>
-              <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+              <p className="text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                 {wealthModule.concreteExample}
               </p>
             </div>
@@ -143,7 +143,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
             <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/60 flex flex-col justify-between gap-2.5">
               <div className="space-y-1">
                 <div className="font-bold text-emerald-900 dark:text-emerald-200">
-                  Mission immédiate du futur patron
+                  Mission immédiate de terrain
                 </div>
                 <p className="text-emerald-900/90 dark:text-emerald-100/90 leading-relaxed">
                   {wealthModule.patronActionMission}
@@ -165,7 +165,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                   className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                     isWealthDone
                       ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 cursor-not-allowed'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                      : 'bg-[#047857] hover:bg-[#065F46] text-white cursor-pointer'
                   }`}
                 >
                   {isWealthDone ? (
@@ -185,7 +185,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
           </div>
 
           {showAll16Paliers && (
-            <div className="pt-3 border-t border-[#E4E6EB] dark:border-[#3E4042] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="pt-3 border-t border-[#D9E1EC] dark:border-[#243146] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {WEALTH_MASTERY_TRACK.map((item) => {
                 const isCurrent = item.stageId === stageId;
                 const done = wealthMilestonesCompleted.includes(item.wealthModule.id);
@@ -194,20 +194,20 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                     key={item.stageId}
                     className={`p-3 rounded-lg border text-xs space-y-1 ${
                       isCurrent
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]'
+                        ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8]'
                         : done
                         ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#E4E6EB] dark:border-[#3E4042]'
+                        : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                    <div className="flex items-center justify-between gap-1 font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                       <span>Palier {item.stageOrder}</span>
-                      {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                      {done && <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-emerald-400" />}
                     </div>
-                    <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+                    <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                       {item.wealthModule.title}
                     </div>
-                    <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       {item.wealthModule.pillarTag}
                     </div>
                   </div>
@@ -219,14 +219,14 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
       )}
 
       {/* 2. Séance d'Entraînement Préalable Obligatoire */}
-      <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+      <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
           <div className="space-y-1">
-            <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+            <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Dumbbell className="w-4 h-4 shrink-0" />
-              <span>Entraînement Préalable Obligatoire · Préparation aux Stages, Pratiques & Tutoriel</span>
+              <span>Entraînement Préalable Obligatoire · Préparation aux Stages, Pratiques &amp; Tutoriel</span>
             </div>
-            <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {prepTraining.title}
             </h3>
           </div>
@@ -235,7 +235,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
             {isPrepDone ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Pré-entraînement validé & verrouillé</span>
+                <span>Pré-entraînement validé &amp; verrouillé</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 tabular-nums">
@@ -247,14 +247,14 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
           </div>
         </div>
 
-        <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+        <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
           {prepTraining.warmupBrief}
         </p>
 
         {isPrepDone ? (
           <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-100">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400 shrink-0 mt-0.5" />
               <span>
                 Séance d’entraînement validée pour <strong>{stageTitle}</strong>. Vos réflexes sont prêts pour les stages, travaux pratiques et le projet tutoriel. Cette validation est définitive.
               </span>
@@ -263,7 +263,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
               <button
                 type="button"
                 onClick={onReadyProceed}
-                className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-bold shrink-0 cursor-pointer"
               >
                 {proceedLabel}
               </button>
@@ -272,9 +272,9 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Part A: 3 Guided Preparatory Drills */}
-            <div className="lg:col-span-7 p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#E4E6EB] dark:border-[#3E4042] space-y-3">
+            <div className="lg:col-span-7 p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+                <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                   Atelier {drillIdx + 1}/3 · {currentDrill.phaseLabel}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -287,10 +287,10 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                         onClick={() => setDrillIdx(i)}
                         className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer tabular-nums ${
                           drillIdx === i
-                            ? 'bg-[#1877F2] text-white'
+                            ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
                             : solved
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-white dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] border border-[#CED0D4] dark:border-[#3E4042]'
+                            ? 'bg-[#047857] text-white'
+                            : 'bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] border border-[#D9E1EC] dark:border-[#243146]'
                         }`}
                       >
                         {i + 1}
@@ -300,7 +300,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                 </div>
               </div>
 
-              <div className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+              <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                 {currentDrill.question}
               </div>
 
@@ -320,10 +320,10 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-100 font-semibold'
                           : isWrongPicked
                           ? 'bg-red-50 dark:bg-red-950/40 border-red-400 text-red-900 dark:text-red-100'
-                          : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] cursor-pointer'
+                          : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
                       }`}
                     >
-                      <span className="w-5 h-5 rounded-md bg-[#E4E6EB] dark:bg-[#3A3B3C] flex items-center justify-center font-mono text-[11px] font-bold shrink-0">
+                      <span className="w-5 h-5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-center font-mono text-[11px] font-bold shrink-0">
                         {String.fromCharCode(65 + idx)}
                       </span>
                       <span>{opt}</span>
@@ -341,17 +341,17 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                       [currentDrill.id]: !prev[currentDrill.id],
                     }))
                   }
-                  className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
-                  <span>{showHint[currentDrill.id] ? 'Masquer l’indice' : 'Afficher l’indice guidé'}</span>
+                  <span>{showHint[currentDrill.id] ? 'Masquer l’indice' : 'Afficher l’indice maïeutique'}</span>
                 </button>
 
                 {drillIdx < prepTraining.drills.length - 1 && (
                   <button
                     type="button"
                     onClick={() => setDrillIdx((prev) => Math.min(2, prev + 1))}
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
                   >
                     Exercice suivant
                   </button>
@@ -359,7 +359,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
               </div>
 
               {showHint[currentDrill.id] && (
-                <div className="p-2.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-xs text-[#050505] dark:text-[#E4E6EB]">
+                <div className="p-2.5 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                   <strong>Indice d’entraînement :</strong> {currentDrill.hint}
                 </div>
               )}
@@ -372,18 +372,18 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
             </div>
 
             {/* Part B: Interactive Document Anomaly Inspector */}
-            <div className="lg:col-span-5 p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#E4E6EB] dark:border-[#3E4042] flex flex-col justify-between space-y-3">
+            <div className="lg:col-span-5 p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col justify-between space-y-3">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
                     <Eye className="w-3.5 h-3.5" />
                     <span>{prepTraining.anomalyDossier.title}</span>
                   </span>
-                  <span className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8]">
+                  <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8]">
                     {prepTraining.anomalyDossier.documentType}
                   </span>
                 </div>
-                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   {prepTraining.anomalyDossier.context}
                 </p>
 
@@ -403,13 +403,13 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-100'
                             : highlightFalseAlarm
                             ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 text-amber-900 dark:text-amber-100'
-                            : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
+                            : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] cursor-pointer'
                         }`}
                       >
-                        <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+                        <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                           {line.label}
                         </div>
-                        <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           {line.detail}
                         </div>
                       </button>
@@ -440,8 +440,8 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                 }}
                 className={`w-full min-h-[42px] py-2.5 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
                   canConfirmPrep
-                    ? 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
-                    : 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] cursor-not-allowed'
+                    ? 'bg-[#0F4C81] hover:bg-[#0B3B66] text-white cursor-pointer'
+                    : 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8] cursor-not-allowed'
                 }`}
               >
                 {!allDrillsSolved || !anomalyFound ? (

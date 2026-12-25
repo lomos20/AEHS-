@@ -76,8 +76,10 @@ export interface LessonSession {
   title: string;
   durationHours: number;
   objective: string;
+  socraticHook?: string;
   lessonBody: string;
   concreteExample: string;
+  feynmanPrompt?: string;
   checkQuestion: string;
   checkOptions: string[];
   correctIndex: number;

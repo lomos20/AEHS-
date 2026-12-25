@@ -144,7 +144,7 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
-                className="font-mono text-xs font-bold tracking-wider text-slate-900 whitespace-nowrap"
+                className="font-mono text-xs font-bold tracking-wider text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap"
               >
                 AEHS · {watermarkIdentity} · PROTÉGÉ
               </div>
@@ -155,7 +155,7 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
 
       {/* Anti-Copy Toast */}
       {copyToast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 no-print">
+        <div className="fixed bottom-5 right-5 z-50 bg-[#0F172A] dark:bg-[#111927] border border-[#243146] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 no-print">
           <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{copyToast}</span>
         </div>
@@ -163,22 +163,22 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
 
       {/* Privacy Curtain only during strict exam if explicitly triggered */}
       {privacyCurtain && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-6 no-print">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-[100] bg-[#0B111B]/95 backdrop-blur-xl flex items-center justify-center p-6 no-print">
+          <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[#B45309] dark:text-amber-400 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Charte d’Intégrité & Déontologie Académique
             </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">{curtainReason}</p>
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-500 leading-relaxed text-left">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{curtainReason}</p>
+            <div className="p-3 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed text-left">
               <strong>Précision en toute humilité :</strong> Techniquement, un navigateur web ne peut pas empêcher les captures d’écran externes au niveau du système d’exploitation. L’Académie fait confiance à votre honnêteté intellectuelle et votre éthique personnelle.
             </div>
             <button
               type="button"
               onClick={() => setPrivacyCurtain(false)}
-              className="w-full py-3 px-5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <Eye className="w-4 h-4" />
               <span>Reprendre ma session en toute intégrité</span>

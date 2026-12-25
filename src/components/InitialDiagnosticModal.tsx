@@ -212,10 +212,10 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] shadow-2xl p-6 space-y-5 my-auto">
-        <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl p-6 space-y-5 my-auto">
+        <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#D9E1EC] dark:border-[#243146]">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
               <Compass className="w-4 h-4" />
               <span>
                 {mode === 'entry_promotion'
@@ -223,12 +223,12 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                   : `Test de Positionnement Initial · ${questions.length} Questions`}
               </span>
             </div>
-            <h2 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB] mt-1">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
               {mode === 'entry_promotion'
                 ? `Évaluation de vos capacités avant les cours de ${currentStage.title}`
                 : `Calibrage Pédagogique de ${learnerName} (${learnerAge} ans)`}
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
               {mode === 'entry_promotion'
                 ? `Ce test obligatoire mesure vos acquis sur les notions de la classe supérieure (${currentStage.title}) avant de débloquer officiellement ses cours.`
                 : `Niveau : ${currentStage.title} · Définit automatiquement votre parcours (Renforcé, Standard ou Accéléré) et votre profil adaptatif.`}
@@ -238,7 +238,7 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
             <button
               type="button"
               onClick={onSkip}
-              className="text-xs text-[#65676B] hover:text-[#050505] dark:text-[#B0B3B8] dark:hover:text-[#E4E6EB] flex items-center gap-1 cursor-pointer shrink-0"
+              className="text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] flex items-center gap-1 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
               <span>Plus tard</span>
@@ -248,21 +248,21 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
 
         {!finished ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8]">
-              <span className="font-semibold text-[#1877F2] dark:text-[#4599FF]">{q.axisLabel}</span>
+            <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
+              <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">{q.axisLabel}</span>
               <span className="font-mono tabular-nums">
                 Question {idx + 1} / {questions.length} ({answeredCount} répondue{answeredCount > 1 ? 's' : ''})
               </span>
             </div>
 
-            <div className="w-full h-2 rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-[#EFF3F8] dark:bg-[#182235] overflow-hidden">
               <div
-                className="h-full bg-[#1877F2] transition-all"
+                className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] transition-all"
                 style={{ width: `${Math.round(((idx + 1) / questions.length) * 100)}%` }}
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] text-sm font-semibold text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+            <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
               {q.prompt}
             </div>
 
@@ -276,11 +276,11 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                     onClick={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
                     className={`p-3.5 rounded-xl border text-left text-xs font-medium transition-colors cursor-pointer flex items-center gap-3 ${
                       selected
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-white ring-1 ring-[#1877F2]'
-                        : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                        ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-white ring-1 ring-[#0F4C81] dark:ring-[#38BDF8]'
+                        : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]'
                     }`}
                   >
-                    <span className="w-6 h-6 rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] flex items-center justify-center text-[11px] font-bold shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-center text-[11px] font-bold shrink-0">
                       {String.fromCharCode(65 + oIdx)}
                     </span>
                     <span>{opt}</span>
@@ -294,7 +294,7 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                 type="button"
                 disabled={idx === 0}
                 onClick={() => setIdx((i) => Math.max(0, i - 1))}
-                className="px-4 py-2 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB] disabled:opacity-40 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-40 cursor-pointer"
               >
                 Précédent
               </button>
@@ -304,7 +304,7 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                   type="button"
                   disabled={answers[idx] === undefined}
                   onClick={() => setIdx((i) => i + 1)}
-                  className="px-5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-40 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
                 >
                   Suivant →
                 </button>
@@ -313,7 +313,7 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                   type="button"
                   disabled={answers[idx] === undefined}
                   onClick={() => setFinished(true)}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Calculer mon profil & Parcours</span>
@@ -325,19 +325,19 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
           <div className="space-y-4">
             <div className="p-5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                <div className="text-xs font-semibold text-[#047857] dark:text-emerald-300 flex items-center gap-1.5">
                   <Award className="w-4 h-4" />
                   <span>Profil de raisonnement AEHS (provisoire)</span>
                 </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                <div className="font-display text-2xl font-bold text-[#0F172A] dark:text-white mt-1 tabular-nums">
                   {summary.correctCount} / {summary.totalCount} ({summary.scorePct}%)
                 </div>
-                <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">
                   {summary.cognitiveProfile.lastSummary} Aucun QI ni percentile n’est attribué avant étalonnage sur données réelles.
                 </p>
               </div>
-              <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" />
+              <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#0B111B] border border-emerald-300 dark:border-emerald-700 text-xs font-bold text-[#047857] dark:text-emerald-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#B45309] dark:text-amber-400" />
                 <span>Profil enregistré · 0 AC</span>
               </div>
             </div>
@@ -354,10 +354,10 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
               ].map((ax) => (
                 <div
                   key={ax.k}
-                  className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+                  className="p-2.5 rounded-xl bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between"
                 >
-                  <span className="text-slate-600 dark:text-slate-400">{ax.k}</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <span className="text-[#475569] dark:text-[#94A3B8]">{ax.k}</span>
+                  <span className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                     {ax.v}%
                   </span>
                 </div>
@@ -377,7 +377,7 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                 });
                 onComplete(summary);
               }}
-              className="w-full py-3 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-sm font-semibold cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-sm font-semibold cursor-pointer"
             >
               Appliquer mon parcours recommandé et entrer en classe
             </button>

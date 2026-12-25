@@ -191,12 +191,12 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
   ]);
 
   return (
-    <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 space-y-3 shadow-xs">
+    <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 space-y-3 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
           <Sparkles className="w-4 h-4" />
           <span>{item.type.toUpperCase()}</span>
-          <span className="text-[#65676B] dark:text-[#B0B3B8]">· Bloom : {item.bloom}</span>
+          <span className="text-[#475569] dark:text-[#94A3B8]">· Bloom : {item.bloom}</span>
         </div>
         {item.needsReview && (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
@@ -205,7 +205,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
         )}
       </div>
 
-      <p className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+      <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
         {item.stem}
       </p>
 
@@ -216,7 +216,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
               const letter = String.fromCharCode(65 + idx);
               const isSelected = selectedSingleId === opt.id;
               let cls =
-                'border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]';
+                'border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]';
               if (result) {
                 if (opt.correct) {
                   cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30';
@@ -224,7 +224,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                   cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/30';
                 }
               } else if (isSelected) {
-                cls = 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]';
+                cls = 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]';
               }
               return (
                 <button
@@ -237,7 +237,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                   <span className="font-bold text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
                     {letter}
                   </span>
-                  <span className="text-[#050505] dark:text-[#E4E6EB]">{opt.text}</span>
+                  <span className="text-[#0F172A] dark:text-[#F1F5F9]">{opt.text}</span>
                 </button>
               );
             })}
@@ -246,7 +246,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
 
       {item.type === 'multi' && renderedMcq && (
         <div className="space-y-2">
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             {item.hideCorrectCountHint
               ? 'Plusieurs réponses peuvent être exactes (nombre exact non communiqué). Notation partielle appliquée.'
               : 'Sélectionne toutes les réponses exactes.'}
@@ -262,10 +262,10 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                       ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
                       : checked
                       ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30'
-                      : 'border-[#CED0D4] dark:border-[#3E4042]'
+                      : 'border-[#D9E1EC] dark:border-[#243146]'
                     : checked
-                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                    : 'border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]'
+                    : 'border-[#D9E1EC] dark:border-[#243146]'
                 }`}
               >
                 <input
@@ -275,7 +275,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                   onChange={() => toggleMulti(opt.id)}
                   className="mt-1"
                 />
-                <span className="text-[#050505] dark:text-[#E4E6EB]">{opt.text}</span>
+                <span className="text-[#0F172A] dark:text-[#F1F5F9]">{opt.text}</span>
               </label>
             );
           })}
@@ -296,8 +296,8 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                 onClick={() => setTfAnswer(btn.val)}
                 className={`flex-1 py-2 rounded-lg border text-sm font-semibold cursor-pointer ${
                   tfAnswer === btn.val
-                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2]'
-                    : 'border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                    ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
+                    : 'border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]'
                 }`}
               >
                 {btn.label}
@@ -305,7 +305,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
             ))}
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
               Justification :
             </p>
             {item.tfJust.justifications.map((j) => (
@@ -316,9 +316,9 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                 onClick={() => setTfJustId(j.id)}
                 className={`w-full text-left px-3 py-2 rounded-lg border text-xs cursor-pointer ${
                   tfJustId === j.id
-                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                    : 'border-[#CED0D4] dark:border-[#3E4042]'
-                } text-[#050505] dark:text-[#E4E6EB]`}
+                    ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]'
+                    : 'border-[#D9E1EC] dark:border-[#243146]'
+                } text-[#0F172A] dark:text-[#F1F5F9]`}
               >
                 {j.text}
               </button>
@@ -335,10 +335,10 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
             return (
               <div
                 key={id}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F8F9FA] dark:bg-[#1C1D1E]"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]"
               >
-                <span className="text-xs font-bold text-[#1877F2]">#{idx + 1}</span>
-                <span className="flex-1 text-sm text-[#050505] dark:text-[#E4E6EB]">
+                <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">#{idx + 1}</span>
+                <span className="flex-1 text-sm text-[#0F172A] dark:text-[#F1F5F9]">
                   {obj.label}
                 </span>
                 <div className="flex gap-1">
@@ -347,7 +347,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                     disabled={Boolean(result) || idx === 0}
                     onClick={() => moveOrder(idx, -1)}
                     aria-label="Monter"
-                    className="p-1.5 rounded border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 cursor-pointer"
+                    className="p-1.5 rounded border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -356,7 +356,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                     disabled={Boolean(result) || idx === orderedIds.length - 1}
                     onClick={() => moveOrder(idx, 1)}
                     aria-label="Descendre"
-                    className="p-1.5 rounded border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 cursor-pointer"
+                    className="p-1.5 rounded border border-[#D9E1EC] dark:border-[#243146] disabled:opacity-40 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
@@ -371,7 +371,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
         <div className="space-y-2">
           {item.matchPairs.map((pair) => (
             <div key={pair.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-              <div className="px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+              <div className="px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 {pair.left}
               </div>
               <select
@@ -380,7 +380,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                 onChange={(e) =>
                   setMatchedPairs((prev) => ({ ...prev, [pair.id]: e.target.value }))
                 }
-                className="px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-xs text-[#050505] dark:text-[#E4E6EB]"
+                className="px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-xs text-[#0F172A] dark:text-[#F1F5F9]"
               >
                 <option value="">— Associer —</option>
                 {shuffledRightChoices.map((rc) => (
@@ -396,13 +396,13 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
 
       {item.type === 'cloze' && item.cloze && (
         <div className="space-y-2">
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             {item.cloze.textWithPlaceholders}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {item.cloze.blanks.map((b, i) => (
               <div key={b.id} className="space-y-1">
-                <label className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                <label className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Trou #{i + 1}
                 </label>
                 <select
@@ -411,7 +411,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                   onChange={(e) =>
                     setClozeAnswers((prev) => ({ ...prev, [b.id]: e.target.value }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-xs text-[#050505] dark:text-[#E4E6EB]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                 >
                   <option value="">— Choisir —</option>
                   {b.choices.map((ch) => (
@@ -434,10 +434,10 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
             value={numericRawInput}
             onChange={(e) => setNumericRawInput(e.target.value)}
             placeholder={`Réponse numérique${item.numeric.unit ? ` (ex: 60 000 ${item.numeric.unit})` : ''}`}
-            className="flex-1 px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-sm text-[#050505] dark:text-[#E4E6EB]"
+            className="flex-1 px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-sm text-[#0F172A] dark:text-[#F1F5F9]"
           />
           {item.numeric.unit && (
-            <span className="text-xs font-bold text-[#65676B] dark:text-[#B0B3B8]">
+            <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
               {item.numeric.unit}
             </span>
           )}
@@ -446,7 +446,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
 
       {item.type === 'find_error' && item.findError && (
         <div className="space-y-2">
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
             Clique sur le segment ou la ligne qui contient l’erreur :
           </p>
           {item.findError.segments.map((seg) => (
@@ -459,9 +459,9 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
                 result && seg.isError
                   ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
                   : selectedSegmentId === seg.id
-                  ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                  : 'border-[#CED0D4] dark:border-[#3E4042]'
-              } text-[#050505] dark:text-[#E4E6EB]`}
+                  ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]'
+                  : 'border-[#D9E1EC] dark:border-[#243146]'
+              } text-[#0F172A] dark:text-[#F1F5F9]`}
             >
               {seg.text}
             </button>
@@ -479,12 +479,12 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
               onClick={() => setSelectedBranchId(br.id)}
               className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm cursor-pointer flex items-center justify-between gap-2 ${
                 selectedBranchId === br.id
-                  ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
-                  : 'border-[#CED0D4] dark:border-[#3E4042]'
-              } text-[#050505] dark:text-[#E4E6EB]`}
+                  ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44]'
+                  : 'border-[#D9E1EC] dark:border-[#243146]'
+              } text-[#0F172A] dark:text-[#F1F5F9]`}
             >
               <span className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#1877F2]" />
+                <Scale className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                 {br.label}
               </span>
             </button>
@@ -499,7 +499,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
           value={shortText}
           onChange={(e) => setShortText(e.target.value)}
           placeholder={`Rédige ta réponse structurée (${item.shortOpenRubric.minWords} mots minimum)…`}
-          className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-sm text-[#050505] dark:text-[#E4E6EB]"
+          className="w-full px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-sm text-[#0F172A] dark:text-[#F1F5F9]"
         />
       )}
 
@@ -508,7 +508,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
           type="button"
           disabled={!canSubmit}
           onClick={handleValidate}
-          className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-sm font-semibold cursor-pointer"
         >
           Valider ma réponse
         </button>

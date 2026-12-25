@@ -215,10 +215,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   });
 
   const domainMeta: { key: SkillDomain; label: string; score: number; color: string }[] = [
-    { key: 'langage', label: 'Langage & Expression', score: life.skills.langage, color: 'bg-[#1877F2]' },
-    { key: 'logique', label: 'Logique & Calcul', score: life.skills.logique, color: 'bg-emerald-600' },
-    { key: 'economie', label: 'Gestion & Économie', score: life.skills.economie, color: 'bg-amber-600' },
-    { key: 'social', label: 'Vie Sociale, Droit & État', score: life.skills.social, color: 'bg-[#65676B] dark:bg-[#B0B3B8]' },
+    { key: 'langage', label: 'Langage & Expression', score: life.skills.langage, color: 'bg-[#0F4C81] dark:bg-[#38BDF8]' },
+    { key: 'logique', label: 'Logique & Calcul', score: life.skills.logique, color: 'bg-[#047857]' },
+    { key: 'economie', label: 'Gestion & Économie', score: life.skills.economie, color: 'bg-[#B45309]' },
+    { key: 'social', label: 'Vie Sociale, Droit & État', score: life.skills.social, color: 'bg-[#475569] dark:bg-[#94A3B8]' },
   ];
 
   const strongestDomain = [...domainMeta].sort((a, b) => b.score - a.score)[0];
@@ -347,27 +347,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between no-print">
+        <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between no-print">
           <div className="flex items-center gap-3">
             {safeSavedPhoto ? (
               <img
                 src={safeSavedPhoto}
                 alt={life.learnerName}
                 referrerPolicy="no-referrer"
-                className="w-11 h-11 rounded-xl object-cover border border-[#CED0D4] dark:border-[#3E4042]"
+                className="w-11 h-11 rounded-xl object-cover border border-[#D9E1EC] dark:border-[#243146]"
               />
             ) : (
-              <div className="w-11 h-11 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center font-bold">
+              <div className="w-11 h-11 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center font-bold">
                 <User className="w-5 h-5" />
               </div>
             )}
             <div>
-              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Dossier de {life.learnerName}
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 {life.age} ans · {currentStage.title}
               </p>
             </div>
@@ -375,7 +375,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-[#65676B] hover:text-[#050505] dark:text-[#B0B3B8] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+            className="p-2 text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] rounded-xl hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -383,7 +383,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-6 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center gap-6 text-xs font-semibold overflow-x-auto no-print">
+        <div className="px-6 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center gap-6 text-xs font-semibold overflow-x-auto no-print">
           <button
             type="button"
             onClick={() => {
@@ -392,8 +392,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             }}
             className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'account'
-                ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Profil & Identité
@@ -406,8 +406,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             }}
             className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'cv'
-                ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             CV Officiel & LinkedIn
@@ -420,8 +420,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             }}
             className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'analytics'
-                ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Parcours & Analytique
@@ -431,8 +431,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             onClick={() => setActiveTab('certificates')}
             className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'certificates'
-                ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Brevets & Diplômes ({earnedStages.length})
@@ -442,8 +442,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             onClick={() => setActiveTab('archives')}
             className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'archives'
-                ? 'border-[#1877F2] dark:border-[#4599FF] text-[#1877F2] dark:text-[#4599FF]'
-                : 'border-transparent text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB]'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Archives & Notes
@@ -455,16 +455,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {activeTab === 'account' && (
             <>
               {/* Google Account Status */}
-              <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl flex flex-wrap items-center justify-between gap-4">
+              <div className="p-4 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <Cloud className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF] shrink-0 mt-0.5" />
+                  <Cloud className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
-                    <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       {isGoogleLinked
                         ? 'Compte vérifié via Google & synchronisé en temps réel'
                         : 'Mode Découverte locale (sauvegarde dans ce navigateur)'}
                     </div>
-                    <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                       {isGoogleLinked && userEmail
                         ? `Session protégée active (${maskEmailForDisplay(userEmail)}). Vos diplômes, CV, bilans hebdomadaires et notes de jury sont sauvegardés.`
                         : 'Vos données sont sécurisées localement. Vous pouvez lier votre compte Google à tout moment pour certifier vos diplômes et apparaître au classement public.'}
@@ -477,16 +477,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <button
                       type="button"
                       onClick={onGoogleLogin}
-                      className="px-3.5 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3.5 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300 dark:text-[#0B111B]" />
                       <span>Lier mon compte Google</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3.5 py-2 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{isGoogleLinked ? 'Déconnexion' : 'Quitter la session'}</span>
@@ -496,28 +496,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               {/* Summary metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl">
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Âge virtuel</div>
-                  <div className="text-base font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Âge virtuel</div>
+                  <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                     {life.age} ans
                   </div>
                 </div>
-                <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Heures d’étude</div>
-                  <div className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+                <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Heures d’étude</div>
+                  <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5 flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                     {totalHoursCompleted}h
                   </div>
                 </div>
-                <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Jury validés</div>
-                  <div className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+                <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Jury validés</div>
+                  <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                     {life.passedJuryStageIds.length}
                   </div>
                 </div>
-                <div className="p-3.5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
-                  <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Bilans hebdo</div>
-                  <div className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums mt-0.5">
+                <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Bilans hebdo</div>
+                  <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                     {life.weeklyQuizzesCompleted || 0}
                   </div>
                 </div>
@@ -526,9 +526,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {/* Editable Profile Form: Name, Photo, Headline, Location, LinkedIn, Bio */}
               <form
                 onSubmit={handleSave}
-                className="space-y-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-5"
+                className="space-y-4 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5"
               >
-                <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase tracking-wider">
                   Identité Officielle, CV & LinkedIn
                 </div>
 
@@ -539,18 +539,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       src={safePreviewPhoto}
                       alt="Aperçu profil"
                       referrerPolicy="no-referrer"
-                      className="w-16 h-16 rounded-2xl object-cover border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526]"
+                      className="w-16 h-16 rounded-2xl object-cover border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927]"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] flex items-center justify-center text-[#65676B]">
+                    <div className="w-16 h-16 rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] flex items-center justify-center text-[#475569] dark:text-[#94A3B8]">
                       <Camera className="w-6 h-6" />
                     </div>
                   )}
 
                   <div className="flex-1 min-w-[200px] space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="px-3 py-2 bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] text-xs font-semibold rounded-xl cursor-pointer inline-flex items-center gap-1.5">
-                        <Camera className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+                      <label className="px-3 py-2 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EBF3FA] dark:hover:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl cursor-pointer inline-flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                         <span>Importer une photo</span>
                         <input
                           type="file"
@@ -563,7 +563,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setEditingPhotoUrl('')}
-                          className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 text-xs font-semibold rounded-xl inline-flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-2 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 text-xs font-semibold rounded-xl inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Retirer</span>
@@ -575,14 +575,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       value={editingPhotoUrl.startsWith('data:') ? '' : editingPhotoUrl}
                       onChange={(e) => setEditingPhotoUrl(e.target.value)}
                       placeholder="Ou coller un lien https:// de photo..."
-                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200"
+                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg text-[#0F172A] dark:text-[#F1F5F9]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       Nom complet réel (affiché sur vos diplômes & CV)
                     </label>
                     <input
@@ -590,13 +590,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       maxLength={80}
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       Ville & Pays (CV)
                     </label>
                     <input
@@ -605,14 +605,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       value={editingLocation}
                       onChange={(e) => setEditingLocation(e.target.value)}
                       placeholder="Ex : Kinshasa, RDC"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       Titre Professionnel / Spécialité (CV)
                     </label>
                     <input
@@ -621,12 +621,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       value={editingHeadline}
                       onChange={(e) => setEditingHeadline(e.target.value)}
                       placeholder="Ex : Spécialiste Entrepreneuriat EGPME & Finance OHADA"
-                      className="w-full px-3.5 py-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                      className="w-full px-3.5 py-2.5 text-xs bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                       Profil LinkedIn (https://www.linkedin.com/...)
                     </label>
                     <input
@@ -635,13 +635,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       value={editingLinkedinUrl}
                       onChange={(e) => setEditingLinkedinUrl(e.target.value)}
                       placeholder="https://www.linkedin.com/in/votre-profil"
-                      className="w-full px-3.5 py-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                      className="w-full px-3.5 py-2.5 text-xs bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                     Biographie & Vision (Ambition académique, entrepreneuriale ou d’État)
                   </label>
                   <textarea
@@ -650,7 +650,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     value={editingBio}
                     onChange={(e) => setEditingBio(e.target.value)}
                     placeholder="Ex : Futur bâtisseur d’entreprise, professeur et serviteur de l’État..."
-                    className="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                    className="w-full px-3.5 py-2 text-xs bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81] dark:focus:ring-[#38BDF8]"
                   />
                 </div>
 
@@ -659,14 +659,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     {savedNotice && (
-                      <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                      <span className="text-xs text-[#047857] dark:text-emerald-400 font-semibold">
                         Profil et CV mis à jour et synchronisés en temps réel.
                       </span>
                     )}
                   </div>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Enregistrer mon profil
                   </button>
@@ -780,7 +780,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       setCadenceSaved(true);
                       setTimeout(() => setCadenceSaved(false), 3000);
                     }}
-                    className="px-4 py-1.5 rounded-lg bg-[#1877F2] text-white font-semibold cursor-pointer"
+                    className="px-4 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-semibold cursor-pointer"
                   >
                     Enregistrer mon rythme
                   </button>
@@ -789,16 +789,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               {/* Orientation & Career Track Readout */}
               {(chosenOptionObj || life.careerTrack) && (
-                <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Option Humanités choisie</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Option Humanités choisie</div>
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                       {chosenOptionObj ? chosenOptionObj.title : 'Non encore définie'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Voie de Carrière</div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Voie de Carrière</div>
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                       {CAREER_LABELS[life.careerTrack] || 'En cours de formation'}
                     </div>
                   </div>
@@ -806,14 +806,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               )}
 
               {/* Leaderboard Opt-in Toggle */}
-              <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 max-w-md">
-                  <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <Trophy className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Progression Publique & Tableau d’Honneur Réel AEHS
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       Partager votre nom, votre palier et vos réussites en temps réel avec les autres utilisateurs réels.
                     </p>
                   </div>
@@ -823,8 +823,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => onToggleLeaderboardOptIn(!life.leaderboardOptIn)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                     life.leaderboardOptIn
-                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200'
+                      ? 'bg-[#047857] hover:bg-[#065F46] text-white'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#EBF3FA] dark:hover:bg-[#162B44] text-[#0F172A] dark:text-[#F1F5F9]'
                   }`}
                 >
                   {life.leaderboardOptIn ? 'Publié en direct (Actif)' : 'Privé (Activer)'}
@@ -832,7 +832,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
 
               {/* Lifelong Account Notice */}
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+              <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146] text-xs text-[#475569] dark:text-[#94A3B8]">
                 Compte à vie : L’inscription se fait une seule fois et votre compte grandit avec vous pour la vie (pas de réinitialisation possible).
               </div>
             </>
@@ -841,44 +841,44 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {activeTab === 'cv' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-                <div className="text-xs text-slate-600 dark:text-slate-400">
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                   CV certifié par l’Académie AEHS prêt pour les recruteurs et l’exportation LinkedIn.
                 </div>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Exporter mon CV en PDF</span>
                 </button>
               </div>
 
-              <div className="print-cv-target bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 print:border-0 print:bg-white print:text-slate-900">
+              <div className="print-cv-target bg-white dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl p-6 sm:p-8 space-y-6 print:border-0 print:bg-white print:text-[#0F172A]">
                 {/* CV Header */}
-                <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#D9E1EC] dark:border-[#243146]">
                   <div className="flex items-start gap-4">
                     {safeSavedPhoto ? (
                       <img
                         src={safeSavedPhoto}
                         alt={life.learnerName}
                         referrerPolicy="no-referrer"
-                        className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        className="w-16 h-16 rounded-2xl object-cover border border-[#D9E1EC] dark:border-[#243146] shrink-0"
                       />
                     ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF] flex items-center justify-center shrink-0">
+                      <div className="w-16 h-16 rounded-2xl bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                         <FileText className="w-6 h-6" />
                       </div>
                     )}
                     <div className="space-y-1">
-                      <h3 className="text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+                      <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {life.learnerName}
                       </h3>
-                      <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                      <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
                         {life.headline ||
                           `${CAREER_LABELS[life.careerTrack] || `Apprenant d’Excellence · ${currentStage.title}`}`}
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         {life.location && (
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3" /> {life.location}
@@ -894,7 +894,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                             href={safeSavedLinkedin}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#1877F2] dark:text-[#4599FF] font-semibold hover:underline"
+                            className="inline-flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8] font-semibold hover:underline"
                           >
                             <span>Profil LinkedIn</span>
                             <ExternalLink className="w-3 h-3" />
@@ -903,7 +903,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="text-right text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                  <div className="text-right text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
                     <div>Académie AEHS · Dossier Vérifié</div>
                     <div>{totalHoursCompleted}h validées · {formatFrenchCount(earnedStages.length, 'diplôme')}</div>
                   </div>
@@ -912,41 +912,41 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {/* Bio */}
                 {life.bio && (
                   <div className="space-y-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                       Profil & Ambition
                     </div>
-                    <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">{life.bio}</p>
+                    <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">{life.bio}</p>
                   </div>
                 )}
 
                 {/* Executive / Enterprise Management Experience */}
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8] flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                     <span>Direction d’Entreprise & Immersion Pratique (Simulateur Réel AEHS)</span>
                   </div>
-                  <div className="p-4 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-4 bg-[#EFF3F8] dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Société dirigée</div>
-                      <div className="font-bold text-[#050505] dark:text-[#E4E6EB] truncate">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Société dirigée</div>
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                         {life.enterprise?.companyName || 'Entreprise AEHS'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Exercices pilotés</div>
-                      <div className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Exercices pilotés</div>
+                      <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                         {life.enterprise?.month || 1} mois
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Conformité fiscale DGI</div>
-                      <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Conformité fiscale DGI</div>
+                      <div className="font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums">
                         {life.enterprise?.taxComplianceScore ?? 90}%
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">Cas & Stages validés</div>
-                      <div className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Cas & Stages validés</div>
+                      <div className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                         {life.completedPracticeIds.length} cas · {life.completedWorkshopIds.length} stages
                       </div>
                     </div>
@@ -955,34 +955,34 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
                 {/* Competence Pillars */}
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                     Compétences Certifiées & Évaluation Cognitive Continue
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {domainMeta.map((d) => (
                       <div
                         key={d.key}
-                        className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs"
+                        className="p-3 bg-[#EFF3F8] dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-xs"
                       >
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{d.label}</div>
-                        <div className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">{d.label}</div>
+                        <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                           {d.score}% ({domainHours[d.key]}h)
                         </div>
                       </div>
                     ))}
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
                     Jury oraux directs validés : {life.passedJuryStageIds.length} · Bilans hebdomadaires de rétention réussis : {life.weeklyQuizzesCompleted || 0}
                   </div>
                 </div>
 
                 {/* Academic Stages & LinkedIn Export */}
                 <div className="space-y-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                     Formation Progressive & Diplômes Vérifiables
                   </div>
                   {earnedStages.length === 0 ? (
-                    <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400">
+                    <div className="p-3.5 bg-[#EFF3F8] dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-xs text-[#475569] dark:text-[#94A3B8]">
                       Classe actuelle en cours : <strong>{currentStage.title}</strong> ({totalHoursCompleted}h cumulées). Validez votre premier palier pour débloquer votre premier diplôme officiel exportable vers LinkedIn.
                     </div>
                   ) : (
@@ -990,13 +990,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       {earnedStages.map((s) => (
                         <div
                           key={s.id}
-                          className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs"
+                          className="p-3.5 bg-[#EFF3F8] dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs"
                         >
                           <div>
-                            <div className="font-bold text-slate-900 dark:text-slate-100">
+                            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                               {s.milestoneTitle} — {s.title}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            <div className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8]">
                               Code : {buildDeterministicCertCode(ownerUid, s.id)}
                             </div>
                           </div>
@@ -1021,12 +1021,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
           {activeTab === 'analytics' && (
             <div className="space-y-6">
-              <div className="p-4 bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 rounded-xl space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
-                  <BarChart3 className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+              <div className="p-4 bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] rounded-xl space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                  <BarChart3 className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                   <span>Synthèse de Maîtrise — Académie AEHS</span>
                 </div>
-                <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                   {life.learnerName} évolue actuellement au palier <strong>{currentStage.title}</strong> ({life.age} ans). Domaine dominant :{' '}
                   <strong>{strongestDomain.label}</strong> ({strongestDomain.score}%).
                 </p>
@@ -1150,9 +1150,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                             {diag.mastered.length}
                           </div>
                         </div>
-                        <div className="p-3 rounded-xl bg-[#E7F3FF]/70 dark:bg-[#263951]/50 border border-[#1877F2]/30">
-                          <div className="text-[11px] text-[#1877F2] dark:text-[#4599FF]">En cours</div>
-                          <div className="text-base font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+                        <div className="p-3 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366]">
+                          <div className="text-[11px] text-[#0F4C81] dark:text-[#38BDF8]">En cours</div>
+                          <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                             {diag.partial.length}
                           </div>
                         </div>
@@ -1162,9 +1162,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                             {diag.needsWork.length}
                           </div>
                         </div>
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Révisions dues</div>
-                          <div className="text-base font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                        <div className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Révisions dues</div>
+                          <div className="text-base font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                             {dueReviewCount}
                           </div>
                         </div>
@@ -1175,7 +1175,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                             Notions avec erreurs récurrentes à reprendre en douceur :
                           </div>
                           {diag.recurringErrors.slice(0, 3).map((item) => (
-                            <div key={`${item.courseId}_${item.competency}`} className="text-slate-700 dark:text-slate-300">
+                            <div key={`${item.courseId}_${item.competency}`} className="text-[#0F172A] dark:text-[#F1F5F9]">
                               • {item.competency} ({DURABLE_MASTERY_LABELS[item.tier]} · {item.accuracyPct}%)
                             </div>
                           ))}
@@ -1184,27 +1184,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                      <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase tracking-wider">
                         5 dimensions cognitives · {COGNITIVE_BAND_LABELS[band]}
                       </h3>
-                      <div className="space-y-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+                      <div className="space-y-2.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4">
                         {dims.map((dim) => (
                           <div key={dim.id} className="space-y-1">
                             <div className="flex items-center justify-between text-xs gap-2">
-                              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                                 {dim.label}
                               </span>
-                              <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+                              <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8] tabular-nums shrink-0">
                                 {dim.attempts > 0 ? `${dim.scorePct}% (${dim.attempts} essai${dim.attempts > 1 ? 's' : ''})` : 'À explorer'}
                               </span>
                             </div>
-                            <div className="h-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full overflow-hidden">
+                            <div className="h-1.5 bg-white dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-[#1877F2] rounded-full transition-all"
+                                className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-full transition-all"
                                 style={{ width: `${dim.scorePct}%` }}
                               />
                             </div>
-                            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                            <div className="text-[10.5px] text-[#475569] dark:text-[#94A3B8]">
                               {dim.bandObjective}
                             </div>
                           </div>
@@ -1213,31 +1213,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                      <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase tracking-wider">
                         Progression · Jeu d’intelligence
                       </h3>
-                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Niveau</div>
-                          <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Niveau</div>
+                          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
                             {iqProf.currentLevel} · {DIFFICULTY_LABELS[iqProf.currentLevel]}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">XP du jeu</div>
-                          <div className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums mt-0.5">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">XP du jeu</div>
+                          <div className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-0.5">
                             {iqProf.xp} XP
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Exactitude</div>
-                          <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Exactitude</div>
+                          <div className="font-mono font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
                             {iqAcc}%
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Badges / Série</div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Badges / Série</div>
+                          <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
                             {iqProf.badges.length} · max {iqProf.bestStreak}
                           </div>
                         </div>
@@ -1252,37 +1252,37 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {activeTab === 'certificates' && (
             <div className="space-y-5">
               {previewCertStage && (
-                <div className="print-certificate-target bg-white border-2 border-[#050505] rounded-2xl p-8 space-y-6 text-center text-[#050505]">
+                <div className="print-certificate-target bg-white border-2 border-[#0F172A] rounded-2xl p-8 space-y-6 text-center text-[#0F172A]">
                   <div className="flex justify-center">
                     <BrandLogo sizeClass="w-16 h-16" />
                   </div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-[#1877F2]">
+                  <div className="text-xs font-semibold uppercase tracking-widest text-[#0F4C81]">
                     Académie d’Excellence & Hautes Sciences (AEHS) · Attestation Interne
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-2xl font-bold text-[#050505]">
+                    <h3 className="font-display text-2xl font-bold text-[#0F172A]">
                       {previewCertStage.milestoneTitle}
                     </h3>
-                    <p className="text-xs text-[#65676B]">
+                    <p className="text-xs text-[#475569]">
                       {previewCertStage.title} ({previewCertStage.ageLabel})
                     </p>
                   </div>
-                  <div className="py-4 border-y border-[#E4E6EB] space-y-2">
-                    <p className="text-xs text-[#65676B]">Décerné par mérite souverain à</p>
-                    <p className="text-xl font-bold text-[#050505]">{life.learnerName}</p>
+                  <div className="py-4 border-y border-[#D9E1EC] space-y-2">
+                    <p className="text-xs text-[#475569]">Décerné par mérite souverain à</p>
+                    <p className="font-display text-xl font-bold text-[#0F172A]">{life.learnerName}</p>
                     {life.bio && (
-                      <p className="text-xs text-[#65676B] italic max-w-md mx-auto">{life.bio}</p>
+                      <p className="text-xs text-[#475569] italic max-w-md mx-auto">{life.bio}</p>
                     )}
-                    <p className="text-xs text-[#65676B] max-w-md mx-auto leading-relaxed">
+                    <p className="text-xs text-[#475569] max-w-md mx-auto leading-relaxed">
                       Pour avoir complété les enseignements mesurés en heures, réussi les simulations d’entreprise et validé les épreuves adaptatives de QI et de soutenance.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#65676B] pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#475569] pt-2">
                     <div className="text-left space-y-1">
                       <div>Heures cumulées : {totalHoursCompleted}h</div>
                       <div>Année académique {life.schoolYear} · Jour {life.virtualDay}</div>
                       {certCodeLabel && (
-                        <div className="font-mono font-semibold text-[#050505]">
+                        <div className="font-mono font-semibold text-[#0F172A]">
                           Code vérifiable : {certCodeLabel}
                         </div>
                       )}
@@ -1292,9 +1292,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         <img
                           src={certQrDataUrl}
                           alt={`QR Code ${certCodeLabel}`}
-                          className="w-20 h-20 border border-[#CED0D4] rounded-lg bg-white p-1"
+                          className="w-20 h-20 border border-[#D9E1EC] rounded-lg bg-white p-1"
                         />
-                        <span className="text-[10px] font-mono text-[#65676B]">Scan Vérification</span>
+                        <span className="text-[10px] font-mono text-[#475569]">Scan Vérification</span>
                       </div>
                     )}
                   </div>
@@ -1302,7 +1302,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>Imprimer / Enregistrer en PDF</span>
@@ -1322,7 +1322,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => ensurePublicCertPublished(previewCertStage)}
-                      className="px-4 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"
+                      className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5"
                     >
                       <span>Facebook</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -1340,7 +1340,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setPreviewCertStage(null)}
-                      className="px-4 py-2 bg-[#F0F2F5] hover:bg-[#E4E6EB] text-[#050505] text-xs font-semibold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[#EFF3F8] hover:bg-[#D9E1EC] text-[#0F172A] text-xs font-semibold rounded-xl cursor-pointer"
                     >
                       Fermer l’aperçu
                     </button>
@@ -1349,12 +1349,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               )}
 
               <div className="space-y-3 no-print">
-                <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-2">
-                  <Award className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                  <Award className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                   <span>Brevets & Diplômes Obtenus ({earnedStages.length})</span>
                 </h3>
                 {earnedStages.length === 0 ? (
-                  <div className="p-5 bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                  <div className="p-5 bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                     Aucun brevet obtenu pour l’instant. Validez au moins 80% des heures de votre classe ({currentStage.title}), réussissez son stage et son examen adaptatif QI pour décrocher votre premier brevet AEHS imprimable et exportable sur LinkedIn !
                   </div>
                 ) : (
@@ -1365,11 +1365,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         className="p-4 bg-emerald-50/40 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="space-y-0.5">
-                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                          <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-emerald-400" />
                             <span>{s.milestoneTitle}</span>
                           </div>
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                             Décerné à {life.learnerName} · {s.title}
                           </div>
                         </div>
@@ -1387,7 +1387,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePrintCertificate(s)}
-                            className="px-3.5 py-2 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                            className="px-3.5 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>Aperçu & PDF</span>

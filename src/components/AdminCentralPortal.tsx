@@ -8,6 +8,7 @@ import {
   Briefcase,
   CheckCircle2,
   Copy,
+  Cpu,
   Database,
   Download,
   FileText,
@@ -37,6 +38,7 @@ import {
   type ReversibleCareerStatus,
   type ServerEntitlements,
 } from '../config/aehsEconomy';
+import { AiDiagnosticsPanel } from './AiDiagnosticsPanel';
 
 interface AdminCentralPortalProps {
   isAuthenticated: boolean;
@@ -55,7 +57,8 @@ type PortalTab =
   | 'discipline'
   | 'evolution'
   | 'careers_partners'
-  | 'audit_ops';
+  | 'audit_ops'
+  | 'ai_diagnostics';
 
 const REVERSIBLE_STATUSES: ReversibleCareerStatus[] = [
   'Actif',
@@ -510,6 +513,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                   { id: 'evolution', label: 'Évolution Cours & Knowledge', Icon: BookOpen },
                   { id: 'careers_partners', label: 'Carrières & Partenaires', Icon: Briefcase },
                   { id: 'audit_ops', label: 'Audit, Observabilité & Migrations', Icon: Database },
+                  { id: 'ai_diagnostics', label: 'Diagnostic IA (4 moteurs)', Icon: Cpu },
                 ] as const
               ).map(({ id, label, Icon }) => (
                 <button
@@ -1272,6 +1276,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB 7: AI PROVIDER DIAGNOSTICS */}
+            {tab === 'ai_diagnostics' && (
+              <AiDiagnosticsPanel authHeaders={authHeaders} />
             )}
           </>
         )}

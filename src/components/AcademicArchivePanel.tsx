@@ -160,29 +160,29 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Stage Selector */}
-      <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
+      <div className="rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
               <Archive className="w-4 h-4" />
               <span>Archives Académiques & Années Précédentes</span>
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Revoir vos notes, plans de cours, corrections et jurys
             </h2>
-            <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               Même après une promotion en classe supérieure, toutes vos années antérieures restent intégralement consultables en lecture seule.
             </p>
           </div>
           <div className="w-full sm:w-auto min-w-[230px]">
-            <label htmlFor="archive-stage-select" className="block text-[10px] font-bold uppercase tracking-wide text-[#65676B] dark:text-[#B0B3B8] mb-1">
+            <label htmlFor="archive-stage-select" className="block text-[10px] font-bold uppercase tracking-wide text-[#475569] dark:text-[#94A3B8] mb-1">
               Classe / Année à consulter
             </label>
             <select
               id="archive-stage-select"
               value={stage.id}
               onChange={(e) => setSelectedStageId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#18191A] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+              className="w-full px-3 py-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {archivedStages.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -195,27 +195,27 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
 
         {/* Summary KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="p-2.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-            <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Volume suivi</div>
-            <div className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+          <div className="p-2.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Volume suivi</div>
+            <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {stageHoursDone}h / {stage.totalHours}h
             </div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-            <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Examen QI de sortie</div>
-            <div className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+          <div className="p-2.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Examen QI de sortie</div>
+            <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {examReview ? `${examReview.score}%` : '—'}
             </div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-            <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Jury IA</div>
-            <div className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+          <div className="p-2.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Jury IA</div>
+            <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {juryRecord ? `${juryRecord.finalScoreOn20}/20` : juryPassed ? 'Validé' : 'En attente'}
             </div>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]">
-            <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Pénalités</div>
-            <div className="font-mono font-bold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+          <div className="p-2.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146]">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Pénalités</div>
+            <div className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {stagePenalties.length}
             </div>
           </div>
@@ -237,8 +237,8 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                 onClick={() => setSection(tab.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
                   section === tab.id
-                    ? 'bg-[#1877F2] text-white border-[#1877F2]'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] border-[#CED0D4] dark:border-[#3E4042]'
+                    ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -251,13 +251,13 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
 
       {/* Section: Notes & Exam Corrections */}
       {section === 'notes' && (
-        <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4">
           {typeof entryDiagScore === 'number' && (
-            <div className="p-3.5 rounded-xl bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 text-xs flex items-center justify-between gap-2">
-              <span className="font-semibold text-[#050505] dark:text-white">
+            <div className="p-3.5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-xs flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Test QI d’entrée sur les notions de {stage.title}
               </span>
-              <span className="font-mono font-bold text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+              <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                 {entryDiagScore}%
               </span>
             </div>
@@ -288,7 +288,7 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
           {examReview ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Correction détaillée de l’Examen QI de sortie
                 </h3>
                 <span
@@ -330,29 +330,29 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] text-xs text-[#475569] dark:text-[#94A3B8]">
               Aucune copie d’examen QI de sortie enregistrée sur cet appareil pour {stage.title}.
             </div>
           )}
 
           {weeklyReports.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="space-y-2 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[#475569] dark:text-[#94A3B8]">
                 Bilans hebdomadaires automatiques récents
               </h3>
               <div className="space-y-2">
                 {weeklyReports.slice(0, 4).map((rep) => (
                   <div
                     key={rep.weekKey}
-                    className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] text-xs space-y-1"
+                    className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs space-y-1"
                   >
-                    <div className="flex items-center justify-between gap-2 font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                    <div className="flex items-center justify-between gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       <span>Semaine {rep.weekKey} · {rep.stageTitle}</span>
-                      <span className="font-mono text-[11px] text-[#1877F2] dark:text-[#4599FF]">
+                      <span className="font-mono text-[11px] text-[#0F4C81] dark:text-[#38BDF8]">
                         {rep.autoDifficulty}
                       </span>
                     </div>
-                    <p className="text-[#65676B] dark:text-[#B0B3B8]">{rep.summary}</p>
+                    <p className="text-[#475569] dark:text-[#94A3B8]">{rep.summary}</p>
                   </div>
                 ))}
               </div>
@@ -363,8 +363,8 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
 
       {/* Section: Course Plans & Review */}
       {section === 'plans' && (
-        <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+        <div className="rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3">
+          <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             Plans de cours & syllabus complet — {stage.title}
           </h3>
           <div className="space-y-2.5">
@@ -384,17 +384,17 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                   key={course.id}
                   className={`p-4 rounded-xl border space-y-2 ${
                     canReviewCourse
-                      ? 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042]'
-                      : 'bg-[#F0F2F5]/60 dark:bg-[#18191A]/60 border-[#CED0D4] dark:border-[#3E4042] opacity-75'
+                      ? 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146]'
+                      : 'bg-[#EFF3F8]/60 dark:bg-[#0B111B]/60 border-[#D9E1EC] dark:border-[#243146] opacity-75'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                        {!canReviewCourse && <Lock className="w-3.5 h-3.5 text-[#65676B] shrink-0" />}
+                      <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                        {!canReviewCourse && <Lock className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8] shrink-0" />}
                         <span>{course.name}</span>
                       </div>
-                      <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                         {doneCount}/{course.sessions.length} séances validées · {course.totalHours}h
                         {!canReviewCourse ? ' · Verrouillé (non encore validé)' : ''}
                       </div>
@@ -403,20 +403,20 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenCourseReview(stage.id, course)}
-                        className="px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3.5 py-2 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>Revoir le cours validé</span>
                       </button>
                     ) : !canReviewCourse ? (
-                      <span className="px-3 py-1.5 rounded-xl bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] text-[11px] font-semibold inline-flex items-center gap-1">
+                      <span className="px-3 py-1.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] text-[11px] font-semibold inline-flex items-center gap-1">
                         <Lock className="w-3 h-3" />
                         <span>Non validé</span>
                       </span>
                     ) : null}
                   </div>
                   {canReviewCourse ? (
-                    <ul className="space-y-1 text-xs text-[#050505] dark:text-[#E4E6EB] pl-1">
+                    <ul className="space-y-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] pl-1">
                       {course.sessions.map((ses) => {
                         const sesDone = life.completedSessionIds.includes(ses.id);
                         return (
@@ -424,7 +424,7 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                             {sesDone ? (
                               <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-600" />
                             ) : (
-                              <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#65676B]/60" />
+                              <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#475569]/60 dark:text-[#94A3B8]/60" />
                             )}
                             <span className={sesDone ? '' : 'opacity-65'}>
                               <strong>{ses.title}</strong>
@@ -435,7 +435,7 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                       })}
                     </ul>
                   ) : (
-                    <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       Le contenu détaillé et les exercices de ce cours se débloquent uniquement dans votre parcours séquentiel après validation des cours précédents.
                     </p>
                   )}
@@ -448,12 +448,12 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
 
       {/* Section: Archived Submissions */}
       {section === 'travaux' && (
-        <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+        <div className="rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-3">
+          <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             Travaux, Cas en entreprise, Stage & Projet tutoriel archivés
           </h3>
           {stageSubmissions.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] text-xs text-[#475569] dark:text-[#94A3B8]">
               Aucune soumission écrite archivée localement pour {stage.title}.
             </div>
           ) : (
@@ -461,18 +461,18 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
               {stageSubmissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-2 text-xs"
+                  className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-[#1877F2]" />
+                    <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                       <span>{sub.kindLabel} · {sub.title}</span>
                     </span>
-                    <span className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                    <span className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       {formatSubmissionDate(sub.submittedAt)}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap text-[#050505] dark:text-[#E4E6EB] bg-white dark:bg-[#242526] p-3 rounded-lg border border-[#E4E6EB] dark:border-[#3E4042]">
+                  <p className="whitespace-pre-wrap text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#111927] p-3 rounded-lg border border-[#D9E1EC] dark:border-[#243146]">
                     {sub.text}
                   </p>
                   {sub.feedback && (
@@ -489,7 +489,7 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
 
       {/* Section: Jury IA Verdict & Transcript */}
       {section === 'jury' && (
-        <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4">
           {juryRecord ? (
             <>
               <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3">
@@ -515,23 +515,23 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                 ].map((m) => (
                   <div
                     key={m.label}
-                    className="p-3 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] space-y-1"
+                    className="p-3 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1"
                   >
-                    <div className="flex items-center justify-between font-bold text-[#050505] dark:text-[#E4E6EB]">
+                    <div className="flex items-center justify-between font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       <span>{m.label}</span>
-                      <span className="font-mono text-[#1877F2] dark:text-[#4599FF] tabular-nums">
+                      <span className="font-mono text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                         {m.score}/20
                       </span>
                     </div>
-                    <p className="text-[#65676B] dark:text-[#B0B3B8]">{m.txt}</p>
+                    <p className="text-[#475569] dark:text-[#94A3B8]">{m.txt}</p>
                   </div>
                 ))}
               </div>
 
               {juryRecord.corrections.length > 0 && (
                 <div className="space-y-1.5 text-xs">
-                  <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">Corrections du Jury</div>
-                  <ul className="list-disc list-inside space-y-1 text-[#050505] dark:text-[#E4E6EB]">
+                  <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">Corrections du Jury</div>
+                  <ul className="list-disc list-inside space-y-1 text-[#0F172A] dark:text-[#F1F5F9]">
                     {juryRecord.corrections.map((c, i) => (
                       <li key={i}>{c}</li>
                     ))}
@@ -540,8 +540,8 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
               )}
 
               {juryRecord.transcript.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
-                  <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                <div className="space-y-2 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Transcription des échanges
                   </div>
                   {juryRecord.transcript.map((turn, idx) => (
@@ -549,11 +549,11 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
                       key={idx}
                       className={`p-3 rounded-xl text-xs ${
                         turn.role === 'candidate'
-                          ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#050505] dark:text-white'
-                          : 'bg-[#F0F2F5] dark:bg-[#18191A] text-[#050505] dark:text-[#E4E6EB]'
+                          ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F172A] dark:text-[#F1F5F9]'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
                       }`}
                     >
-                      <div className="font-bold text-[10px] mb-0.5 text-[#65676B] dark:text-[#B0B3B8]">
+                      <div className="font-bold text-[10px] mb-0.5 text-[#475569] dark:text-[#94A3B8]">
                         {turn.speaker}
                         {typeof turn.scoreOn20 === 'number' ? ` (${turn.scoreOn20}/20)` : ''}
                       </div>
@@ -564,7 +564,7 @@ export const AcademicArchivePanel: React.FC<AcademicArchivePanelProps> = ({
               )}
             </>
           ) : (
-            <div className="p-4 rounded-xl bg-[#F0F2F5] dark:bg-[#18191A] text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] text-xs text-[#475569] dark:text-[#94A3B8]">
               {juryPassed
                 ? 'Le jury de ce niveau a été validé lors d’une session précédente.'
                 : `Aucune soutenance Jury IA archivée pour ${stage.title}.`}

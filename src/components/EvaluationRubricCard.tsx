@@ -46,18 +46,18 @@ export const EvaluationRubricCard: React.FC<EvaluationRubricCardProps> = ({
       {/* Header with exact total */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#050505] dark:text-[#E4E6EB]">
-            <Sparkles className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <Sparkles className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
             <span>{title}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
             {rubric.levelLabel && (
               <span className="inline-flex items-center gap-1 font-medium">
                 <Scale className="w-3 h-3 shrink-0" />
                 Barème : {rubric.levelLabel}
               </span>
             )}
-            <span className="px-1.5 py-0.5 rounded bg-white/80 dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] text-[10px] font-semibold">
+            <span className="px-1.5 py-0.5 rounded bg-white/80 dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[10px] font-semibold">
               {rubric.gradingSource === 'ai'
                 ? 'Corrigé par IA (6 critères)'
                 : 'Grille locale traçable (6 critères)'}
@@ -68,7 +68,7 @@ export const EvaluationRubricCard: React.FC<EvaluationRubricCardProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <span
             className={`font-mono font-extrabold tabular-nums px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1.5 ${
-              rubric.passed ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'
+              rubric.passed ? 'bg-[#047857] text-white' : 'bg-[#B45309] text-white'
             }`}
           >
             {rubric.passed ? (
@@ -84,30 +84,30 @@ export const EvaluationRubricCard: React.FC<EvaluationRubricCardProps> = ({
       </div>
 
       {/* Transparent Formula Strip */}
-      <div className="p-2.5 rounded-lg bg-white/90 dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5">
+      <div className="p-2.5 rounded-lg bg-white/90 dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#050505] dark:text-[#E4E6EB]">
-            <Calculator className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+            <Calculator className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
             <span>Traçabilité du calcul :</span>
           </span>
-          <span className="font-mono tabular-nums font-bold text-[#050505] dark:text-[#E4E6EB]">
+          <span className="font-mono tabular-nums font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {formulaTerms} = {displayTotal}/{displayMax} ({displayPct}%)
           </span>
         </div>
-        <div className="relative h-2 bg-slate-200 dark:bg-[#3A3B3C] rounded-full overflow-hidden">
+        <div className="relative h-2 bg-[#EFF3F8] dark:bg-[#182235] rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${
-              rubric.passed ? 'bg-emerald-600' : 'bg-amber-500'
+              rubric.passed ? 'bg-[#047857]' : 'bg-[#B45309]'
             }`}
             style={{ width: `${Math.max(0, Math.min(100, displayPct))}%` }}
           />
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-slate-900/70 dark:bg-white/70"
+            className="absolute top-0 bottom-0 w-0.5 bg-[#0F172A]/70 dark:bg-white/70"
             style={{ left: `${threshold}%` }}
             title={`Seuil de validation : ${threshold}%`}
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#475569] dark:text-[#94A3B8]">
           <span>
             {rubric.wordCount ? `${rubric.wordCount} mots analysés · ` : ''}
             Seuil de validation : {threshold} %
@@ -119,7 +119,7 @@ export const EvaluationRubricCard: React.FC<EvaluationRubricCardProps> = ({
       </div>
 
       {/* Global Feedback */}
-      <p className="text-xs leading-relaxed text-[#050505] dark:text-[#E4E6EB]">
+      <p className="text-xs leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
         {feedback}
       </p>
 
@@ -130,32 +130,32 @@ export const EvaluationRubricCard: React.FC<EvaluationRubricCardProps> = ({
           return (
             <div
               key={crit.key}
-              className="p-2.5 rounded-lg bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] space-y-1.5"
+              className="p-2.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="text-[11px] font-semibold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+                <div className="text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                   {crit.label}
                 </div>
                 <span
                   className={`font-mono font-bold tabular-nums text-[11px] shrink-0 ${
                     crit.met
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-amber-700 dark:text-amber-400'
+                      ? 'text-[#047857] dark:text-emerald-400'
+                      : 'text-[#B45309] dark:text-amber-400'
                   }`}
                 >
                   {crit.score}/{crit.maxScore}
                 </span>
               </div>
-              <div className="h-1.5 bg-slate-200 dark:bg-[#3A3B3C] rounded-full overflow-hidden">
+              <div className="h-1.5 bg-[#EFF3F8] dark:bg-[#182235] rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
-                    crit.met ? 'bg-emerald-500' : 'bg-amber-500'
+                    crit.met ? 'bg-[#047857]' : 'bg-[#B45309]'
                   }`}
                   style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
                 />
               </div>
               {crit.justification && (
-                <p className="text-[10.5px] leading-relaxed text-[#65676B] dark:text-[#B0B3B8]">
+                <p className="text-[10.5px] leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   {crit.justification}
                 </p>
               )}

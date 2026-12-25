@@ -1214,14 +1214,14 @@ export default function App() {
 
   if (authInitializing) {
     return (
-      <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex items-center justify-center p-6">
-        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl px-8 py-6 text-center space-y-3 shadow-sm">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] flex items-center justify-center p-6">
+        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl px-8 py-6 text-center space-y-3 shadow-sm">
           <BrandLogo sizeClass="w-16 h-16 mx-auto" />
-          <div className="text-sm font-bold text-[#1877F2]">
+          <div className="text-sm font-bold text-[#0F4C81] dark:text-[#38BDF8]">
             Académie AEHS
           </div>
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
-            Chargement de la page d’accueil...
+          <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
+            Chargement de l’Atelier AEHS...
           </p>
         </div>
       </div>
@@ -1230,19 +1230,19 @@ export default function App() {
 
   if (cloudLoadError && firebaseUser) {
     return (
-      <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-8 text-center space-y-4 shadow-sm">
-          <h1 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <h1 className="text-lg font-bold text-[#101828] dark:text-[#F1F5F9]">
             Restauration du compte interrompue
           </h1>
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+          <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
             {cloudLoadError}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => resolveAuthenticatedUser(firebaseUser, true)}
-              className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg cursor-pointer"
+              className="px-5 py-2.5 bg-[#0F4C81] hover:bg-[#0B3A63] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-semibold rounded-xl cursor-pointer"
             >
               Réessayer la connexion
             </button>
@@ -3370,34 +3370,34 @@ export default function App() {
       case 'journal':
         return (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 sm:p-5 space-y-1.5 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+            <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl p-4 sm:p-5 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
                 <Calendar className="w-4 h-4" />
                 <span>Chronologie officielle AEHS</span>
               </div>
-              <h2 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+              <h2 className="text-lg sm:text-xl font-bold text-[#101828] dark:text-[#F1F5F9]">
                 Journal de Croissance & Hauts Faits de {life.learnerName}
               </h2>
-              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
                 Chaque séance validée, pratique en entreprise, bilan hebdomadaire, jury oral et passage de palier est conservé ici.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl divide-y divide-[#E4E6EB] dark:divide-[#3E4042] shadow-xs">
+            <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl divide-y divide-[#E2E6EC] dark:divide-[#1F2A3C]">
               {life.journal.map((entry) => (
                 <div
                   key={entry.id}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div className="space-y-1">
-                    <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                    <div className="text-xs text-[#475467] dark:text-[#94A3B8] font-medium tabular-nums">
                       <span>{entry.age} ans</span>
                       <span className="mx-1.5" aria-hidden="true">·</span>
                       <span>Jour {entry.day}</span>
                       <span className="mx-1.5" aria-hidden="true">·</span>
                       <span>{entry.stageTitle}</span>
                     </div>
-                    <p className="text-sm text-[#050505] dark:text-[#E4E6EB]">{entry.text}</p>
+                    <p className="text-sm text-[#101828] dark:text-[#F1F5F9]">{entry.text}</p>
                   </div>
                 </div>
               ))}
@@ -3410,10 +3410,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] text-[#050505] dark:text-[#E4E6EB] flex flex-col transition-colors">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#1877F2] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F4C81] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
       >
         Aller au contenu principal
       </a>
@@ -3429,7 +3429,7 @@ export default function App() {
       />
       <OfflineIndicator />
 
-      {/* Facebook-style 3-Zone Top Header */}
+      {/* Atelier 3-Zone Top Header */}
       <TopHeader
         life={life}
         currentStageTitle={currentStage.title}
@@ -3452,7 +3452,7 @@ export default function App() {
       />
 
       <div className="flex-1 flex min-w-0">
-        {/* Tablet Rail & Facebook Desktop Left Sidebar */}
+        {/* Atelier Campus Sidebar Rail */}
         <DesktopSidebar
           activeTab={primaryTab}
           onSelectTab={handleSelectPrimaryTab}
@@ -3481,7 +3481,7 @@ export default function App() {
           className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
         >
           {syncNotice && (
-            <div className="p-3 bg-amber-50 dark:bg-[#242526] border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+            <div className="p-3 bg-amber-50 dark:bg-[#182235] border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
               <span>{syncNotice}</span>
               <button
                 type="button"
