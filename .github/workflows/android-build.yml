@@ -34,6 +34,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
         with:
@@ -46,15 +49,15 @@ jobs:
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: bun install --frozen-lockfile
 
       - name: Build web bundle and sync Capacitor Android
         env:
           VITE_API_BASE_URL: ${{ inputs.server_url || vars.AEHS_SERVER_URL || 'https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app' }}
           CAPACITOR_SERVER_URL: ${{ inputs.server_url || vars.AEHS_SERVER_URL || '' }}
         run: |
-          npm run build
-          npx cap sync android
+          bun run build
+          bunx cap sync android
 
       - name: Decode Play Store keystore (optional)
         id: keystore
