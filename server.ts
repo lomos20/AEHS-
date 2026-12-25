@@ -479,6 +479,72 @@ async function runGeminiInteraction(params: {
   throw lastError instanceof Error ? lastError : new Error("AI_UPSTREAM_ERROR");
 }
 
+const DEEPSEEK_BASE_URL = "https://api.deepseek.com/chat/completions";
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+
+/**
+ * DeepSeek is the primary text-reasoning provider for multi-provider
+ * academic review and evaluation tasks. Its key is server-only.
+ */
+async function runDeepSeekChat(params: {
+  prompt: string;
+  systemInstruction?: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+}): Promise<{ text: string; model: string; provider: "deepseek" }> {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) {
+    throw new Error("MISSING_DEEPSEEK_API_KEY");
+  }
+  const chosenModel = params.model || DEEPSEEK_MODEL;
+  const messages: Array<{ role: "system" | "user"; content: string }> = [];
+  if (params.systemInstruction) {
+    messages.push({ role: "system", content: params.systemInstruction });
+  }
+  messages.push({ role: "user", content: params.prompt });
+
+  const body: Record<string, unknown> = {
+    model: chosenModel,
+    messages,
+    temperature: typeof params.temperature === "number" ? params.temperature : 0.2,
+    max_tokens: params.maxTokens || 1800,
+  };
+  if (params.jsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs || 30_000);
+  try {
+    const response = await fetch(DEEPSEEK_BASE_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`DEEPSEEK_HTTP_${response.status}`);
+    }
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      model?: string;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim() || "";
+    if (!text) {
+      throw new Error("DEEPSEEK_EMPTY_RESPONSE");
+    }
+    return { text, model: data.model || chosenModel, provider: "deepseek" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_JURY_MODEL = process.env.OPENROUTER_JURY_MODEL || "openai/gpt-4o-mini";
 const OPENROUTER_EVAL_BENEVOLENT_MODEL =
@@ -558,7 +624,20 @@ async function runMultiProviderChat(params: {
   jsonMode?: boolean;
   thinkingLevel?: "minimal" | "low" | "medium" | "high";
   jsonSchema?: InteractionJsonSchema;
-}): Promise<{ text: string; provider: "openrouter" | "gemini"; model: string }> {
+}): Promise<{ text: string; provider: "deepseek" | "openrouter" | "gemini"; model: string }> {
+  // DeepSeek is the first-choice text reasoning engine for independent reviews.
+  if (process.env.DEEPSEEK_API_KEY) {
+    try {
+      return await runDeepSeekChat({
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        temperature: params.temperature,
+        jsonMode: params.jsonMode,
+      });
+    } catch {
+      // Continue to OpenRouter, then Gemini, if DeepSeek is unavailable.
+    }
+  }
   if (process.env.OPENROUTER_API_KEY) {
     try {
       const orResult = await runOpenRouterChat({
@@ -3064,7 +3143,7 @@ app.post("/api/ai-contest", checkAiRateLimit, async (req, res) => {
   let independentReview = "";
   let finalVerdict: "confirmee" | "ajustee" | "escaladee_humain" = "escaladee_humain";
   let status = "Transmis pour vérification humaine complémentaire (décision initiale conservée)";
-  let reviewProvider: "openrouter" | "gemini" | "fallback" = "fallback";
+  let reviewProvider: "deepseek" | "openrouter" | "gemini" | "fallback" = "fallback";
   let reviewModel = "deterministic";
 
   try {
@@ -5089,7 +5168,7 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
     summary: "Conformité de structure vérifiée localement (en attente d’API).",
     strengths: ["Effort de structuration présent"],
     improvements: ["Approfondir les chiffres et justifications"],
-    provider: "deterministic" as "openrouter" | "gemini" | "deterministic",
+    provider: "deterministic" as "deepseek" | "openrouter" | "gemini" | "deterministic",
     model: "deterministic",
   };
 
