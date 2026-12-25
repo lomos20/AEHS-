@@ -20,6 +20,9 @@ on:
         default: "1.0.0"
         type: string
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Compile APK & Google Play AAB
@@ -79,6 +82,16 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../AEHS-Academie.apk
+
+      - name: Publish direct APK download (GitHub Release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: "AEHS Académie — APK Android"
+          body: "Touchez **AEHS-Academie.apk** ci-dessous pour télécharger et installer l'application directement sur votre smartphone Android (aucune archive .zip à décompresser)."
+          make_latest: "true"
+          files: AEHS-Academie.apk
 
       - name: Build Release AAB (Google Play Store) & Release APK
         env:
