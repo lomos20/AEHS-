@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Eye, Type, Wifi, Sparkles, Globe, HardDrive, Download, RefreshCw } from 'lucide-react';
 import { AccessibilityPrefs, ThemePreference } from '../types/virtualLife';
 import {
@@ -34,6 +34,10 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
   const [cacheStats, setCacheStats] = useState<OfflineCacheStats | null>(null);
   const [downloadingBundle, setDownloadingBundle] = useState(false);
   const [syncingQueue, setSyncingQueue] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const loadStats = () => {
     getOfflineCacheStats().then(setCacheStats).catch(() => {});
@@ -42,6 +46,57 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     loadStats();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusableElements?.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      const activeElementIndex = Array.from(focusableElements).indexOf(
+        document.activeElement as HTMLElement
+      );
+
+      if (event.shiftKey && activeElementIndex <= 0) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && activeElementIndex === -1) {
+        event.preventDefault();
+        firstElement.focus();
+      } else if (!event.shiftKey && activeElementIndex === focusableElements.length - 1) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -76,12 +131,17 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="a11y-drawer-title"
+      aria-describedby="a11y-drawer-description"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-end bg-black/60 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md h-full bg-white dark:bg-[#111927] border-l border-[#D9E1EC] dark:border-[#243146] p-5 sm:p-6 flex flex-col justify-between overflow-y-auto shadow-2xl">
+      <div className="w-full max-w-md h-screen h-[100dvh] min-h-0 bg-white dark:bg-[#111927] border-l border-[#D9E1EC] dark:border-[#243146] p-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:p-6 sm:pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)] flex flex-col justify-between overflow-y-auto overscroll-contain shadow-2xl">
         <div className="space-y-5">
           <div className="flex items-center justify-between pb-4 border-b border-[#D9E1EC] dark:border-[#243146]">
             <div>
@@ -92,10 +152,13 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                 Accessibilité &amp; Confort de Lecture
               </h2>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Réglages WCAG sauvegardés automatiquement pour votre confort.
+                <span id="a11y-drawer-description">
+                  Réglages WCAG sauvegardés automatiquement pour votre confort.
+                </span>
               </p>
             </div>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={onClose}
               aria-label="Fermer le panneau d’accessibilité"
@@ -274,7 +337,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                     type="button"
                     disabled={downloadingBundle}
                     onClick={handleDownloadBundle}
-                    className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white font-semibold cursor-pointer disabled:opacity-60"
+                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{downloadingBundle ? 'Téléchargement...' : 'Télécharger mon palier'}</span>
@@ -285,7 +348,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                     type="button"
                     disabled={syncingQueue}
                     onClick={handleSyncNow}
-                    className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer disabled:opacity-60"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
                     <span>Synchroniser</span>

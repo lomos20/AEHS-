@@ -83,6 +83,7 @@ import {
 import {
   AEHS_SPACED_INTERVALS_DAYS,
   buildSpiralSessionPlan,
+  countActiveDaysInIsoWeek,
 } from '../src/utils/spiralEngine.ts';
 import {
   closePeriodWithCaseDecision,
@@ -1077,6 +1078,48 @@ describe('Veille Réglementaire RDC/OHADA & Contrôle Anti-Hallucination (RAG)',
   });
 });
 
+describe('Reprise courte, semaines actives et consentement transparent', () => {
+  it('compte uniquement les jours actifs de la semaine ISO courante', () => {
+    const dates = [
+      '2026-12-21',
+      '2026-12-23',
+      '2026-12-25',
+      '2026-12-27',
+      '2027-01-01',
+    ];
+
+    assert.equal(countActiveDaysInIsoWeek(dates, '2026-12-25'), 4);
+  });
+
+  it('affiche une petite victoire de 7 minutes et un bandeau sans opt-in implicite', () => {
+    const dashboard = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/HomeDashboard.tsx'),
+      'utf8'
+    );
+    const banner = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/PrivacyConsentBanner.tsx'),
+      'utf8'
+    );
+
+    assert.equal(dashboard.includes('Ma prochaine petite victoire'), true);
+    assert.equal(dashboard.includes('7 min · rappel + défi + bilan'), true);
+    assert.equal(dashboard.includes('/7 jours actifs cette semaine'), true);
+    assert.equal(banner.includes('Refuser les facultatifs'), true);
+    assert.equal(banner.includes('save(false, false)'), true);
+  });
+
+  it('limite le feedback aux utilisateurs ayant accepté les mesures d’apprentissage', () => {
+    const feedback = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/LearningFeedbackPrompt.tsx'),
+      'utf8'
+    );
+
+    assert.equal(feedback.includes('readPrivacyConsent'), true);
+    assert.equal(feedback.includes('consent?.analytics'), true);
+    assert.equal(feedback.includes('Cette petite victoire vous a-t-elle aidé ?'), true);
+  });
+});
+
 describe('Accessibilité WCAG 2.2 AA, Mobile/Faible Débit & Sécurité Firestore', () => {
   it('inclut focus-visible, mode faible débit, mode dyslexie, Daltonisme et lien d’évitement clavier', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
@@ -1091,6 +1134,30 @@ describe('Accessibilité WCAG 2.2 AA, Mobile/Faible Débit & Sécurité Firestor
     assert.equal(drawer.includes('aria-modal="true"'), true);
     assert.equal(appSrc.includes('href="#main-content"'), true);
     assert.equal(appSrc.includes('id="main-content"'), true);
+  });
+
+  it('confine le focus au panneau modal et le restaure à sa fermeture', () => {
+    const drawer = fs.readFileSync(path.resolve(process.cwd(), 'src/components/AccessibilityDrawer.tsx'), 'utf8');
+
+    assert.equal(drawer.includes("event.key === 'Escape'"), true);
+    assert.equal(drawer.includes("event.key !== 'Tab'"), true);
+    assert.equal(drawer.includes("document.body.style.overflow = 'hidden'"), true);
+    assert.equal(drawer.includes('previouslyFocused.focus()'), true);
+    assert.equal(drawer.includes('onClick={(event) => {'), true);
+  });
+
+  it('annonce les onglets mobiles, le compteur de défis et augmente les zones tactiles', () => {
+    const navigation = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/MobileNavigation.tsx'),
+      'utf8'
+    );
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+
+    assert.equal(navigation.includes('aria-label={accessibleLabel}'), true);
+    assert.equal(navigation.includes('aria-current={isActive ? \'page\' : undefined}'), true);
+    assert.equal(navigation.includes('aria-hidden="true"'), true);
+    assert.equal(navigation.includes('min-h-[56px]'), true);
+    assert.equal(appSrc.includes('min-h-dvh'), true);
   });
 
   it('verrouille les règles Firestore contre les écritures non authentifiées et protège les mineurs côté serveur', () => {

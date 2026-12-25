@@ -41,7 +41,7 @@ import {
 import { searchContextualDictionary } from '../data/contextualDictionary';
 import {
   evaluateWeeklyQuests,
-  evaluateWeeklyStreakWithGrace,
+  countActiveDaysInIsoWeek,
   getCurrentIsoWeekKey,
   getSkillBadgesForLearner,
 } from '../utils/spiralEngine';
@@ -155,7 +155,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const referenceDateKey =
     life.lastRealDateKey || new Date().toISOString().slice(0, 10);
   const weekKey = getCurrentIsoWeekKey(referenceDateKey);
-  const streakEval = evaluateWeeklyStreakWithGrace(
+  const activeDaysThisWeek = countActiveDaysInIsoWeek(
     life.activeDateKeys || [referenceDateKey],
     referenceDateKey
   );
@@ -269,8 +269,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <span className="font-mono text-sm font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">{totalHoursCompleted}h</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Points XP · Série</span>
-              <span className="font-mono text-sm font-bold text-[#047857] dark:text-emerald-400 tabular-nums">{totalXp} XP · {streakEval.streakDays}j</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Points XP · Semaines actives</span>
+              <span className="font-mono text-sm font-bold text-[#047857] dark:text-emerald-400 tabular-nums">{totalXp} XP · {activeDaysThisWeek}/7 j</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
               <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Cours · Pratiques</span>
@@ -350,14 +350,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           className="p-4 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] text-left transition-colors cursor-pointer space-y-1.5 shadow-xs"
         >
           <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#94A3B8]">
-            <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">Séance du jour</span>
+            <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">Ma prochaine petite victoire</span>
             <Clock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           </div>
           <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-            10 min · 3m + 5m + 2m
+            7 min · rappel + défi + bilan
           </div>
           <div className="text-xs text-[#475569] dark:text-[#94A3B8] truncate">
-            {dueMemoryCount > 0 ? `${dueMemoryCount} rappel(s) Leitner dus` : 'Répétition + notion active'}
+            {dueMemoryCount > 0 ? `${dueMemoryCount} notion(s) utile(s) à consolider` : 'Une progression courte, sans retard'}
           </div>
         </button>
 
@@ -520,7 +520,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 Quêtes hebdomadaires ({weeklyQuests.completedCount}/3) & Maîtrise vérifiée
               </h2>
               <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
-                Série {streakEval.streakDays}j ({streakEval.graceDayRemaining ? 'grâce dispo' : 'grâce utilisée'})
+                {activeDaysThisWeek}/7 jours actifs cette semaine
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

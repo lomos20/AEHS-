@@ -90,6 +90,8 @@ import { InitialDiagnosticModal } from './components/InitialDiagnosticModal';
 import { TopHeader } from './components/TopHeader';
 import { BrandLogo } from './components/BrandLogo';
 import { MobileNavigation } from './components/MobileNavigation';
+import { PrivacyConsentBanner } from './components/PrivacyConsentBanner';
+import { LearningFeedbackPrompt } from './components/LearningFeedbackPrompt';
 import { DesktopSidebar } from './components/DesktopSidebar';
 import { GlobalSearch } from './components/GlobalSearch';
 import { NotificationCenter, AcademicNotificationItem } from './components/NotificationCenter';
@@ -1264,6 +1266,7 @@ export default function App() {
       <>
         <SecurityShield />
         <OfflineIndicator />
+        <PrivacyConsentBanner />
         <AdminCentralPortal
           isAuthenticated={Boolean(firebaseUser)}
           userEmail={firebaseUser?.email || ''}
@@ -3410,7 +3413,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
+    <div className="min-h-dvh bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F4C81] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
@@ -3428,6 +3431,7 @@ export default function App() {
         watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS (Mode Découverte)'}`}
       />
       <OfflineIndicator />
+      <LearningFeedbackPrompt />
 
       {/* Atelier 3-Zone Top Header */}
       <TopHeader
@@ -3478,7 +3482,7 @@ export default function App() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
+          className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
         >
           {syncNotice && (
             <div className="p-3 bg-amber-50 dark:bg-[#182235] border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">

@@ -187,6 +187,20 @@ export function getCurrentIsoWeekKey(dateKey: string): string {
   return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
+export function countActiveDaysInIsoWeek(activeDateKeys: string[], referenceDateKey: string): number {
+  const refDay = parseIsoDayNumber(referenceDateKey);
+  if (Number.isNaN(refDay)) return 0;
+  const d = new Date(refDay * 86400000);
+  const dayOfWeek = d.getUTCDay() || 7;
+  const mondayDay = refDay - dayOfWeek + 1;
+  const activeSet = new Set(activeDateKeys);
+  let count = 0;
+  for (let offset = 0; offset < 7; offset++) {
+    if (activeSet.has(formatDayNumberToIso(mondayDay + offset))) count += 1;
+  }
+  return count;
+}
+
 export function shouldSuppressMasteredItem(
   history: AttemptHistoryEntry[],
   itemId: string,
