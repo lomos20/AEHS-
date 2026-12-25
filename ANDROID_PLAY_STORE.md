@@ -10,6 +10,8 @@ Ce projet est configuré avec **Capacitor 8** pour générer une vraie applicati
    - **`AEHS-Academie-debug-apk`** (`app-debug.apk`) : à installer directement sur votre smartphone Android.
    - **`AEHS-Academie-playstore-aab`** (`app-release.aab`) : le bundle officiel à déposer sur la **Google Play Console**.
 
+Sur votre smartphone Android, ouvrez l'exécution réussie dans **Actions**, téléchargez l'artefact **`AEHS-Academie-debug-apk`**, extrayez le ZIP puis ouvrez `app-debug.apk` pour l'installer. Autorisez l'installation depuis cette source si Android le demande. Il s'agit bien d'une application Android (`.apk`), pas de l'installation PWA du navigateur.
+
 ### Connexion au serveur HTTPS (IA Gemini, Jury oral, Firebase)
 L'application embarque toutes ses pages React/TypeScript dans l'APK. Les appels `/api/*` sont redirigés vers votre serveur publié via la variable `AEHS_SERVER_URL` (onglet *Settings → Secrets and variables → Actions → Variables* sur GitHub) ou le champ `server_url` lors du lancement manuel du workflow.
 
