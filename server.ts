@@ -480,7 +480,7 @@ async function runGeminiInteraction(params: {
 }
 
 const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
-const OPENAI_DEFAULT_MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+const OPENAI_DEFAULT_MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
 /**
  * OpenAI is the AEHS pedagogical synthesis and explanation provider.
@@ -5652,8 +5652,8 @@ async function testAiProvider(provider: AiProviderDiagnostic["provider"]): Promi
   const testedAtIso = new Date().toISOString();
   const startedAt = Date.now();
   const config = {
-    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4.1-mini" },
-    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: process.env.DEEPSEEK_MODEL || "deepseek-chat" },
+    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: OPENAI_DEFAULT_MODEL },
+    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: DEEPSEEK_MODEL },
     gemini: { configured: Boolean(process.env.GEMINI_API_KEY), model: AI_MODEL },
     openrouter: { configured: Boolean(process.env.OPENROUTER_API_KEY), model: process.env.OPENROUTER_JURY_MODEL || OPENROUTER_JURY_MODEL },
   }[provider];
