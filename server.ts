@@ -479,6 +479,57 @@ async function runGeminiInteraction(params: {
   throw lastError instanceof Error ? lastError : new Error("AI_UPSTREAM_ERROR");
 }
 
+const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
+const OPENAI_DEFAULT_MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+
+/**
+ * OpenAI is the AEHS pedagogical synthesis and explanation provider.
+ * Credentials must be injected server-side through OPENAI_API_KEY.
+ */
+async function runOpenAIChat(params: {
+  prompt: string;
+  systemInstruction?: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+}): Promise<{ text: string; model: string; provider: "openai" }> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("MISSING_OPENAI_API_KEY");
+  const chosenModel = params.model || OPENAI_DEFAULT_MODEL;
+  const messages: Array<{ role: "system" | "user"; content: string }> = [];
+  if (params.systemInstruction) messages.push({ role: "system", content: params.systemInstruction });
+  messages.push({ role: "user", content: params.prompt });
+  const body: Record<string, unknown> = {
+    model: chosenModel,
+    messages,
+    temperature: typeof params.temperature === "number" ? params.temperature : 0.2,
+    max_tokens: params.maxTokens || 1800,
+  };
+  if (params.jsonMode) body.response_format = { type: "json_object" };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs || 30_000);
+  try {
+    const response = await fetch(OPENAI_CHAT_COMPLETIONS_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`OPENAI_HTTP_${response.status}`);
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      model?: string;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim() || "";
+    if (!text) throw new Error("OPENAI_EMPTY_RESPONSE");
+    return { text, model: data.model || chosenModel, provider: "openai" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com/chat/completions";
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
 
@@ -626,8 +677,21 @@ async function runMultiProviderChat(params: {
   jsonMode?: boolean;
   thinkingLevel?: "minimal" | "low" | "medium" | "high";
   jsonSchema?: InteractionJsonSchema;
-}): Promise<{ text: string; provider: "deepseek" | "openrouter" | "gemini"; model: string }> {
-  // DeepSeek is the first-choice text reasoning engine for independent reviews.
+}): Promise<{ text: string; provider: "openai" | "deepseek" | "openrouter" | "gemini"; model: string }> {
+  // OpenAI leads pedagogical synthesis and clear learner-facing explanations.
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      return await runOpenAIChat({
+        prompt: params.prompt,
+        systemInstruction: params.systemInstruction,
+        temperature: params.temperature,
+        jsonMode: params.jsonMode,
+      });
+    } catch {
+      // Continue to DeepSeek, then OpenRouter, then Gemini.
+    }
+  }
+  // DeepSeek provides the next reasoning route when OpenAI is unavailable.
   if (process.env.DEEPSEEK_API_KEY) {
     try {
       return await runDeepSeekChat({
