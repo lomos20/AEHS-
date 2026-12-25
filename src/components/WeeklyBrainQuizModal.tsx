@@ -1,0 +1,534 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { ACADEMIC_STAGES, AcademicStage, QuizQuestion } from '../data/curriculumData';
+import { WeeklyQuizResultItem } from '../types/virtualLife';
+import { ProtectedTextCanvas } from './ProtectedTextCanvas';
+import { formatFrenchCount } from '../utils/frenchGrammar';
+import { saveQuizHistoryRecord } from '../utils/learnerRecordSync';
+import {
+  VisualMatrixQuestion,
+  TrappedAuditQuestion,
+  VisualMatrixRenderer,
+  TrappedAuditRenderer,
+  generateVisualMatrixChallenge,
+  generateTrappedAuditChallenge,
+} from './VisualIQChallenge';
+import { IntelligenceGamePanel } from './IntelligenceGamePanel';
+import {
+  Brain,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  ArrowRight,
+  CalendarCheck,
+  ShieldAlert,
+  Play,
+} from 'lucide-react';
+
+interface WeeklyBrainQuizModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  unlockedStageIds: string[];
+  currentStage: AcademicStage;
+  lastWeeklyQuizAt: number;
+  weeklyQuizzesCompleted: number;
+  weeklyQuizHistory: WeeklyQuizResultItem[];
+  learnerName?: string;
+  onCompleteWeeklyQuiz: (scorePct: number, questionsCount: number, stageSpan: string) => void;
+}
+
+type WeeklyItem =
+  | { kind: 'standard'; sourceStage: string; q: QuizQuestion }
+  | VisualMatrixQuestion
+  | TrappedAuditQuestion;
+
+function shuffleQuestion(q: QuizQuestion): QuizQuestion {
+  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+  return {
+    ...q,
+    options: indexed.map((item) => item.text),
+    correctIndex: indexed.findIndex((item) => item.isCorrect),
+  };
+}
+
+export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
+  isOpen,
+  onClose,
+  unlockedStageIds,
+  currentStage,
+  lastWeeklyQuizAt,
+  weeklyQuizzesCompleted,
+  weeklyQuizHistory,
+  learnerName,
+  onCompleteWeeklyQuiz,
+}) => {
+  const [modalMode, setModalMode] = useState<'weekly' | 'intelligence_game'>('weekly');
+  const [phase, setPhase] = useState<'overview' | 'quiz' | 'result'>('overview');
+  const [attemptSeed, setAttemptSeed] = useState(0);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [manualAnswers, setManualAnswers] = useState<Record<number, string>>({});
+  const [secondsLeft, setSecondsLeft] = useState(40);
+  const [finalScorePct, setFinalScorePct] = useState(0);
+  const [recorded, setRecorded] = useState(false);
+
+  const daysElapsed = Math.max(0, Math.floor((Date.now() - lastWeeklyQuizAt) / 86400000));
+  const isDue = weeklyQuizzesCompleted === 0 || Date.now() - lastWeeklyQuizAt >= 7 * 86400000;
+  const daysRemaining = Math.max(0, 7 - daysElapsed);
+
+  const coveredStages = useMemo(
+    () =>
+      ACADEMIC_STAGES.filter(
+        (st) => unlockedStageIds.includes(st.id) || st.order <= currentStage.order
+      ).sort((a, b) => a.order - b.order),
+    [unlockedStageIds, currentStage.order]
+  );
+
+  const stageSpan =
+    coveredStages.length <= 1
+      ? currentStage.title
+      : `${coveredStages[0].title} -> ${currentStage.title}`;
+
+  const quizItems = useMemo<WeeklyItem[]>(() => {
+    const pastPool: { sourceStage: string; q: QuizQuestion }[] = [];
+    const currentPool: { sourceStage: string; q: QuizQuestion }[] = [];
+
+    coveredStages.forEach((st) => {
+      const targetPool = st.id === currentStage.id ? currentPool : pastPool;
+      st.courses.forEach((c) => {
+        c.quizQuestions.forEach((q) => {
+          targetPool.push({ sourceStage: `${st.title} · ${c.name}`, q: shuffleQuestion(q) });
+        });
+      });
+      st.passageExamQuestions.forEach((q) => {
+        targetPool.push({ sourceStage: `${st.title} · Synthèse`, q: shuffleQuestion(q) });
+      });
+    });
+
+    const shuffleArr = <T,>(arr: T[]): T[] => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    const pickedPast = shuffleArr(pastPool).slice(0, 3);
+    const pickedCurr = shuffleArr(currentPool).slice(0, pastPool.length > 0 ? 3 : 6);
+
+    const standardItems: WeeklyItem[] = [...pickedPast, ...pickedCurr].map((item) => ({
+      kind: 'standard',
+      sourceStage: item.sourceStage,
+      q: item.q,
+    }));
+
+    const visualMatrix = generateVisualMatrixChallenge(attemptSeed + weeklyQuizzesCompleted);
+    const trappedAudit = generateTrappedAuditChallenge(
+      currentStage.category === 'maternelle' || currentStage.category === 'primaire'
+    );
+
+    return [...standardItems, visualMatrix, trappedAudit].slice(0, 8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coveredStages, currentStage.id, currentStage.category, attemptSeed, weeklyQuizzesCompleted]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setModalMode('weekly');
+      setCurrentIdx(0);
+      setAnswers({});
+      setManualAnswers({});
+      setSecondsLeft(40);
+      setRecorded(false);
+      // Automatically open scheduled weekly quiz when due (no manual launch gate!)
+      if (isDue) {
+        setAttemptSeed((s) => s + 1);
+        setPhase('quiz');
+      } else {
+        setPhase('overview');
+      }
+    }
+  }, [isOpen, isDue]);
+
+  // Automatically program up to 2 manual-input slots on standard questions (NO user toggle)
+  const manualSlotIndices = useMemo(() => {
+    const standardIndices = quizItems
+      .map((it, idx) => (it.kind === 'standard' ? idx : -1))
+      .filter((i) => i >= 0);
+    return new Set(standardIndices.slice(0, Math.min(2, standardIndices.length)));
+  }, [quizItems]);
+
+  const computeAndFinish = (finalAnswers: Record<number, number>) => {
+    let correct = 0;
+    const fingerprints: string[] = [];
+    quizItems.forEach((item, idx) => {
+      const label = item.kind === 'standard' ? item.q.question : item.title;
+      fingerprints.push(label.toLowerCase().slice(0, 60));
+      if (item.kind === 'standard' && manualSlotIndices.has(idx)) {
+        const expected = (item.q.options[item.q.correctIndex] || '').toLowerCase().trim();
+        const typed = (manualAnswers[idx] || '').toLowerCase().trim();
+        const expectedTokens = expected.split(/\s+/).filter((t) => t.length >= 4);
+        const tokenHits = expectedTokens.filter((t) => typed.includes(t)).length;
+        const ok =
+          typed.length >= 2 &&
+          (typed === expected ||
+            expected.includes(typed) ||
+            typed.includes(expected) ||
+            (expectedTokens.length > 0 && tokenHits >= Math.ceil(expectedTokens.length * 0.5)));
+        if (ok) correct += 1;
+      } else {
+        const targetIdx = item.kind === 'standard' ? item.q.correctIndex : item.correctIndex;
+        if (finalAnswers[idx] === targetIdx) correct += 1;
+      }
+    });
+    const pct = quizItems.length > 0 ? Math.round((correct / quizItems.length) * 100) : 0;
+    setFinalScorePct(pct);
+    void saveQuizHistoryRecord({
+      quizId: `weekly_${currentStage.id}_${weeklyQuizzesCompleted + 1}`,
+      scorePct: pct,
+      manualCount: manualSlotIndices.size,
+      totalCount: quizItems.length,
+      fingerprints,
+    });
+    setPhase('result');
+  };
+
+  useEffect(() => {
+    if (!isOpen || phase !== 'quiz') return;
+    if (secondsLeft <= 0) {
+      if (currentIdx + 1 < quizItems.length) {
+        setCurrentIdx((i) => i + 1);
+        setSecondsLeft(40);
+      } else {
+        computeAndFinish(answers);
+      }
+      return;
+    }
+    const timer = setInterval(() => {
+      setSecondsLeft((s) => s - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, phase, secondsLeft, currentIdx, quizItems.length]);
+
+  if (!isOpen) return null;
+
+  const startQuiz = () => {
+    setAttemptSeed((s) => s + 1);
+    setCurrentIdx(0);
+    setAnswers({});
+    setManualAnswers({});
+    setSecondsLeft(40);
+    setRecorded(false);
+    setPhase('quiz');
+  };
+
+  const handleNextOrSubmit = () => {
+    if (currentIdx + 1 < quizItems.length) {
+      setCurrentIdx((i) => i + 1);
+      setSecondsLeft(40);
+    } else {
+      computeAndFinish(answers);
+    }
+  };
+
+  const handleSaveResult = () => {
+    if (!recorded) {
+      setRecorded(true);
+      onCompleteWeeklyQuiz(finalScorePct, quizItems.length, stageSpan);
+    }
+    onClose();
+  };
+
+  const currentItem = quizItems[currentIdx];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 select-none">
+      <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Brain className="w-5 h-5 text-[#1877F2] dark:text-[#4599FF] shrink-0" />
+            <div>
+              <h2 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                Réévaluation Cérébrale Hebdomadaire
+              </h2>
+              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                Synthèse cumulative de la 1re Maternelle jusqu’à {currentStage.title}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505] dark:hover:text-[#E4E6EB] rounded-xl hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer"
+            aria-label="Fermer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Automatic weekly status bar (no manual mode selector) */}
+        <div className="px-6 py-2.5 border-b border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between gap-2 bg-[#F0F2F5]/60 dark:bg-[#18191A]/60 text-xs">
+          <span className="font-semibold text-[#1877F2] dark:text-[#4599FF]">
+            {isDue ? 'Cycle hebdomadaire programmé automatiquement' : `Prochain cycle automatique dans ${formatFrenchCount(daysRemaining, 'jour')}`}
+          </span>
+          <span className="font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+            {formatFrenchCount(weeklyQuizzesCompleted, 'bilan validé', 'bilans validés')}
+          </span>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {modalMode === 'intelligence_game' ? (
+            <IntelligenceGamePanel currentStage={currentStage} learnerName={learnerName} />
+          ) : (
+            <>
+          {phase === 'overview' && (
+            <div className="space-y-5">
+              <div
+                className={`p-5 rounded-xl border space-y-3 ${
+                  isDue
+                    ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]/30'
+                    : 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                    <CalendarCheck className="w-4 h-4 text-[#1877F2] dark:text-[#4599FF]" />
+                    <span>
+                      {isDue
+                        ? 'Bilan hebdomadaire recommandé dès maintenant'
+                        : `Prochain cycle recommandé dans ${formatFrenchCount(daysRemaining, 'jour')}`}
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                    {formatFrenchCount(weeklyQuizzesCompleted, 'bilan validé', 'bilans validés')}
+                  </span>
+                </div>
+                <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                  Chaque semaine, votre cerveau est réévalué sur vos acquis depuis le début de votre parcours ({formatFrenchCount(coveredStages.length, 'palier couvert', 'paliers couverts')}) afin que rien ne quitte votre esprit : rappels fondamentaux, défis de classe actuelle, matrice logique visuelle QI et audit comptable/pratique piégé.
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="text-[11px] font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                    Dernier bilan : il y a {formatFrenchCount(daysElapsed, 'jour')} · Prochain déclenchement automatique dans {formatFrenchCount(daysRemaining, 'jour')}.
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
+                  Historique de rétention & scores hebdomadaires
+                </h3>
+                {weeklyQuizHistory.length === 0 ? (
+                  <div className="p-4 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                    Aucun bilan hebdomadaire enregistré pour le moment. Passez votre premier test de consolidation ci-dessus pour démarrer votre suivi cognitif.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E4E6EB] dark:divide-[#3E4042] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl overflow-hidden">
+                    {weeklyQuizHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3.5 bg-white dark:bg-[#242526] flex flex-wrap items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-semibold text-[#050505] dark:text-[#E4E6EB] truncate">
+                            {item.stageTitle}
+                          </div>
+                          <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+                            {new Date(item.completedAt).toLocaleDateString('fr-FR')} · {item.questionsCount} épreuves
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-lg font-mono font-bold tabular-nums ${
+                            item.scorePct >= 75
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          {item.scorePct}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {phase === 'quiz' && currentItem && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E4E6EB] dark:border-[#3E4042]">
+                <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                  Épreuve {currentIdx + 1} / {quizItems.length}
+                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-medium text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1">
+                    <ShieldAlert className="w-3.5 h-3.5" /> Mode anti-copie actif
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1 tabular-nums ${
+                      secondsLeft <= 10
+                        ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300'
+                        : 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    {secondsLeft}s
+                  </span>
+                </div>
+              </div>
+
+              {currentItem.kind === 'visual_matrix' ? (
+                <VisualMatrixRenderer
+                  challenge={currentItem}
+                  selectedOption={answers[currentIdx]}
+                  onSelect={(optIdx) => setAnswers((prev) => ({ ...prev, [currentIdx]: optIdx }))}
+                />
+              ) : currentItem.kind === 'trapped_audit' ? (
+                <TrappedAuditRenderer
+                  challenge={currentItem}
+                  selectedOption={answers[currentIdx]}
+                  onSelect={(optIdx) => setAnswers((prev) => ({ ...prev, [currentIdx]: optIdx }))}
+                />
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                      Origine : {currentItem.sourceStage}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] font-semibold">
+                      {manualSlotIndices.has(currentIdx)
+                        ? 'Format programmé : saisie manuelle'
+                        : 'Format programmé : QCM'}
+                    </span>
+                  </div>
+                  <div className="p-4 bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl">
+                    <ProtectedTextCanvas text={currentItem.q.question} fontSize={14} />
+                  </div>
+                  {manualSlotIndices.has(currentIdx) ? (
+                    <textarea
+                      rows={3}
+                      value={manualAnswers[currentIdx] || ''}
+                      onChange={(e) =>
+                        setManualAnswers((prev) => ({ ...prev, [currentIdx]: e.target.value }))
+                      }
+                      placeholder="Saisissez votre réponse directement avec vos mots ou votre résultat..."
+                      className="w-full p-3.5 rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#18191A] text-xs sm:text-sm text-[#050505] dark:text-[#E4E6EB]"
+                    />
+                  ) : (
+                    <div className="space-y-2">
+                      {currentItem.q.options.map((opt, idx) => {
+                        const selected = answers[currentIdx] === idx;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setAnswers((prev) => ({ ...prev, [currentIdx]: idx }))}
+                            className={`w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] text-[#050505] dark:text-[#E4E6EB] font-semibold'
+                                : 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleNextOrSubmit}
+                  className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>
+                    {currentIdx + 1 < quizItems.length
+                      ? 'Question suivante'
+                      : 'Terminer et calculer le bilan'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'result' && (
+            <div className="space-y-5">
+              <div
+                className={`p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
+                  finalScorePct >= 75
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  {finalScorePct >= 75 ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-6 h-6 text-amber-700 dark:text-amber-400 shrink-0" />
+                  )}
+                  <div>
+                    <div className="text-sm font-bold">
+                      Score de Rétention Hebdomadaire : {finalScorePct}%
+                    </div>
+                    <p className="text-xs opacity-90 mt-0.5">
+                      {finalScorePct >= 75
+                        ? 'Mémoire solide confirmée sur l’ensemble de vos classes précédentes et actuelles.'
+                        : 'Quelques notions anciennes demandent une relecture ciblée en classe pour rester ancrées.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveResult}
+                  className="px-4 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Enregistrer mon bilan hebdomadaire
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB] uppercase tracking-wider">
+                  Corrigé explicatif
+                </h3>
+                {quizItems.map((item, idx) => {
+                  const targetIdx = item.kind === 'standard' ? item.q.correctIndex : item.correctIndex;
+                  const ok = answers[idx] === targetIdx;
+                  const title = item.kind === 'standard' ? item.q.question : item.title;
+                  const expl = item.kind === 'standard' ? item.q.explanation : item.explanation;
+                  return (
+                    <div
+                      key={idx}
+                      className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+                        ok
+                          ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800'
+                          : 'bg-red-50/40 dark:bg-red-950/20 border-red-200 dark:border-red-800'
+                      }`}
+                    >
+                      <div className="font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                        {idx + 1}. {title}
+                      </div>
+                      <p className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">{expl}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

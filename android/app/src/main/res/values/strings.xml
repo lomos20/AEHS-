@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AEHS Académie</string>
+    <string name="title_activity_main">AEHS Académie</string>
+    <string name="package_name">cd.aehs.academy</string>
+    <string name="custom_url_scheme">cd.aehs.academy</string>
+</resources>

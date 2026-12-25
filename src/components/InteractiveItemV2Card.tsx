@@ -1,0 +1,552 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ItemV2,
+  OptionV2,
+  ScoreResponseV2,
+  ScoringResultV2,
+  renderItemOptions,
+  scoreItemV2,
+} from '../engine/assessmentEngineV2';
+import { PositionBag, seededShuffle, hashSeed } from '../engine/seededRandom';
+import { getMisconceptionMeta } from '../engine/errorTaxonomy';
+import {
+  CheckCircle2,
+  AlertCircle,
+  ArrowUp,
+  ArrowDown,
+  Sparkles,
+  Scale,
+  AlertTriangle,
+} from 'lucide-react';
+
+interface InteractiveItemV2CardProps {
+  item: ItemV2;
+  learnerId: string;
+  attemptSeed: string | number;
+  positionBag?: PositionBag;
+  onScored?: (item: ItemV2, result: ScoringResultV2, response: ScoreResponseV2) => void;
+}
+
+export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
+  item,
+  learnerId,
+  attemptSeed,
+  positionBag,
+  onScored,
+}) => {
+  const localBag = useMemo(() => positionBag || new PositionBag(), [positionBag]);
+
+  const renderedMcq = useMemo(() => {
+    if (!item.options || item.options.length === 0) return null;
+    return renderItemOptions(item, learnerId, attemptSeed, localBag);
+  }, [item, learnerId, attemptSeed, localBag]);
+
+  const initialOrderIds = useMemo(() => {
+    if (!item.orderItems) return [];
+    const seed = hashSeed(`${learnerId}::order::${item.id}::${attemptSeed}`);
+    return seededShuffle(item.orderItems, seed).map((x) => x.id);
+  }, [item.id, item.orderItems, learnerId, attemptSeed]);
+
+  const shuffledRightChoices = useMemo(() => {
+    if (!item.matchPairs) return [];
+    const seed = hashSeed(`${learnerId}::match::${item.id}::${attemptSeed}`);
+    return seededShuffle(
+      item.matchPairs.map((p) => p.right),
+      seed
+    );
+  }, [item.id, item.matchPairs, learnerId, attemptSeed]);
+
+  const [selectedSingleId, setSelectedSingleId] = useState<string>('');
+  const [selectedMultiIds, setSelectedMultiIds] = useState<string[]>([]);
+  const [tfAnswer, setTfAnswer] = useState<boolean | undefined>(undefined);
+  const [tfJustId, setTfJustId] = useState<string>('');
+  const [orderedIds, setOrderedIds] = useState<string[]>(initialOrderIds);
+  const [matchedPairs, setMatchedPairs] = useState<Record<string, string>>({});
+  const [clozeAnswers, setClozeAnswers] = useState<Record<string, string>>({});
+  const [numericRawInput, setNumericRawInput] = useState<string>('');
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string>('');
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
+  const [shortText, setShortText] = useState<string>('');
+  const [result, setResult] = useState<ScoringResultV2 | null>(null);
+
+  const toggleMulti = (id: string) => {
+    if (result) return;
+    setSelectedMultiIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const moveOrder = (idx: number, dir: -1 | 1) => {
+    if (result) return;
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= orderedIds.length) return;
+    const copy = [...orderedIds];
+    [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+    setOrderedIds(copy);
+  };
+
+  const handleValidate = async () => {
+    if (result) return;
+    if (item.type === 'short_open' && shortText.trim().length > 0) {
+      try {
+        const res = await fetch('/api/ai-correct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            learnerName: learnerId,
+            learnerAge: 18,
+            stageTitle: 'Cursus AEHS',
+            prompt: item.stem,
+            learnerInput: shortText,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const scored: ScoringResultV2 = {
+            isCorrect: data.passed,
+            score: data.scorePct / 100,
+            feedback: data.feedback,
+            detectedMisconceptionIds: [],
+          };
+          setResult(scored);
+          onScored?.(item, scored, {
+            selectedOptionId: selectedSingleId,
+            selectedOptionIds: selectedMultiIds,
+            tfAnswer,
+            tfJustificationId: tfJustId,
+            orderedIds,
+            matchedPairs,
+            clozeAnswers,
+            numericRawInput,
+            selectedSegmentId,
+            selectedBranchId,
+            shortText,
+          });
+          return;
+        }
+      } catch (err) {
+        console.error('AI correction error:', err);
+      }
+    }
+    const response: ScoreResponseV2 = {
+      selectedOptionId: selectedSingleId,
+      selectedOptionIds: selectedMultiIds,
+      tfAnswer,
+      tfJustificationId: tfJustId,
+      orderedIds,
+      matchedPairs,
+      clozeAnswers,
+      numericRawInput,
+      selectedSegmentId,
+      selectedBranchId,
+      shortText,
+    };
+    const scored = scoreItemV2(item, response);
+    setResult(scored);
+    onScored?.(item, scored, response);
+  };
+
+  const canSubmit = useMemo(() => {
+    if (result) return false;
+    switch (item.type) {
+      case 'single':
+      case 'speed':
+      case 'case':
+        return Boolean(selectedSingleId);
+      case 'multi':
+        return selectedMultiIds.length > 0;
+      case 'tf_just':
+        return tfAnswer !== undefined && Boolean(tfJustId);
+      case 'order':
+        return orderedIds.length > 0;
+      case 'match':
+        return Boolean(item.matchPairs?.every((p) => Boolean(matchedPairs[p.id])));
+      case 'cloze':
+        return Boolean(item.cloze?.blanks.every((b) => Boolean(clozeAnswers[b.id])));
+      case 'numeric':
+        return numericRawInput.trim().length > 0;
+      case 'find_error':
+        return Boolean(selectedSegmentId);
+      case 'decision':
+        return Boolean(selectedBranchId);
+      case 'short_open':
+        return shortText.trim().length >= 8;
+      default:
+        return false;
+    }
+  }, [
+    result,
+    item,
+    selectedSingleId,
+    selectedMultiIds,
+    tfAnswer,
+    tfJustId,
+    orderedIds,
+    matchedPairs,
+    clozeAnswers,
+    numericRawInput,
+    selectedSegmentId,
+    selectedBranchId,
+    shortText,
+  ]);
+
+  return (
+    <div className="rounded-xl border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#242526] p-4 space-y-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+          <Sparkles className="w-4 h-4" />
+          <span>{item.type.toUpperCase()}</span>
+          <span className="text-[#65676B] dark:text-[#B0B3B8]">· Bloom : {item.bloom}</span>
+        </div>
+        {item.needsReview && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+            <AlertTriangle className="w-3 h-3" /> Contenu juridique/fiscal à valider
+          </span>
+        )}
+      </div>
+
+      <p className="text-sm font-semibold text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+        {item.stem}
+      </p>
+
+      {(item.type === 'single' || item.type === 'speed' || item.type === 'case') &&
+        renderedMcq && (
+          <div className="space-y-2">
+            {renderedMcq.options.map((opt: OptionV2, idx: number) => {
+              const letter = String.fromCharCode(65 + idx);
+              const isSelected = selectedSingleId === opt.id;
+              let cls =
+                'border-[#CED0D4] dark:border-[#3E4042] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]';
+              if (result) {
+                if (opt.correct) {
+                  cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30';
+                } else if (isSelected && !opt.correct) {
+                  cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/30';
+                }
+              } else if (isSelected) {
+                cls = 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]';
+              }
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={Boolean(result)}
+                  onClick={() => setSelectedSingleId(opt.id)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm transition cursor-pointer flex items-start gap-2.5 ${cls}`}
+                >
+                  <span className="font-bold text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
+                    {letter}
+                  </span>
+                  <span className="text-[#050505] dark:text-[#E4E6EB]">{opt.text}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+      {item.type === 'multi' && renderedMcq && (
+        <div className="space-y-2">
+          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            {item.hideCorrectCountHint
+              ? 'Plusieurs réponses peuvent être exactes (nombre exact non communiqué). Notation partielle appliquée.'
+              : 'Sélectionne toutes les réponses exactes.'}
+          </p>
+          {renderedMcq.options.map((opt: OptionV2) => {
+            const checked = selectedMultiIds.includes(opt.id);
+            return (
+              <label
+                key={opt.id}
+                className={`flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg border text-sm cursor-pointer ${
+                  result
+                    ? opt.correct
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                      : checked
+                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30'
+                      : 'border-[#CED0D4] dark:border-[#3E4042]'
+                    : checked
+                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
+                    : 'border-[#CED0D4] dark:border-[#3E4042]'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={Boolean(result)}
+                  onChange={() => toggleMulti(opt.id)}
+                  className="mt-1"
+                />
+                <span className="text-[#050505] dark:text-[#E4E6EB]">{opt.text}</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {item.type === 'tf_just' && item.tfJust && (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            {[
+              { label: 'Vrai', val: true },
+              { label: 'Faux', val: false },
+            ].map((btn) => (
+              <button
+                key={btn.label}
+                type="button"
+                disabled={Boolean(result)}
+                onClick={() => setTfAnswer(btn.val)}
+                className={`flex-1 py-2 rounded-lg border text-sm font-semibold cursor-pointer ${
+                  tfAnswer === btn.val
+                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2]'
+                    : 'border-[#CED0D4] dark:border-[#3E4042] text-[#050505] dark:text-[#E4E6EB]'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-[#65676B] dark:text-[#B0B3B8]">
+              Justification :
+            </p>
+            {item.tfJust.justifications.map((j) => (
+              <button
+                key={j.id}
+                type="button"
+                disabled={Boolean(result)}
+                onClick={() => setTfJustId(j.id)}
+                className={`w-full text-left px-3 py-2 rounded-lg border text-xs cursor-pointer ${
+                  tfJustId === j.id
+                    ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
+                    : 'border-[#CED0D4] dark:border-[#3E4042]'
+                } text-[#050505] dark:text-[#E4E6EB]`}
+              >
+                {j.text}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {item.type === 'order' && item.orderItems && (
+        <div className="space-y-2">
+          {orderedIds.map((id, idx) => {
+            const obj = item.orderItems!.find((x) => x.id === id);
+            if (!obj) return null;
+            return (
+              <div
+                key={id}
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F8F9FA] dark:bg-[#1C1D1E]"
+              >
+                <span className="text-xs font-bold text-[#1877F2]">#{idx + 1}</span>
+                <span className="flex-1 text-sm text-[#050505] dark:text-[#E4E6EB]">
+                  {obj.label}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={Boolean(result) || idx === 0}
+                    onClick={() => moveOrder(idx, -1)}
+                    aria-label="Monter"
+                    className="p-1.5 rounded border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(result) || idx === orderedIds.length - 1}
+                    onClick={() => moveOrder(idx, 1)}
+                    aria-label="Descendre"
+                    className="p-1.5 rounded border border-[#CED0D4] dark:border-[#3E4042] disabled:opacity-40 cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {item.type === 'match' && item.matchPairs && (
+        <div className="space-y-2">
+          {item.matchPairs.map((pair) => (
+            <div key={pair.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+              <div className="px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                {pair.left}
+              </div>
+              <select
+                disabled={Boolean(result)}
+                value={matchedPairs[pair.id] || ''}
+                onChange={(e) =>
+                  setMatchedPairs((prev) => ({ ...prev, [pair.id]: e.target.value }))
+                }
+                className="px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-xs text-[#050505] dark:text-[#E4E6EB]"
+              >
+                <option value="">— Associer —</option>
+                {shuffledRightChoices.map((rc) => (
+                  <option key={rc} value={rc}>
+                    {rc}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {item.type === 'cloze' && item.cloze && (
+        <div className="space-y-2">
+          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            {item.cloze.textWithPlaceholders}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {item.cloze.blanks.map((b, i) => (
+              <div key={b.id} className="space-y-1">
+                <label className="text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]">
+                  Trou #{i + 1}
+                </label>
+                <select
+                  disabled={Boolean(result)}
+                  value={clozeAnswers[b.id] || ''}
+                  onChange={(e) =>
+                    setClozeAnswers((prev) => ({ ...prev, [b.id]: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-xs text-[#050505] dark:text-[#E4E6EB]"
+                >
+                  <option value="">— Choisir —</option>
+                  {b.choices.map((ch) => (
+                    <option key={ch} value={ch}>
+                      {ch}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {item.type === 'numeric' && item.numeric && (
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            disabled={Boolean(result)}
+            value={numericRawInput}
+            onChange={(e) => setNumericRawInput(e.target.value)}
+            placeholder={`Réponse numérique${item.numeric.unit ? ` (ex: 60 000 ${item.numeric.unit})` : ''}`}
+            className="flex-1 px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-sm text-[#050505] dark:text-[#E4E6EB]"
+          />
+          {item.numeric.unit && (
+            <span className="text-xs font-bold text-[#65676B] dark:text-[#B0B3B8]">
+              {item.numeric.unit}
+            </span>
+          )}
+        </div>
+      )}
+
+      {item.type === 'find_error' && item.findError && (
+        <div className="space-y-2">
+          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            Clique sur le segment ou la ligne qui contient l’erreur :
+          </p>
+          {item.findError.segments.map((seg) => (
+            <button
+              key={seg.id}
+              type="button"
+              disabled={Boolean(result)}
+              onClick={() => setSelectedSegmentId(seg.id)}
+              className={`w-full text-left px-3 py-2 rounded-lg border text-xs cursor-pointer ${
+                result && seg.isError
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                  : selectedSegmentId === seg.id
+                  ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
+                  : 'border-[#CED0D4] dark:border-[#3E4042]'
+              } text-[#050505] dark:text-[#E4E6EB]`}
+            >
+              {seg.text}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {item.type === 'decision' && item.decisionBranches && (
+        <div className="space-y-2">
+          {item.decisionBranches.map((br) => (
+            <button
+              key={br.id}
+              type="button"
+              disabled={Boolean(result)}
+              onClick={() => setSelectedBranchId(br.id)}
+              className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-sm cursor-pointer flex items-center justify-between gap-2 ${
+                selectedBranchId === br.id
+                  ? 'border-[#1877F2] bg-[#E7F3FF] dark:bg-[#263951]'
+                  : 'border-[#CED0D4] dark:border-[#3E4042]'
+              } text-[#050505] dark:text-[#E4E6EB]`}
+            >
+              <span className="flex items-center gap-2">
+                <Scale className="w-4 h-4 text-[#1877F2]" />
+                {br.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {item.type === 'short_open' && item.shortOpenRubric && (
+        <textarea
+          rows={3}
+          disabled={Boolean(result)}
+          value={shortText}
+          onChange={(e) => setShortText(e.target.value)}
+          placeholder={`Rédige ta réponse structurée (${item.shortOpenRubric.minWords} mots minimum)…`}
+          className="w-full px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-white dark:bg-[#1C1D1E] text-sm text-[#050505] dark:text-[#E4E6EB]"
+        />
+      )}
+
+      {!result ? (
+        <button
+          type="button"
+          disabled={!canSubmit}
+          onClick={handleValidate}
+          className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+        >
+          Valider ma réponse
+        </button>
+      ) : (
+        <div
+          className={`p-3 rounded-lg border text-xs space-y-1.5 ${
+            result.isCorrect
+              ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+              : 'border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 font-bold">
+            {result.isCorrect ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+            )}
+            <span>
+              {result.isCorrect
+                ? `Bravo ! Score : ${Math.round(result.score * 100)} %`
+                : `Score partiel/essai : ${Math.round(result.score * 100)} %`}
+            </span>
+          </div>
+          <p>{result.feedback}</p>
+          {result.detectedMisconceptionIds.length > 0 && (
+            <div className="pt-1 border-t border-black/10 dark:border-white/10">
+              {result.detectedMisconceptionIds.map((mid) => {
+                const meta = getMisconceptionMeta(mid);
+                return (
+                  <p key={mid} className="font-medium">
+                    Point de vigilance ({meta.id}) — {meta.label} : {meta.remediationRule}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

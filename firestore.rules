@@ -1,0 +1,834 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameId(username) {
+      return username is string && username.size() >= 3 && username.size() <= 30 && username.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidCertId(certCode) {
+      return certCode is string && certCode.size() >= 6 && certCode.size() <= 64 && certCode.matches('^AEHS-[A-Z0-9_\\-]+$');
+    }
+
+    function isValidPhotoUrl(photoUrl) {
+      return photoUrl is string
+        && photoUrl.size() <= 40000
+        && (
+          photoUrl.size() == 0
+          || photoUrl.matches('^https://.*')
+          || photoUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isValidLinkedinUrl(url) {
+      return url is string
+        && url.size() <= 240
+        && (
+          url.size() == 0
+          || url.matches('^https://(www\\.)?linkedin\\.com/.*')
+        );
+    }
+
+    function isValidSkills(skills) {
+      return skills is map
+        && skills.keys().hasAll(['langage', 'logique', 'economie', 'social'])
+        && skills.keys().hasOnly(['langage', 'logique', 'economie', 'social'])
+        && skills.langage is int && skills.langage >= 0 && skills.langage <= 100
+        && skills.logique is int && skills.logique >= 0 && skills.logique <= 100
+        && skills.economie is int && skills.economie >= 0 && skills.economie <= 100
+        && skills.social is int && skills.social >= 0 && skills.social <= 100;
+    }
+
+    function isValidStringArray(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() >= minLen
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 80));
+    }
+
+    function isValidUserCore(data, userId) {
+      return data.keys().size() <= 60
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.learnerName is string && data.learnerName.size() >= 1 && data.learnerName.size() <= 80
+        && data.bio is string && data.bio.size() <= 400
+        && isValidPhotoUrl(data.photoUrl)
+        && data.headline is string && data.headline.size() <= 120
+        && data.location is string && data.location.size() <= 80
+        && isValidLinkedinUrl(data.linkedinUrl)
+        && data.themePreference is string && (data.themePreference == 'light' || data.themePreference == 'dark')
+        && data.startingAge is int && (data.startingAge == 2 || data.startingAge == 3)
+        && data.age is int && data.age >= 2 && data.age <= 65
+        && data.schoolYear is int && data.schoolYear >= 1 && data.schoolYear <= 40
+        && data.virtualDay is int && data.virtualDay >= 1 && data.virtualDay <= 10000
+        && data.dailyEnergy is int && data.dailyEnergy >= 0 && data.dailyEnergy <= 100
+        && data.currentStageId is string && data.currentStageId.size() >= 1 && data.currentStageId.size() <= 40 && data.currentStageId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidStringArray(data.unlockedStageIds, 1, 20)
+        && isValidSkills(data.skills)
+        && data.leaderboardOptIn is bool
+        && (!('xpPoints' in data) || (data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 1000000))
+        && (!('studyCadence' in data) || data.studyCadence is map)
+        && (!('justifiedPause' in data) || data.justifiedPause is map)
+        && (!('isMinorProtected' in data)
+          || !(data.isMinorProtected is bool)
+          || data.isMinorProtected == false
+          || (
+            data.leaderboardOptIn == false
+            && (!('portfolioOptIn' in data) || data.portfolioOptIn == false)
+            && (!('username' in data) || (data.username is string && data.username.size() == 0))
+          ));
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'age', 'day', 'stageTitle', 'text', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'age', 'day', 'stageTitle', 'text', 'createdAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.age is int && data.age >= 2 && data.age <= 65
+        && data.day is int && data.day >= 1 && data.day <= 10000
+        && data.stageTitle is string && data.stageTitle.size() >= 1 && data.stageTitle.size() <= 120
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicCertificate(data, certCode) {
+      return data.keys().hasAll([
+          'certCode', 'ownerUid', 'holderName', 'milestoneTitle',
+          'stageTitle', 'totalHours', 'issuedYear', 'issuedAt'
+        ])
+        && data.keys().hasOnly([
+          'certCode', 'ownerUid', 'holderName', 'milestoneTitle',
+          'stageTitle', 'totalHours', 'issuedYear', 'signatureHash',
+          'isInternalAttestation', 'issuedAt'
+        ])
+        && data.certCode == certCode
+        && isValidId(data.ownerUid)
+        && data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 80
+        && data.milestoneTitle is string && data.milestoneTitle.size() >= 1 && data.milestoneTitle.size() <= 140
+        && data.stageTitle is string && data.stageTitle.size() >= 1 && data.stageTitle.size() <= 140
+        && data.totalHours is int && data.totalHours >= 0 && data.totalHours <= 10000
+        && data.issuedYear is int && data.issuedYear >= 1 && data.issuedYear <= 40
+        && data.issuedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'optIn', 'displayName', 'photoUrl', 'currentStageTitle',
+          'stageOrder', 'totalHours', 'juriesPassed', 'weeklyQuizzesPassed',
+          'lastMilestone', 'meritScore', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'optIn', 'displayName', 'username', 'photoUrl', 'currentStageTitle',
+          'stageOrder', 'totalHours', 'juriesPassed', 'weeklyQuizzesPassed',
+          'lastMilestone', 'meritScore', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.optIn == true
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidPhotoUrl(data.photoUrl)
+        && data.currentStageTitle is string && data.currentStageTitle.size() >= 1 && data.currentStageTitle.size() <= 140
+        && data.stageOrder is int && data.stageOrder >= 1 && data.stageOrder <= 20
+        && data.totalHours is int && data.totalHours >= 0 && data.totalHours <= 10000
+        && data.juriesPassed is int && data.juriesPassed >= 0 && data.juriesPassed <= 30
+        && data.weeklyQuizzesPassed is int && data.weeklyQuizzesPassed >= 0 && data.weeklyQuizzesPassed <= 1000
+        && data.lastMilestone is string && data.lastMilestone.size() <= 180
+        && data.meritScore is int && data.meritScore >= 0 && data.meritScore <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveMilestone(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'stageTitle', 'summary', 'category', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'stageTitle', 'summary', 'category', 'createdAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.stageTitle is string && data.stageTitle.size() >= 1 && data.stageTitle.size() <= 140
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.category is string
+        && (data.category == 'promotion' || data.category == 'weekly_quiz' || data.category == 'jury' || data.category == 'enterprise' || data.category == 'eloquence' || data.category == 'study')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUsernameDoc(data, username) {
+      return data.keys().hasAll(['username', 'uid', 'displayName', 'stageTitle', 'isMinor', 'createdAt'])
+        && data.keys().hasOnly(['username', 'uid', 'displayName', 'stageTitle', 'isMinor', 'createdAt'])
+        && data.username == username
+        && isValidUsernameId(data.username)
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.stageTitle is string && data.stageTitle.size() >= 1 && data.stageTitle.size() <= 140
+        && data.isMinor is bool
+        && data.isMinor == false
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPresence(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayLabel', 'username', 'isMinor', 'isOnline',
+          'stageTitle', 'lastSeenAtMs', 'disconnectedAtMs', 'sessionStartedAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayLabel', 'username', 'isMinor', 'isOnline',
+          'stageTitle', 'lastSeenAtMs', 'disconnectedAtMs', 'sessionStartedAtMs', 'updatedAt'
+        ])
+        && data.uid == userId && isValidId(data.uid)
+        && data.displayLabel is string && data.displayLabel.size() >= 1 && data.displayLabel.size() <= 80
+        && data.username is string && data.username.size() <= 32
+        && data.isMinor is bool
+        && (!data.isMinor || data.username.size() == 0)
+        && data.isOnline is bool
+        && data.stageTitle is string && data.stageTitle.size() >= 1 && data.stageTitle.size() <= 140
+        && data.lastSeenAtMs is int && data.lastSeenAtMs >= 0
+        && data.disconnectedAtMs is int && data.disconnectedAtMs >= 0
+        && data.sessionStartedAtMs is int && data.sessionStartedAtMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnterpriseRanking(data, rankingId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'ownerName', 'companyName', 'sector', 'performanceScore',
+          'cashCdf', 'equityCdf', 'monthlyRevenueCdf', 'employeesCount',
+          'taxComplianceScore', 'reputationScore', 'isBankrupt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerName', 'companyName', 'sector', 'performanceScore',
+          'cashCdf', 'equityCdf', 'monthlyRevenueCdf', 'employeesCount',
+          'taxComplianceScore', 'reputationScore', 'isBankrupt', 'updatedAt'
+        ])
+        && data.id == rankingId
+        && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 80
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60
+        && data.performanceScore is int && data.performanceScore >= 0 && data.performanceScore <= 10000
+        && data.cashCdf is int
+        && data.equityCdf is int
+        && data.monthlyRevenueCdf is int && data.monthlyRevenueCdf >= 0
+        && data.employeesCount is int && data.employeesCount >= 1 && data.employeesCount <= 5000
+        && data.taxComplianceScore is int && data.taxComplianceScore >= 0 && data.taxComplianceScore <= 100
+        && data.reputationScore is int && data.reputationScore >= 0 && data.reputationScore <= 100
+        && data.isBankrupt is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRepublicRole(data, roleId) {
+      return data.keys().hasAll([
+          'roleId', 'roleTitle', 'holderType', 'holderUid', 'holderUsername',
+          'holderName', 'recommendedByUsername', 'competenceScore', 'lastPolicySummary', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roleId', 'roleTitle', 'holderType', 'holderUid', 'holderUsername',
+          'holderName', 'recommendedByUsername', 'competenceScore', 'lastPolicySummary', 'updatedAt'
+        ])
+        && data.roleId == roleId
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 100
+        && data.holderType is string && (data.holderType == 'ai' || data.holderType == 'user')
+        && data.holderUid is string && data.holderUid.size() <= 128
+        && data.holderUsername is string && data.holderUsername.size() <= 32
+        && data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 80
+        && data.recommendedByUsername is string && data.recommendedByUsername.size() <= 32
+        && data.competenceScore is int && data.competenceScore >= 0 && data.competenceScore <= 100
+        && data.lastPolicySummary is string && data.lastPolicySummary.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCurriculumProposal(data, proposalId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'title', 'targetStageId',
+          'targetCourseId', 'summary', 'bloomLevel', 'beforeAfterReason', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'title', 'targetStageId',
+          'targetCourseId', 'summary', 'bloomLevel', 'beforeAfterReason', 'status', 'createdAt'
+        ])
+        && data.id == proposalId
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.targetStageId is string && data.targetStageId.size() >= 1 && data.targetStageId.size() <= 40
+        && data.targetCourseId is string && data.targetCourseId.size() >= 1 && data.targetCourseId.size() <= 60
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 800
+        && data.bloomLevel is string && data.bloomLevel.size() >= 1 && data.bloomLevel.size() <= 60
+        && data.beforeAfterReason is string && data.beforeAfterReason.size() >= 1 && data.beforeAfterReason.size() <= 500
+        && data.status is string && (data.status == 'Brouillon' || data.status == 'En verification' || data.status == 'Valide' || data.status == 'Publie')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupportClaim(data, claimId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'authorName', 'category', 'subject', 'description',
+          'aiResolution', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'authorName', 'category', 'subject', 'description',
+          'aiResolution', 'status', 'createdAt'
+        ])
+        && data.id == claimId
+        && isValidId(data.uid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.category is string && (data.category == 'note_jury' || data.category == 'contenu_cours' || data.category == 'bug_technique' || data.category == 'suggestion')
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1000
+        && data.aiResolution is string && data.aiResolution.size() >= 1 && data.aiResolution.size() <= 1000
+        && data.status is string && (data.status == 'En traitement IA' || data.status == 'Resolu par IA')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReputationMap(rep) {
+      return rep is map
+        && rep.keys().hasAll(['academique', 'entrepreneurial', 'leadership', 'ethique'])
+        && rep.keys().hasOnly(['academique', 'entrepreneurial', 'leadership', 'ethique'])
+        && rep.academique is int && rep.academique >= 0 && rep.academique <= 100
+        && rep.entrepreneurial is int && rep.entrepreneurial >= 0 && rep.entrepreneurial <= 100
+        && rep.leadership is int && rep.leadership >= 0 && rep.leadership <= 100
+        && rep.ethique is int && rep.ethique >= 0 && rep.ethique <= 100;
+    }
+
+    function isValidPublicPortfolio(data, username) {
+      return data.keys().hasAll([
+          'username', 'ownerUid', 'displayName', 'headline', 'location',
+          'currentStageTitle', 'totalHours', 'aehsCoins', 'tierLabel',
+          'reputationIndices', 'enterpriseCount', 'attestedStages',
+          'isMinor', 'optIn', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'username', 'ownerUid', 'displayName', 'headline', 'location',
+          'currentStageTitle', 'totalHours', 'aehsCoins', 'tierLabel',
+          'reputationIndices', 'enterpriseCount', 'attestedStages',
+          'isMinor', 'optIn', 'updatedAt'
+        ])
+        && data.username == username
+        && isValidUsernameId(data.username)
+        && isValidId(data.ownerUid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.headline is string && data.headline.size() <= 140
+        && data.location is string && data.location.size() <= 80
+        && data.currentStageTitle is string && data.currentStageTitle.size() >= 1 && data.currentStageTitle.size() <= 140
+        && data.totalHours is int && data.totalHours >= 0 && data.totalHours <= 20000
+        && data.aehsCoins is int && data.aehsCoins == 0
+        && data.tierLabel is string && data.tierLabel.size() >= 1 && data.tierLabel.size() <= 60
+        && isValidReputationMap(data.reputationIndices)
+        && data.enterpriseCount is int && data.enterpriseCount >= 0 && data.enterpriseCount <= 20
+        && isValidStringArray(data.attestedStages, 0, 20)
+        && data.isMinor is bool && data.isMinor == false
+        && data.optIn is bool && data.optIn == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearnerAttempt(data, userId) {
+      return data.keys().hasAll(['uid', 'kind', 'refId', 'stageId', 'scorePct', 'assisted', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'kind', 'refId', 'stageId', 'competencyId', 'scorePct', 'assisted', 'rubricVersion', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.kind is string && (data.kind == 'exercise' || data.kind == 'quiz' || data.kind == 'exam' || data.kind == 'practice' || data.kind == 'capstone' || data.kind == 'oral')
+        && data.refId is string && data.refId.size() >= 1 && data.refId.size() <= 120
+        && data.stageId is string && data.stageId.size() >= 1 && data.stageId.size() <= 60
+        && (!('competencyId' in data) || (data.competencyId is string && data.competencyId.size() <= 60))
+        && data.scorePct is int && data.scorePct >= 0 && data.scorePct <= 100
+        && data.assisted is bool
+        && (!('rubricVersion' in data) || (data.rubricVersion is string && data.rubricVersion.size() <= 40))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLearnerSubmission(data, userId) {
+      return data.keys().hasAll(['uid', 'kind', 'refId', 'title', 'scorePct', 'wordCount', 'version', 'gradingSource', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'kind', 'refId', 'title', 'excerpt', 'scorePct', 'wordCount', 'version', 'gradingSource', 'rubricSummary', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.kind is string && (data.kind == 'tutorial_project' || data.kind == 'internship' || data.kind == 'mission' || data.kind == 'practice_text')
+        && data.refId is string && data.refId.size() >= 1 && data.refId.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 20000))
+        && data.scorePct is int && data.scorePct >= 0 && data.scorePct <= 100
+        && data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.gradingSource is string && data.gradingSource.size() >= 1 && data.gradingSource.size() <= 40
+        && (!('rubricSummary' in data) || (data.rubricSummary is string && data.rubricSummary.size() <= 4000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSeenFingerprint(data, userId) {
+      return data.keys().hasAll(['uid', 'scope', 'fingerprintsJson', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'scope', 'fingerprintsJson', 'updatedAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 80
+        && data.fingerprintsJson is string && data.fingerprintsJson.size() >= 2 && data.fingerprintsJson.size() <= 20000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStructuredDraft(data, userId) {
+      return data.keys().hasAll(['uid', 'projectId', 'version', 'documentJson', 'wordCount', 'pageEstimate', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'projectId', 'version', 'documentJson', 'plainText', 'wordCount', 'pageEstimate', 'status', 'updatedAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 120
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.documentJson is string && data.documentJson.size() >= 2 && data.documentJson.size() <= 40000
+        && (!('plainText' in data) || (data.plainText is string && data.plainText.size() <= 40000))
+        && data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000
+        && data.pageEstimate is int && data.pageEstimate >= 0 && data.pageEstimate <= 2000
+        && data.status is string && (data.status == 'draft' || data.status == 'review' || data.status == 'submitted')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompetencyProgressDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'competencyId', 'attempts', 'successfulAttempts', 'masteryLevel', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'competencyId', 'attempts', 'successfulAttempts', 'masteryLevel', 'retentionScore', 'status', 'updatedAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.competencyId is string && data.competencyId.size() >= 1 && data.competencyId.size() <= 60
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 100000
+        && data.successfulAttempts is int && data.successfulAttempts >= 0 && data.successfulAttempts <= 100000
+        && data.masteryLevel is int && data.masteryLevel >= 0 && data.masteryLevel <= 100
+        && (!('retentionScore' in data) || (data.retentionScore is int && data.retentionScore >= 0 && data.retentionScore <= 100))
+        && data.status is string && (data.status == 'not_started' || data.status == 'learning' || data.status == 'provisional' || data.status == 'mastered')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPsychometricAttemptDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'testVersion', 'ageAtTesting', 'stageId', 'status', 'provisionalScore', 'domainSummaryJson', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'testVersion', 'ageAtTesting', 'stageId', 'status', 'provisionalScore', 'domainSummaryJson', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.testVersion is string && data.testVersion.size() >= 1 && data.testVersion.size() <= 40
+        && data.ageAtTesting is int && data.ageAtTesting >= 2 && data.ageAtTesting <= 110
+        && data.stageId is string && data.stageId.size() >= 1 && data.stageId.size() <= 40
+        && data.status is string && (data.status == 'in_progress' || data.status == 'submitted' || data.status == 'invalidated')
+        && data.provisionalScore is int && data.provisionalScore >= 0 && data.provisionalScore <= 100
+        && data.domainSummaryJson is string && data.domainSummaryJson.size() >= 2 && data.domainSummaryJson.size() <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuizHistoryDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'quizId', 'scorePct', 'manualCount', 'totalCount', 'fingerprintsJson', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'quizId', 'scorePct', 'manualCount', 'totalCount', 'fingerprintsJson', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 120
+        && data.scorePct is int && data.scorePct >= 0 && data.scorePct <= 100
+        && data.manualCount is int && data.manualCount >= 0 && data.manualCount <= 100
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 200
+        && data.fingerprintsJson is string && data.fingerprintsJson.size() >= 2 && data.fingerprintsJson.size() <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuthorshipLedgerDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'title', 'contribution', 'stageOrder', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'title', 'contribution', 'aiUsed', 'sources', 'stageOrder', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.contribution is string && data.contribution.size() >= 1 && data.contribution.size() <= 4000
+        && (!('aiUsed' in data) || (data.aiUsed is string && data.aiUsed.size() <= 1000))
+        && (!('sources' in data) || (data.sources is string && data.sources.size() <= 2000))
+        && data.stageOrder is int && data.stageOrder >= 1 && data.stageOrder <= 20
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContestationDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'ticketId', 'referenceId', 'rubricCriterion', 'originalDecision', 'reason', 'verdict', 'independentReview', 'provider', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'ticketId', 'referenceId', 'rubricCriterion', 'originalDecision', 'reason', 'verdict', 'independentReview', 'provider', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.ticketId is string && data.ticketId.size() >= 1 && data.ticketId.size() <= 80
+        && data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 120
+        && data.rubricCriterion is string && data.rubricCriterion.size() >= 1 && data.rubricCriterion.size() <= 240
+        && data.originalDecision is string && data.originalDecision.size() >= 1 && data.originalDecision.size() <= 1000
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 1500
+        && data.verdict is string && (data.verdict == 'confirmee' || data.verdict == 'ajustee' || data.verdict == 'escaladee_humain')
+        && data.independentReview is string && data.independentReview.size() >= 1 && data.independentReview.size() <= 3000
+        && data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatHistoryDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'threadId', 'role', 'channel', 'content', 'modality', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'threadId', 'role', 'channel', 'content', 'modality', 'attachmentName', 'createdAt'])
+        && data.uid == userId && isValidId(data.uid)
+        && data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 120
+        && data.role is string && (data.role == 'user' || data.role == 'assistant')
+        && data.channel is string && (data.channel == 'tutor' || data.channel == 'professor' || data.channel == 'jury' || data.channel == 'eloquence' || data.channel == 'director')
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && data.modality is string && (data.modality == 'text' || data.modality == 'voice' || data.modality == 'image' || data.modality == 'file')
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserCore(incoming(), userId)
+        && (!('aehsCoins' in incoming()) || incoming().aehsCoins == 0)
+        && incoming().startingAge == 2
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserCore(incoming(), userId)
+        && (
+          !('aehsCoins' in incoming())
+          || incoming().aehsCoins == 0
+          || (('aehsCoins' in existing()) && incoming().aehsCoins == existing().aehsCoins)
+        )
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(entryId)
+          && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /attempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(attemptId) && isOwner(userId)
+          && isValidLearnerAttempt(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /submissions/{submissionId} {
+        allow get: if isValidId(userId) && isValidId(submissionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(submissionId) && isOwner(userId)
+          && isValidLearnerSubmission(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /seen/{seenId} {
+        allow get: if isValidId(userId) && isValidId(seenId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(seenId) && isOwner(userId)
+          && isValidSeenFingerprint(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(seenId) && isOwner(userId)
+          && isValidSeenFingerprint(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /drafts/{draftId} {
+        allow get: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(draftId) && isOwner(userId)
+          && isValidStructuredDraft(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(draftId) && isOwner(userId)
+          && existing().status != 'submitted'
+          && isValidStructuredDraft(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /competencyProgress/{competencyId} {
+        allow get: if isValidId(userId) && isValidId(competencyId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(competencyId) && isOwner(userId)
+          && isValidCompetencyProgressDoc(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(competencyId) && isOwner(userId)
+          && isValidCompetencyProgressDoc(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /psychometricAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(attemptId) && isOwner(userId)
+          && isValidPsychometricAttemptDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /quizHistory/{quizId} {
+        allow get: if isValidId(userId) && isValidId(quizId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(quizId) && isOwner(userId)
+          && isValidQuizHistoryDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /authorshipLedger/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId) && isOwner(userId)
+          && isValidAuthorshipLedgerDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /contestations/{ticketId} {
+        allow get: if isValidId(userId) && isValidId(ticketId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(ticketId) && isOwner(userId)
+          && isValidContestationDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /chatHistory/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(messageId) && isOwner(userId)
+          && isValidChatHistoryDoc(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /publicCertificates/{certCode} {
+      allow get: if isValidCertId(certCode);
+      allow list: if false;
+
+      allow create: if isValidCertId(certCode)
+        && isOwner(incoming().ownerUid)
+        && isValidPublicCertificate(incoming(), certCode)
+        && incoming().issuedAt == request.time;
+
+      allow update: if isValidCertId(certCode)
+        && isOwner(existing().ownerUid)
+        && isOwner(incoming().ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && isValidPublicCertificate(incoming(), certCode)
+        && incoming().issuedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow get, list: if isVerifiedUser() && resource.data.optIn == true;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /liveMilestones/{milestoneId} {
+      allow get, list: if isVerifiedUser() && resource.data.uid is string;
+
+      allow create: if isValidId(milestoneId)
+        && isOwner(incoming().uid)
+        && isValidLiveMilestone(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if isVerifiedUser() && isValidUsernameId(username);
+      allow list: if isVerifiedUser() && resource.data.isMinor == false;
+
+      allow create: if isValidUsernameId(username)
+        && isOwner(incoming().uid)
+        && isValidUsernameDoc(incoming(), username)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidUsernameId(username) && isOwner(existing().uid);
+    }
+
+    match /presence/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && resource.data.uid is string;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPresence(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPresence(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /enterpriseRankings/{rankingId} {
+      allow get: if isValidId(rankingId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && resource.data.ownerUid is string;
+
+      allow create: if isValidId(rankingId)
+        && isOwner(incoming().ownerUid)
+        && isValidEnterpriseRanking(incoming(), rankingId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(rankingId)
+        && isOwner(existing().ownerUid)
+        && isOwner(incoming().ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && isValidEnterpriseRanking(incoming(), rankingId)
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(rankingId) && isOwner(existing().ownerUid);
+    }
+
+    match /republicRoles/{roleId} {
+      allow get: if isValidId(roleId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && resource.data.roleId is string;
+
+      allow create: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidRepublicRole(incoming(), roleId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidRepublicRole(incoming(), roleId)
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /curriculumProposals/{proposalId} {
+      allow get: if isValidId(proposalId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && resource.data.authorUid is string;
+
+      allow create: if isValidId(proposalId)
+        && isOwner(incoming().authorUid)
+        && isValidCurriculumProposal(incoming(), proposalId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(proposalId)
+        && isOwner(existing().authorUid)
+        && incoming().authorUid == existing().authorUid
+        && isValidCurriculumProposal(incoming(), proposalId);
+
+      allow delete: if false;
+    }
+
+    match /supportClaims/{claimId} {
+      allow get: if isValidId(claimId) && isOwner(existing().uid);
+      allow list: if isVerifiedUser() && resource.data.uid == request.auth.uid;
+
+      allow create: if isValidId(claimId)
+        && isOwner(incoming().uid)
+        && isValidSupportClaim(incoming(), claimId)
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /publicPortfolios/{username} {
+      allow get: if isValidUsernameId(username)
+        && resource.data.optIn == true
+        && resource.data.isMinor == false;
+      allow list: if false;
+
+      allow create: if isValidUsernameId(username)
+        && isOwner(incoming().ownerUid)
+        && isValidPublicPortfolio(incoming(), username)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUsernameId(username)
+        && isOwner(existing().ownerUid)
+        && isOwner(incoming().ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && isValidPublicPortfolio(incoming(), username)
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidUsernameId(username) && isOwner(existing().ownerUid);
+    }
+
+    // Server-authoritative AEHS Coins economy collections (zero client writes)
+    match /wallets/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /coinLedger/{entryId} {
+      allow get: if isValidId(entryId) && isOwner(existing().uid);
+      allow list: if isVerifiedUser() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId)
+        && isVerifiedUser()
+        && (existing().referrerUid == request.auth.uid || existing().inviteeUid == request.auth.uid);
+      allow list: if isVerifiedUser() && resource.data.referrerUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /rewardRules/{ruleId} {
+      allow get, list: if isVerifiedUser();
+      allow write: if false;
+    }
+
+    // Server-authoritative governance, audit, discipline, knowledge & evolution archives (zero client read/write)
+    match /auditArchive/{auditId} {
+      allow read, write: if false;
+    }
+
+    match /disciplineCases/{caseId} {
+      allow read, write: if false;
+    }
+
+    match /adminInvites/{inviteId} {
+      allow read, write: if false;
+    }
+
+    match /dualApprovals/{approvalId} {
+      allow read, write: if false;
+    }
+
+    match /knowledgeCenter/{docId} {
+      allow read, write: if false;
+    }
+
+    match /courseVersions/{versionId} {
+      allow read, write: if false;
+    }
+  }
+}

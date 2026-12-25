@@ -1,0 +1,975 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Archive,
+  ArrowRight,
+  BookOpen,
+  Bot,
+  Brain,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+  GraduationCap,
+  Layers,
+  Lock,
+  NotebookPen,
+  Briefcase,
+} from 'lucide-react';
+import {
+  ACADEMIC_STAGES,
+  AcademicStage,
+  Course,
+} from '../data/curriculumData';
+import { CareerTrack, VirtualLifeState } from '../types/virtualLife';
+import {
+  checkCourseSequentialAccess,
+  checkServiceAccess,
+  getStageCycleLabel,
+  StudySubView,
+} from '../config/navigationConfig';
+import { AiCoachTab } from './AiCoachTab';
+import { TutorialProjectHub } from './TutorialProjectHub';
+import { AcademicArchivePanel } from './AcademicArchivePanel';
+import { formatFrenchCount } from '../utils/frenchGrammar';
+import {
+  getLinksForStage,
+  getRecommendedNextCompetency,
+} from '../data/interdisciplinaryGraph';
+
+interface StudyHubViewProps {
+  life: VirtualLifeState;
+  currentStage: AcademicStage;
+  viewingStage: AcademicStage;
+  activeSubView: StudySubView;
+  onChangeSubView: (view: StudySubView) => void;
+  onSelectViewingStage: (stageId: string) => void;
+  onOpenCourse: (
+    course: Course,
+    initialTab?: 'plan' | 'cours',
+    sessionIdx?: number,
+    explicitStageId?: string
+  ) => void;
+  onUpdateOptionOrTrack: (nextOption: string, nextTrack: CareerTrack) => void;
+  onCompleteTutorialStep: (stepId: string, stageTitle: string, stepTitle: string) => void;
+  onRewardCoins: (amount: number, reason: string) => void;
+  onOpenSpacedRepetition: () => void;
+  onOpenPersonalNotebook: () => void;
+  onOpenEnterpriseSimulator: () => void;
+  onCompletePrepTraining?: (prepId: string, stageTitle: string, prepTitle: string) => void;
+  onCompleteWealthMilestone?: (wealthId: string, stageTitle: string, wealthTitle: string) => void;
+  onOpenEntryDiagnostic?: () => void;
+  founderUnlimited?: boolean;
+  onRequestIdToken?: () => Promise<string | null>;
+}
+
+const CYCLE_ORDER = [
+  'Maternelle',
+  'Primaire',
+  "Cycle d'Orientation",
+  'Humanités',
+  'Année Préparatoire',
+  'Licence 1',
+  'Licence 2',
+  'Licence 3',
+  'Master Professionnel',
+  'Doctorat & Carrière',
+];
+
+export const StudyHubView: React.FC<StudyHubViewProps> = ({
+  life,
+  currentStage,
+  viewingStage,
+  activeSubView,
+  onChangeSubView,
+  onSelectViewingStage,
+  onOpenCourse,
+  onUpdateOptionOrTrack,
+  onCompleteTutorialStep,
+  onRewardCoins,
+  onOpenSpacedRepetition,
+  onOpenPersonalNotebook,
+  onOpenEnterpriseSimulator,
+  onCompletePrepTraining,
+  onCompleteWealthMilestone,
+  onOpenEntryDiagnostic,
+  founderUnlimited = false,
+  onRequestIdToken,
+}) => {
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
+  const [expandedCoursePlanId, setExpandedCoursePlanId] = useState<string | null>(null);
+  const [cycleFilter, setCycleFilter] = useState<string>('ALL');
+  const [evoSpecializations, setEvoSpecializations] = useState<Array<{ id: string; title: string; cycleCadence: string }>>([]);
+  const [evoVersions, setEvoVersions] = useState<Array<Record<string, any>>>([]);
+  const [evoTopic, setEvoTopic] = useState('');
+  const [evoStatusMsg, setEvoStatusMsg] = useState<string | null>(null);
+  const [evoLoading, setEvoLoading] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/evolution/overview', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success) {
+          setEvoSpecializations(Array.isArray(d.specializations) ? d.specializations : []);
+          setEvoVersions(Array.isArray(d.courseVersions) ? d.courseVersions : []);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleRequestAiDraft = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (evoTopic.trim().length < 4) return;
+    setEvoLoading(true);
+    setEvoStatusMsg(null);
+    try {
+      const token = onRequestIdToken ? await onRequestIdToken() : null;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const resp = await fetch('/api/evolution/ai-suggest', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          stageId: viewingStage.id,
+          courseId: 'univ_permanente',
+          topic: evoTopic.trim(),
+          cycle: 'continu',
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setEvoStatusMsg(data.error || 'Proposition refusée.');
+        return;
+      }
+      setEvoVersions((prev) => [data.draft, ...prev]);
+      setEvoTopic('');
+      setEvoStatusMsg('Brouillon généré (Ch. 11.5 : validation éditoriale humaine obligatoire avant publication).');
+    } catch {
+      setEvoStatusMsg('Erreur réseau lors de la veille continue.');
+    } finally {
+      setEvoLoading(false);
+    }
+  };
+
+  const memoryAccess = checkServiceAccess({ kind: 'modal', modal: 'memory' }, life, currentStage, { founderUnlimited });
+  const notebookAccess = checkServiceAccess(
+    { kind: 'primary', tab: 'ressources', resourceTab: 'notebook' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
+  const enterpriseAccess = checkServiceAccess(
+    { kind: 'route', service: 'enterprise' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
+
+  const skillDomainLabels: Record<Course['skillDomain'], string> = {
+    langage: 'Langage & Comm.',
+    logique: 'Logique & Quantitatif',
+    economie: 'Gestion & Finance',
+    social: 'Droit, RH & État',
+  };
+
+  const hasSemesters = viewingStage.courses.some((c) => c.semester !== undefined);
+  const displayedCourses =
+    hasSemesters && semesterFilter !== 'all'
+      ? viewingStage.courses.filter((c) => c.semester === semesterFilter)
+      : viewingStage.courses;
+
+  const getStageCompletedHours = (stageId: string) => {
+    const st = ACADEMIC_STAGES.find((s) => s.id === stageId);
+    if (!st) return 0;
+    return st.courses.reduce((cSum, course) => {
+      const done = course.sessions
+        .filter((ses) => life.completedSessionIds.includes(ses.id))
+        .reduce((sSum, ses) => sSum + ses.durationHours, 0);
+      return cSum + done;
+    }, 0);
+  };
+
+  const dueMemoryCount = (life.memoryReviews || []).filter(
+    (m) => m.nextReviewDay <= life.virtualDay
+  ).length;
+
+  const isStageAccessible = (stage: AcademicStage) =>
+    founderUnlimited || stage.order <= currentStage.order;
+
+  const isReviewingPreviousStage = viewingStage.order < currentStage.order;
+
+  const groupedStages = CYCLE_ORDER.map((cycle) => ({
+    cycle,
+    stages: ACADEMIC_STAGES.filter((st) => getStageCycleLabel(st) === cycle),
+  })).filter((g) => g.stages.length > 0 && (cycleFilter === 'ALL' || g.cycle === cycleFilter));
+
+  return (
+    <div className="space-y-5">
+      {/* Sub-navigation + Quick Study Tools (Facebook Surface & Pill Tabs) */}
+      <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-xs">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'classe', label: 'Ma Classe', Icon: BookOpen },
+              { id: 'paliers', label: '16 Paliers', Icon: GraduationCap },
+              { id: 'coach', label: 'Professeurs IA', Icon: Bot },
+              { id: 'tutoriel', label: 'Projet Fil Rouge', Icon: Layers },
+              { id: 'archives', label: 'Archives', Icon: Archive },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.Icon;
+            const active = activeSubView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onChangeSubView(tab.id)}
+                className={`min-h-[42px] px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center sm:justify-start gap-2 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E4E6EB] dark:border-[#3E4042]">
+          <button
+            type="button"
+            disabled={!memoryAccess.allowed}
+            onClick={memoryAccess.allowed ? onOpenSpacedRepetition : undefined}
+            title={memoryAccess.allowed ? 'Répétition espacée' : memoryAccess.reason}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+              memoryAccess.allowed
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 cursor-pointer'
+                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+            }`}
+          >
+            {memoryAccess.allowed ? (
+              <Brain className="w-3.5 h-3.5" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>
+              Répétition espacée
+              {!memoryAccess.allowed
+                ? ` (Palier ${memoryAccess.requiredStageOrder})`
+                : dueMemoryCount > 0
+                ? ` (${dueMemoryCount})`
+                : ''}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={!notebookAccess.allowed}
+            onClick={notebookAccess.allowed ? onOpenPersonalNotebook : undefined}
+            title={notebookAccess.allowed ? 'Cahier personnel' : notebookAccess.reason}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+              notebookAccess.allowed
+                ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] cursor-pointer'
+                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+            }`}
+          >
+            {notebookAccess.allowed ? (
+              <NotebookPen className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#4599FF]" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>
+              Cahier personnel{!notebookAccess.allowed ? ` (Palier ${notebookAccess.requiredStageOrder})` : ''}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={!enterpriseAccess.allowed}
+            onClick={enterpriseAccess.allowed ? onOpenEnterpriseSimulator : undefined}
+            title={enterpriseAccess.allowed ? 'Simulateurs multi-entreprises' : enterpriseAccess.reason}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+              enterpriseAccess.allowed
+                ? 'bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 cursor-pointer'
+                : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border border-[#CED0D4] dark:border-[#3E4042] text-[#65676B] cursor-not-allowed opacity-75'
+            }`}
+          >
+            {enterpriseAccess.allowed ? (
+              <Briefcase className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>
+              Simulateurs{!enterpriseAccess.allowed ? ` (Palier ${enterpriseAccess.requiredStageOrder})` : ''}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* VIEW 1: MA CLASSE — Classification Niveau -> Matière -> Chapitre */}
+      {activeSubView === 'classe' && (
+        <div className="space-y-5">
+          {life.progressionRecords?.pendingEntryDiagnosticStageId === viewingStage.id && (
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-100">
+              <div className="space-y-1 max-w-2xl">
+                <div className="font-bold flex items-center gap-1.5 text-sm">
+                  <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                  <span>Test QI d’entrée obligatoire pour débloquer {viewingStage.title}</span>
+                </div>
+                <p>
+                  Avant de commencer les cours de cette nouvelle classe, vous devez passer le test QI de positionnement sur ses notions fondamentales. Vos archives des années précédentes restent librement consultables.
+                </p>
+              </div>
+              {onOpenEntryDiagnostic && (
+                <button
+                  type="button"
+                  onClick={onOpenEntryDiagnostic}
+                  className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Passer le test QI d’entrée →
+                </button>
+              )}
+            </div>
+          )}
+          {/* Level Selector & Class Overview */}
+          <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                  Niveau · {getStageCycleLabel(viewingStage)} · {viewingStage.years}
+                </div>
+                <h1 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  {viewingStage.title}
+                </h1>
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] max-w-2xl">
+                  {viewingStage.description}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <label className="sr-only" htmlFor="stage-level-select">
+                  Changer de classe débloquée
+                </label>
+                <select
+                  id="stage-level-select"
+                  value={viewingStage.id}
+                  onChange={(e) => {
+                    onSelectViewingStage(e.target.value);
+                    setSemesterFilter('all');
+                  }}
+                  className="min-h-[42px] px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+                >
+                  {ACADEMIC_STAGES.filter((st) => isStageAccessible(st)).map(
+                    (st) => (
+                      <option key={st.id} value={st.id}>
+                        Palier {st.order} · {st.title}
+                        {st.id === life.currentStageId
+                          ? ' (Actuelle)'
+                          : st.order < currentStage.order
+                          ? ' (Révision)'
+                          : ''}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+            </div>
+
+            {isReviewingPreviousStage && (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] border border-[#1877F2]/30 text-xs">
+                <div className="text-[#050505] dark:text-[#E4E6EB] min-w-0">
+                  <strong className="text-[#1877F2] dark:text-[#4599FF]">Mode révision :</strong>{' '}
+                  vous consultez librement une classe précédente ({viewingStage.title}). Vos cours et exercices restent accessibles à tout moment.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectViewingStage(currentStage.id);
+                    setSemesterFilter('all');
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold shrink-0 cursor-pointer"
+                >
+                  Revenir à {currentStage.title}
+                </button>
+              </div>
+            )}
+
+            {hasSemesters && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                {[
+                  { val: 'all', label: `Toutes les matières (${viewingStage.courses.length})` },
+                  { val: 1, label: 'Semestre 1' },
+                  { val: 2, label: 'Semestre 2' },
+                ].map((tab) => (
+                  <button
+                    key={String(tab.val)}
+                    type="button"
+                    onClick={() => setSemesterFilter(tab.val as 'all' | 1 | 2)}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                      semesterFilter === tab.val
+                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#4599FF]'
+                        : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Tronc Unifié AEHS + Apprentissage Entrelacé */}
+          <section className="rounded-xl bg-[#E7F3FF]/70 dark:bg-[#263951]/40 border border-[#1877F2]/30 p-4 sm:p-5 space-y-2.5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <Compass className="w-4 h-4" />
+                <span>Tronc Souverain Unifié AEHS — Parcours Unique Sans Option</span>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                Apprentissage Entrelacé (Interleaved) Actif
+              </span>
+            </div>
+            <p className="text-xs text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+              Tous les apprenants suivent un parcours unique unifié combinant l’alternance de matières (comptabilité, droit OHADA, mathématiques appliquées et stratégie) pour stimuler la mémorisation long terme par <strong>l’apprentissage entrelacé</strong> et la révision spiralaire permanente.
+            </p>
+          </section>
+
+          {(() => {
+            const links = getLinksForStage(viewingStage.order);
+            const nextComp = getRecommendedNextCompetency(viewingStage.order, []);
+            if (links.length === 0) return null;
+            const bridge = links[0];
+            return (
+              <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-2.5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                    <Layers className="w-4 h-4" />
+                    <span>Pont Interdisciplinaire & Compétence Clé</span>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB]">
+                    Cap : {nextComp.title}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
+                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+                      {bridge.fromDomain} → {bridge.toDomain}
+                    </div>
+                    <p className="text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                      {bridge.pedagogicalReason}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]/60 border border-[#CED0D4] dark:border-[#3E4042] space-y-1">
+                    <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                      Projet Intégrateur & Réalité
+                    </div>
+                    <p className="text-[#050505] dark:text-[#E4E6EB] leading-relaxed">
+                      {bridge.integrativeProject}
+                    </p>
+                    <p className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                      Ancrage terrain : {nextComp.realWorldAnchor}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* Career Posture Selector (Stage 16) */}
+          {viewingStage.category === 'carriere' && (
+            <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-3 shadow-xs">
+              <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF] flex items-center gap-1.5">
+                <Briefcase className="w-4 h-4" />
+                <span>Posture de carrière active</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {[
+                  {
+                    id: 'salarie' as CareerTrack,
+                    title: 'Cadre Salarié & DAF',
+                    desc: 'Performance financière, trésorerie et gouvernance.',
+                  },
+                  {
+                    id: 'entrepreneur' as CareerTrack,
+                    title: 'Entrepreneur PDG',
+                    desc: 'Création d’entreprise, levée de fonds et marché.',
+                  },
+                  {
+                    id: 'homme_etat' as CareerTrack,
+                    title: 'Professeur & Homme d’État',
+                    desc: 'Enseignement supérieur et politiques publiques.',
+                  },
+                ].map((track) => {
+                  const selected = life.careerTrack === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateOptionOrTrack(
+                          life.chosenOption || 'commerciale_egpme',
+                          track.id
+                        )
+                      }
+                      className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
+                        selected
+                          ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2] ring-1 ring-[#1877F2]'
+                          : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042]'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-[#050505] dark:text-[#E4E6EB]">
+                        {track.title}
+                      </div>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">{track.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Subject -> Chapter Hierarchy Grid */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm sm:text-base font-bold text-[#050505] dark:text-[#E4E6EB]">
+                Matières & Chapitres ({displayedCourses.length})
+              </h2>
+              <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-mono tabular-nums">
+                {getStageCompletedHours(viewingStage.id)}h / {viewingStage.totalHours}h
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {displayedCourses.map((course) => {
+                const hoursDone = course.sessions
+                  .filter((s) => life.completedSessionIds.includes(s.id))
+                  .reduce((acc, s) => acc + s.durationHours, 0);
+                const sessionsDoneCount = course.sessions.filter((s) =>
+                  life.completedSessionIds.includes(s.id)
+                ).length;
+                const isCourseDone = hoursDone >= course.totalHours;
+                const isPracticeDone = life.completedPracticeIds.includes(course.id);
+                const missingCount = course.sessions.length - sessionsDoneCount;
+                const planExpanded = expandedCoursePlanId === course.id;
+                const seqAccess = checkCourseSequentialAccess(
+                  viewingStage,
+                  course.id,
+                  life.completedSessionIds,
+                  life.completedCourseIds,
+                  founderUnlimited
+                );
+                const isCourseLocked = !founderUnlimited && !isReviewingPreviousStage && !seqAccess.allowed && !isCourseDone;
+
+                return (
+                  <div
+                    key={course.id}
+                    className={`rounded-xl bg-white dark:bg-[#242526] border p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.08)] ${
+                      isCourseLocked
+                        ? 'border-[#CED0D4] dark:border-[#3E4042] opacity-80'
+                        : isCourseDone
+                        ? 'border-emerald-300 dark:border-emerald-700'
+                        : sessionsDoneCount > 0
+                        ? 'border-amber-300 dark:border-amber-700'
+                        : 'border-[#CED0D4] dark:border-[#3E4042]'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        <span className="truncate">
+                          <span className="font-mono">{course.code}</span>
+                          {' · '}
+                          {skillDomainLabels[course.skillDomain]}
+                        </span>
+                        {isCourseLocked ? (
+                          <span className="text-[#65676B] dark:text-[#B0B3B8] font-semibold flex items-center gap-1 shrink-0">
+                            <Lock className="w-3.5 h-3.5" /> Verrouillé
+                          </span>
+                        ) : isCourseDone ? (
+                          <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Validé
+                          </span>
+                        ) : sessionsDoneCount > 0 ? (
+                          <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1 shrink-0">
+                            <AlertTriangle className="w-3.5 h-3.5" /> {missingCount} manq.
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] leading-snug">
+                        {course.name}
+                      </h3>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] line-clamp-2 leading-relaxed">
+                        {isCourseLocked && seqAccess.blockingCourse
+                          ? `Validez d’abord le cours précédent (« ${seqAccess.blockingCourse.name} ») pour débloquer ce cours.`
+                          : course.description}
+                      </p>
+
+                      {/* Expandable Chapter Plan */}
+                      <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                        <button
+                          type="button"
+                          disabled={isCourseLocked}
+                          onClick={() => {
+                            if (isCourseLocked) return;
+                            setExpandedCoursePlanId(planExpanded ? null : course.id);
+                          }}
+                          className={`w-full flex items-center justify-between text-xs font-semibold py-1 ${
+                            isCourseLocked
+                              ? 'text-[#8A8D91] cursor-not-allowed'
+                              : 'text-[#1877F2] dark:text-[#4599FF] cursor-pointer'
+                          }`}
+                        >
+                          <span>
+                            Plan & Chapitres ({sessionsDoneCount}/{course.sessions.length})
+                          </span>
+                          {isCourseLocked ? (
+                            <Lock className="w-3.5 h-3.5" />
+                          ) : planExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+
+                        {planExpanded && !isCourseLocked && (
+                          <div className="mt-2 space-y-1.5">
+                            {course.sessions.map((ses, sIdx) => {
+                              const done = life.completedSessionIds.includes(ses.id);
+                              const firstUnfinishedIdx = course.sessions.findIndex(
+                                (s) => !life.completedSessionIds.includes(s.id)
+                              );
+                              const maxUnlockedIdx =
+                                firstUnfinishedIdx === -1
+                                  ? Math.max(0, course.sessions.length - 1)
+                                  : firstUnfinishedIdx;
+                              const isSessionLocked = !founderUnlimited && !isReviewingPreviousStage && sIdx > maxUnlockedIdx && !done;
+
+                              return (
+                                <button
+                                  key={ses.id}
+                                  type="button"
+                                  disabled={isSessionLocked}
+                                  onClick={() => {
+                                    if (isSessionLocked) return;
+                                    onOpenCourse(course, 'cours', sIdx);
+                                  }}
+                                  className={`w-full p-2.5 rounded-lg border text-left text-xs transition-colors flex items-center justify-between gap-2 ${
+                                    isSessionLocked
+                                      ? 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-60 cursor-not-allowed'
+                                      : done
+                                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 cursor-pointer'
+                                      : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] border-[#CED0D4] dark:border-[#3E4042] hover:border-[#1877F2] cursor-pointer'
+                                  }`}
+                                >
+                                  <span className="truncate font-medium text-[#050505] dark:text-[#E4E6EB] flex items-center gap-1.5">
+                                    {isSessionLocked && <Lock className="w-3 h-3 shrink-0 text-[#65676B]" />}
+                                    <span>
+                                      {sIdx + 1}. {ses.title.replace(/^Séance \d+\s*:\s*/, '')}
+                                    </span>
+                                  </span>
+                                  <span className="font-mono text-[11px] text-[#65676B] dark:text-[#B0B3B8] shrink-0 tabular-nums">
+                                    {done ? 'OK' : isSessionLocked ? 'Verrouillé' : `${ses.durationHours}h`}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042]">
+                      <div className="flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>
+                            {course.practiceScenario
+                              ? isPracticeDone
+                                ? 'Pratique OK'
+                                : 'TD/TP à faire'
+                              : formatFrenchCount(course.sessions.length, 'chapitre')}
+                          </span>
+                        </span>
+                        <span className="font-mono font-semibold text-[#050505] dark:text-[#E4E6EB] tabular-nums">
+                          {hoursDone}h / {course.totalHours}h
+                        </span>
+                      </div>
+
+                      <div className="h-1.5 bg-[#E4E6EB] dark:bg-[#3A3B3C] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            isCourseDone
+                              ? 'bg-emerald-600'
+                              : sessionsDoneCount > 0
+                              ? 'bg-amber-500'
+                              : 'bg-[#1877F2]'
+                          }`}
+                          style={{
+                            width: `${Math.min(100, Math.round((hoursDone / course.totalHours) * 100))}%`,
+                          }}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isCourseLocked}
+                        onClick={() => {
+                          if (!isCourseLocked) onOpenCourse(course, 'plan');
+                        }}
+                        className={`w-full min-h-[44px] py-2.5 px-4 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                          isCourseLocked
+                            ? 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] cursor-not-allowed'
+                            : sessionsDoneCount > 0 && !isCourseDone
+                            ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
+                            : 'bg-[#1877F2] hover:bg-[#166FE5] text-white cursor-pointer'
+                        }`}
+                      >
+                        {isCourseLocked ? <Lock className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />}
+                        <span>
+                          {isCourseLocked
+                            ? 'Cours précédent requis'
+                            : isCourseDone || isReviewingPreviousStage
+                            ? 'Revoir & Exercices'
+                            : sessionsDoneCount > 0
+                            ? `Continuer (${sessionsDoneCount}/${course.sessions.length})`
+                            : 'Ouvrir plan & cours'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* VIEW 2: LES 16 PALIERS PAR CYCLE */}
+      {activeSubView === 'paliers' && (
+        <div className="space-y-4">
+          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+                Cursus Complet : 16 Paliers de la Maternelle au Doctorat
+              </h2>
+              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                Chaque classe se débloque au mérite (heures, pratique, stage et examen QI ≥ 80 %).
+              </p>
+            </div>
+            <select
+              value={cycleFilter}
+              onChange={(e) => setCycleFilter(e.target.value)}
+              className="min-h-[40px] px-3 py-2 rounded-lg border border-[#CED0D4] dark:border-[#3E4042] bg-[#F0F2F5] dark:bg-[#3A3B3C] text-xs font-semibold text-[#050505] dark:text-[#E4E6EB]"
+            >
+              <option value="ALL">Tous les cycles</option>
+              {CYCLE_ORDER.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-5">
+            {groupedStages.map((group) => (
+              <section key={group.cycle} className="space-y-2.5">
+                <h3 className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  {group.cycle}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {group.stages.map((stage) => {
+                    const isUnlocked = isStageAccessible(stage);
+                    const isCurrent = life.currentStageId === stage.id;
+                    const isPastStage = stage.order < currentStage.order;
+                    const doneHours = getStageCompletedHours(stage.id);
+                    const missingCount = stage.courses.reduce(
+                      (acc, c) =>
+                        acc + c.sessions.filter((s) => !life.completedSessionIds.includes(s.id)).length,
+                      0
+                    );
+
+                    return (
+                      <div
+                        key={stage.id}
+                        className={`rounded-xl border p-4 flex flex-col justify-between gap-3 shadow-xs ${
+                          isCurrent
+                            ? 'bg-[#E7F3FF] dark:bg-[#263951] border-[#1877F2]'
+                            : isUnlocked
+                            ? 'bg-white dark:bg-[#242526] border-[#CED0D4] dark:border-[#3E4042]'
+                            : 'bg-[#F0F2F5] dark:bg-[#18191A] border-[#CED0D4] dark:border-[#3E4042] opacity-75'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                              Palier {stage.order} · {stage.ageLabel} · {stage.totalHours}h
+                            </span>
+                            {isCurrent ? (
+                              <span className="font-bold text-[#1877F2] dark:text-[#4599FF]">Classe actuelle</span>
+                            ) : isUnlocked ? (
+                              missingCount > 0 ? (
+                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                  {missingCount} manq.
+                                </span>
+                              ) : (
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  Validé
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-[#65676B] flex items-center gap-1">
+                                <Lock className="w-3.5 h-3.5" /> À mériter
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm font-bold text-[#050505] dark:text-[#E4E6EB]">
+                            {stage.title}
+                          </div>
+                          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] line-clamp-2">
+                            {stage.subtitle}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#3E4042] flex items-center justify-between">
+                          <span className="text-xs font-mono text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                            {doneHours}h / {stage.totalHours}h · {stage.courses.length} matières
+                          </span>
+                          {isUnlocked && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelectViewingStage(stage.id);
+                                onChangeSubView('classe');
+                              }}
+                              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>{isPastStage ? 'Revoir' : 'Ouvrir'}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          {/* Université Permanente & Évolution Continue (Ch. 11) */}
+          <section className="rounded-xl bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] p-4 sm:p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-[#1877F2] dark:text-[#4599FF]">
+                  Université Permanente &amp; Moteur d’Évolution Continue (Ch. 11)
+                </div>
+                <h3 className="text-base font-bold text-[#050505] dark:text-[#E4E6EB] mt-0.5">
+                  10 Spécialisations Ouvertes &amp; Programmes Versionnés
+                </h3>
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  Après les 16 paliers gratuits, poursuivez dans des domaines évolutifs. Toute suggestion IA reste un <strong>brouillon</strong> jusqu’à validation humaine éditoriale (versions archivées et restaurables).
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[11px] font-semibold">
+                {evoSpecializations.length || 10} domaines actifs
+              </span>
+            </div>
+
+            {evoSpecializations.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+                {evoSpecializations.map((sp) => (
+                  <div
+                    key={sp.id}
+                    className="p-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+                  >
+                    <div className="font-bold text-[#050505] dark:text-[#E4E6EB] truncate" title={sp.title}>
+                      {sp.title}
+                    </div>
+                    <div className="text-[10px] text-[#65676B] dark:text-[#B0B3B8]">Cycle : {sp.cycleCadence}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleRequestAiDraft} className="flex flex-wrap items-center gap-2 text-xs">
+              <input
+                type="text"
+                value={evoTopic}
+                onChange={(e) => setEvoTopic(e.target.value)}
+                placeholder="Proposer une actualisation scientifique / normative (ex: IA agentique, IFRS S1/S2)..."
+                className="flex-1 min-w-[240px] px-3 py-2 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042]"
+              />
+              <button
+                type="submit"
+                disabled={evoLoading || evoTopic.trim().length < 4}
+                className="px-4 py-2 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white font-bold cursor-pointer"
+              >
+                {evoLoading ? 'Veille en cours...' : 'Générer un brouillon IA (non publié)'}
+              </button>
+            </form>
+            {evoStatusMsg && (
+              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{evoStatusMsg}</div>
+            )}
+
+            {evoVersions.length > 0 && (
+              <div className="space-y-1.5 text-xs">
+                <div className="font-bold text-[#050505] dark:text-[#E4E6EB]">
+                  Historique récent des révisions de cours ({evoVersions.length})
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {evoVersions.slice(0, 4).map((v) => (
+                    <div
+                      key={v.id}
+                      className="p-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#18191A] border border-[#CED0D4] dark:border-[#3E4042] flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold truncate">v{v.versionNumber} · {v.title}</div>
+                        <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8]">
+                          Responsable : {v.editorialOwner} · Statut : <strong>{v.status}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* VIEW 3: PROFESSEURS IA & COACH */}
+      {activeSubView === 'coach' && (
+        <AiCoachTab life={life} currentStage={currentStage} onRewardCoins={onRewardCoins} />
+      )}
+
+      {/* VIEW 4: PROJET TUTORIEL FIL ROUGE */}
+      {activeSubView === 'tutoriel' && (
+        <TutorialProjectHub
+          life={life}
+          learnerName={life.learnerName}
+          learnerAge={life.age}
+          currentStageId={viewingStage.id}
+          unlockedStageIds={life.unlockedStageIds}
+          completedTutorialStepIds={life.completedTutorialStepIds || []}
+          completedPrepTrainingIds={life.completedPrepTrainingIds || []}
+          wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
+          onCompleteTutorialStep={onCompleteTutorialStep}
+          onCompletePrepTraining={onCompletePrepTraining}
+          onCompleteWealthMilestone={onCompleteWealthMilestone}
+        />
+      )}
+
+      {/* VIEW 5: ARCHIVES & ANNÉES PRÉCÉDENTES */}
+      {activeSubView === 'archives' && (
+        <AcademicArchivePanel
+          life={life}
+          currentStage={currentStage}
+          onOpenCourseReview={(stageId, course) => {
+            onOpenCourse(course, 'plan', 0, stageId);
+          }}
+        />
+      )}
+    </div>
+  );
+};

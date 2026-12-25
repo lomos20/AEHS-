@@ -1,0 +1,23 @@
+{
+	"appId": "cd.aehs.academy",
+	"appName": "AEHS Académie",
+	"webDir": "dist",
+	"backgroundColor": "#f8fafc",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": false
+	},
+	"android": {
+		"allowMixedContent": false,
+		"captureInput": true,
+		"webContentsDebuggingEnabled": false,
+		"backgroundColor": "#f8fafc"
+	},
+	"plugins": {
+		"StatusBar": {
+			"style": "DARK",
+			"backgroundColor": "#1877F2",
+			"overlaysWebView": false
+		}
+	}
+}

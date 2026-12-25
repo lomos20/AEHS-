@@ -1,0 +1,6 @@
+{
+  "name": "Académie Progressive: Parcours Entrepreneurial, Commercial & Universitaire",
+  "description": "Application progressive de la maternelle au doctorat et carrière d'entrepreneur, dirigeant et leader, axée sur l'excellence académique et pratique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

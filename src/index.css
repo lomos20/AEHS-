@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    background-color: #f0f2f5;
+    color: #050505;
+    overflow-x: clip;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #18191a;
+    color: #e4e6eb;
+  }
+
+  input, textarea, select {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessibility & Inclusion Modes (AEHS) */
+:focus-visible {
+  outline: 2px solid #1877F2;
+  outline-offset: 2px;
+}
+
+html.dark :focus-visible {
+  outline-color: #4599FF;
+}
+
+html.aehs-low-data * {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+  backdrop-filter: none !important;
+}
+
+html.aehs-dyslexia body {
+  letter-spacing: 0.045em;
+  word-spacing: 0.14em;
+  line-height: 1.72;
+}
+
+html.aehs-colorblind {
+  filter: contrast(1.08) saturate(1.12);
+}
+
+html.aehs-font-large {
+  font-size: 18px;
+}
+
+html.aehs-font-xlarge {
+  font-size: 21px;
+}
+
+@media print {
+  html, body, html.dark, html.dark body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-certificate-target,
+  .print-certificate-target *,
+  .print-cv-target,
+  .print-cv-target * {
+    visibility: visible;
+  }
+  .print-certificate-target,
+  .print-cv-target {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    max-width: 780px;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 2px solid #0f172a !important;
+    padding: 32px !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

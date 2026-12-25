@@ -1,0 +1,803 @@
+{
+  "entities": {
+    "VirtualLifeProfile": {
+      "title": "VirtualLifeProfile",
+      "description": "Learner virtual life state, real birth date / minor protection flag, unique username, AEHS Coins economy, 7-axis cognitive profile, mastery levels, accessibility prefs, notebook notes, curriculum enrichments, and enterprise portfolio.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "learnerName": {
+          "type": "string",
+          "description": "Display name of the learner.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique lowercase learner handle (empty for protected minors).",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "Real birth date (YYYY-MM-DD) used for minor protection.",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "realAgeYears": {
+          "type": "integer",
+          "description": "Computed real chronological age in years."
+        },
+        "isMinorProtected": {
+          "type": "boolean",
+          "description": "True when user real age is between 2 and 12 years (strict child mode)."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40000
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "startingAge": {
+          "type": "integer",
+          "description": "Virtual starting age in 1re Année Maternelle (strictly 2 ans; represents app starting level, not chronological age)."
+        },
+        "age": {
+          "type": "integer"
+        },
+        "schoolYear": {
+          "type": "integer"
+        },
+        "virtualDay": {
+          "type": "integer"
+        },
+        "dailyEnergy": {
+          "type": "integer"
+        },
+        "currentStageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chosenOption": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "careerTrack": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "learningTrack": {
+          "type": "string",
+          "enum": ["standard", "renforce", "accelere"]
+        },
+        "initialDiagnosticDone": {
+          "type": "boolean"
+        },
+        "initialDiagnosticScore": {
+          "type": "integer"
+        },
+        "portfolioOptIn": {
+          "type": "boolean"
+        },
+        "aehsCoins": {
+          "type": "integer"
+        },
+        "xpPoints": {
+          "type": "integer",
+          "description": "Local pedagogical XP capped at 1,000,000 XP (strictly separate from AEHS Coins and fiat currency)."
+        },
+        "studyCadence": {
+          "type": "object",
+          "description": "Learner self-selected non-mandatory study cadence (3-5 sessions/week, 25-45 min, reminders)."
+        },
+        "justifiedPause": {
+          "type": "object",
+          "description": "Learner justified absence/pause record without automatic financial/academic penalty."
+        },
+        "reputationIndices": {
+          "type": "object"
+        },
+        "cognitiveProfile": {
+          "type": "object"
+        },
+        "masteryByCourse": {
+          "type": "object"
+        },
+        "accessibilityPrefs": {
+          "type": "object"
+        },
+        "notebookNotes": {
+          "type": "array"
+        },
+        "curriculumEnrichments": {
+          "type": "array"
+        },
+        "unlockedStageIds": {
+          "type": "array"
+        },
+        "completedSessionIds": {
+          "type": "array"
+        },
+        "completedCourseIds": {
+          "type": "array"
+        },
+        "completedPracticeIds": {
+          "type": "array"
+        },
+        "completedWorkshopIds": {
+          "type": "array"
+        },
+        "passedJuryStageIds": {
+          "type": "array"
+        },
+        "completedTutorialStepIds": {
+          "type": "array"
+        },
+        "completedPrepTrainingIds": {
+          "type": "array"
+        },
+        "wealthMilestonesCompleted": {
+          "type": "array"
+        },
+        "skills": {
+          "type": "object"
+        },
+        "memoryReviews": {
+          "type": "array"
+        },
+        "enterprise": {
+          "type": "object"
+        },
+        "activeEnterpriseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "enterprisePortfolio": {
+          "type": "object"
+        },
+        "leaderboardOptIn": {
+          "type": "boolean"
+        },
+        "eloquencePassedModes": {
+          "type": "array"
+        },
+        "lastWeeklyQuizAt": {
+          "type": "integer"
+        },
+        "weeklyQuizzesCompleted": {
+          "type": "integer"
+        },
+        "weeklyQuizHistory": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "learnerName",
+        "bio",
+        "photoUrl",
+        "headline",
+        "location",
+        "linkedinUrl",
+        "themePreference",
+        "startingAge",
+        "age",
+        "schoolYear",
+        "virtualDay",
+        "dailyEnergy",
+        "currentStageId",
+        "chosenOption",
+        "careerTrack",
+        "unlockedStageIds",
+        "completedSessionIds",
+        "completedCourseIds",
+        "completedPracticeIds",
+        "completedWorkshopIds",
+        "passedJuryStageIds",
+        "skills",
+        "memoryReviews",
+        "enterprise",
+        "leaderboardOptIn",
+        "eloquencePassedModes",
+        "lastWeeklyQuizAt",
+        "weeklyQuizzesCompleted",
+        "weeklyQuizHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LifeJournalEntry": {
+      "title": "LifeJournalEntry",
+      "description": "Chronological milestone entry in the learner's virtual life journal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "age": { "type": "integer" },
+        "day": { "type": "integer" },
+        "stageTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "age", "day", "stageTitle", "text", "createdAt"]
+    },
+    "PublicCertificate": {
+      "title": "PublicCertificate",
+      "description": "Publicly verifiable internal AEHS attestation record linked to QR code.",
+      "type": "object",
+      "properties": {
+        "certCode": { "type": "string", "minLength": 6, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "holderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "milestoneTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "stageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "totalHours": { "type": "integer" },
+        "issuedYear": { "type": "integer" },
+        "signatureHash": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "isInternalAttestation": { "type": "boolean" },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certCode", "ownerUid", "holderName", "milestoneTitle", "stageTitle", "totalHours", "issuedYear", "issuedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Real-time learner progression summary shared with authenticated academy members (non-minors only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "optIn": { "type": "boolean" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "photoUrl": { "type": "string", "minLength": 0, "maxLength": 40000 },
+        "currentStageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "stageOrder": { "type": "integer" },
+        "totalHours": { "type": "integer" },
+        "juriesPassed": { "type": "integer" },
+        "weeklyQuizzesPassed": { "type": "integer" },
+        "lastMilestone": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "meritScore": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "optIn", "displayName", "photoUrl", "currentStageTitle", "stageOrder", "totalHours", "juriesPassed", "weeklyQuizzesPassed", "lastMilestone", "meritScore", "updatedAt"]
+    },
+    "LiveMilestone": {
+      "title": "LiveMilestone",
+      "description": "Real-time progression activity stream event.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "stageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": { "type": "string", "enum": ["promotion", "weekly_quiz", "jury", "enterprise", "eloquence", "study"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "stageTitle", "summary", "category", "createdAt"]
+    },
+    "UsernameRecord": {
+      "title": "UsernameRecord",
+      "description": "Unique searchable username handle reservation (blocked for minors aged 2-12).",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[a-z0-9_]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "stageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "isMinor": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "uid", "displayName", "stageTitle", "isMinor", "createdAt"]
+    },
+    "UserPresence": {
+      "title": "UserPresence",
+      "description": "Real-time online status, active heartbeat, and disconnection duration tracking.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "isMinor": { "type": "boolean" },
+        "isOnline": { "type": "boolean" },
+        "stageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "lastSeenAtMs": { "type": "integer" },
+        "disconnectedAtMs": { "type": "integer" },
+        "sessionStartedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayLabel", "username", "isMinor", "isOnline", "stageTitle", "lastSeenAtMs", "disconnectedAtMs", "sessionStartedAtMs", "updatedAt"]
+    },
+    "EnterpriseRanking": {
+      "title": "EnterpriseRanking",
+      "description": "Inter-enterprise performance leaderboard ranking companies from top to bottom.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "performanceScore": { "type": "integer" },
+        "cashCdf": { "type": "integer" },
+        "equityCdf": { "type": "integer" },
+        "monthlyRevenueCdf": { "type": "integer" },
+        "employeesCount": { "type": "integer" },
+        "taxComplianceScore": { "type": "integer" },
+        "reputationScore": { "type": "integer" },
+        "isBankrupt": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "ownerName", "companyName", "sector", "performanceScore", "cashCdf", "equityCdf", "monthlyRevenueCdf", "employeesCount", "taxComplianceScore", "reputationScore", "isBankrupt", "updatedAt"]
+    },
+    "RepublicRole": {
+      "title": "RepublicRole",
+      "description": "Virtual Republic AEHS governance post held by AI or a real recommended user.",
+      "type": "object",
+      "properties": {
+        "roleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roleTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "holderType": { "type": "string", "enum": ["ai", "user"] },
+        "holderUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "holderUsername": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "holderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recommendedByUsername": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "competenceScore": { "type": "integer" },
+        "lastPolicySummary": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roleId", "roleTitle", "holderType", "holderUid", "holderUsername", "holderName", "recommendedByUsername", "competenceScore", "lastPolicySummary", "updatedAt"]
+    },
+    "CurriculumProposal": {
+      "title": "CurriculumProposal",
+      "description": "User/document-sourced curriculum update proposal checked by AI academic committee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "targetStageId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetCourseId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "bloomLevel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "beforeAfterReason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Brouillon", "En verification", "Valide", "Publie"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "authorName", "title", "targetStageId", "targetCourseId", "summary", "bloomLevel", "beforeAfterReason", "status", "createdAt"]
+    },
+    "SupportClaim": {
+      "title": "SupportClaim",
+      "description": "AI-managed academic or technical claim/dispute ticket.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["note_jury", "contenu_cours", "bug_technique", "suggestion"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "aiResolution": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["En traitement IA", "Resolu par IA"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "authorName", "category", "subject", "description", "aiResolution", "status", "createdAt"]
+    },
+    "PublicPortfolio": {
+      "title": "PublicPortfolio",
+      "description": "Publicly verifiable recruiter portfolio for opted-in non-minor learners (13+ only).",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[a-z0-9_]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "headline": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "currentStageTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "totalHours": { "type": "integer" },
+        "aehsCoins": { "type": "integer" },
+        "tierLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "reputationIndices": { "type": "object" },
+        "enterpriseCount": { "type": "integer" },
+        "attestedStages": { "type": "array" },
+        "isMinor": { "type": "boolean" },
+        "optIn": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "ownerUid", "displayName", "headline", "location", "currentStageTitle", "totalHours", "aehsCoins", "tierLabel", "reputationIndices", "enterpriseCount", "attestedStages", "isMinor", "optIn", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Server-authoritative AEHS Coins wallet (no client writes).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "availableAc": { "type": "integer" },
+        "pendingAc": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["pre_monetization_frozen", "internal_utility", "funded_rewards"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "availableAc", "pendingAc", "mode", "updatedAt"]
+    },
+    "CoinLedgerEntry": {
+      "title": "CoinLedgerEntry",
+      "description": "Immutable server-written AEHS Coins ledger entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ruleId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amountAc": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "verified", "available", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "idempotencyKey", "ruleId", "amountAc", "status", "createdAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Single-level anti-fraud referral record (no client writes).",
+      "type": "object",
+      "properties": {
+        "referrerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "inviteeUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["invited", "diagnostic_done", "qualified_pending", "available", "held_review", "rejected"] },
+        "rewardAc": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUid", "inviteeUid", "status", "rewardAc", "createdAt"]
+    },
+    "RewardRule": {
+      "title": "RewardRule",
+      "description": "Read-only AEHS Coins reward policy rule.",
+      "type": "object",
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amountAc": { "type": "integer" },
+        "monthlyCapAc": { "type": "integer" },
+        "enabled": { "type": "boolean" }
+      },
+      "required": ["ruleId", "amountAc", "monthlyCapAc", "enabled"]
+    },
+    "LearnerAttempt": {
+      "title": "LearnerAttempt",
+      "description": "Immutable evaluation or exam attempt record stored in the AEHS Learner Record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["exercise", "quiz", "exam", "practice", "capstone", "oral"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "stageId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "competencyId": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "scorePct": { "type": "integer" },
+        "assisted": { "type": "boolean" },
+        "rubricVersion": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "kind", "refId", "stageId", "scorePct", "assisted", "createdAt"]
+    },
+    "LearnerSubmission": {
+      "title": "LearnerSubmission",
+      "description": "Archived tutorial project, internship, or practice report with exact traceable rubric.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["tutorial_project", "internship", "mission", "practice_text"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "excerpt": { "type": "string", "minLength": 0, "maxLength": 20000 },
+        "scorePct": { "type": "integer" },
+        "wordCount": { "type": "integer" },
+        "version": { "type": "integer" },
+        "gradingSource": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rubricSummary": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "kind", "refId", "title", "scorePct", "wordCount", "version", "gradingSource", "createdAt"]
+    },
+    "SeenFingerprint": {
+      "title": "SeenFingerprint",
+      "description": "Anti-repetition question/item exposure fingerprint with failure tracking.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fingerprintsJson": { "type": "string", "minLength": 2, "maxLength": 20000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "scope", "fingerprintsJson", "updatedAt"]
+    },
+    "StructuredDraft": {
+      "title": "StructuredDraft",
+      "description": "Versioned rich document draft (structured JSON + plain text + page estimate).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "version": { "type": "integer" },
+        "documentJson": { "type": "string", "minLength": 2, "maxLength": 40000 },
+        "plainText": { "type": "string", "minLength": 0, "maxLength": 40000 },
+        "wordCount": { "type": "integer" },
+        "pageEstimate": { "type": "integer" },
+        "status": { "type": "string", "enum": ["draft", "review", "submitted"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "projectId", "version", "documentJson", "wordCount", "pageEstimate", "status", "updatedAt"]
+    },
+    "CompetencyProgressDoc": {
+      "title": "CompetencyProgressDoc",
+      "description": "Evidence-backed mastery progress per individual competency ID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "competencyId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "attempts": { "type": "integer" },
+        "successfulAttempts": { "type": "integer" },
+        "masteryLevel": { "type": "integer" },
+        "retentionScore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["not_started", "learning", "provisional", "mastered"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "competencyId", "attempts", "successfulAttempts", "masteryLevel", "status", "updatedAt"]
+    },
+    "PsychometricAttemptDoc": {
+      "title": "PsychometricAttemptDoc",
+      "description": "Cognitive reasoning attempt separated from school mastery (provisional profile, no invented IQ).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ageAtTesting": { "type": "integer" },
+        "stageId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["in_progress", "submitted", "invalidated"] },
+        "provisionalScore": { "type": "integer" },
+        "domainSummaryJson": { "type": "string", "minLength": 2, "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "testVersion", "ageAtTesting", "stageId", "status", "provisionalScore", "domainSummaryJson", "createdAt"]
+    },
+    "QuizHistoryDoc": {
+      "title": "QuizHistoryDoc",
+      "description": "Interrogation & spaced recall attempt log (8+ weeks anti-repetition).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "scorePct": { "type": "integer" },
+        "manualCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "fingerprintsJson": { "type": "string", "minLength": 2, "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "quizId", "scorePct", "manualCount", "totalCount", "fingerprintsJson", "createdAt"]
+    },
+    "AuthorshipLedgerDoc": {
+      "title": "AuthorshipLedgerDoc",
+      "description": "Intellectual Authorship Ledger entry declaring learner contribution, AI help, and sources.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "contribution": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "aiUsed": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "sources": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "stageOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "contribution", "stageOrder", "createdAt"]
+    },
+    "ContestationDoc": {
+      "title": "ContestationDoc",
+      "description": "Academic Justice persistent contestation ticket with original decision preserved.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "referenceId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rubricCriterion": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "originalDecision": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "verdict": { "type": "string", "enum": ["confirmee", "ajustee", "escaladee_humain"] },
+        "independentReview": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "ticketId", "referenceId", "rubricCriterion", "originalDecision", "reason", "verdict", "independentReview", "provider", "createdAt"]
+    },
+    "ChatHistoryDoc": {
+      "title": "ChatHistoryDoc",
+      "description": "Persistent AI conversation turn supporting text, voice transcript, and attachment metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "channel": { "type": "string", "enum": ["tutor", "professor", "jury", "eloquence", "director"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "modality": { "type": "string", "enum": ["text", "voice", "image", "file"] },
+        "attachmentName": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "threadId", "role", "channel", "content", "modality", "createdAt"]
+    },
+    "ServerAuthoritativeRecord": {
+      "title": "ServerAuthoritativeRecord",
+      "description": "Read-locked or server-only collection managed through AEHS server APIs & durable store (zero client write).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAtIso": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "updatedAtIso"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/VirtualLifeProfile" },
+      "description": "Stores each learner's private profile, real birth date, minor protection, cognitive profile, notebook, and enterprise portfolio."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": { "$ref": "#/entities/LifeJournalEntry" },
+      "description": "Stores chronological virtual life journal entries for the owning learner."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/LearnerAttempt" },
+      "description": "Immutable evaluation/exam/practice attempt records for longitudinal mastery."
+    },
+    "/users/{userId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/LearnerSubmission" },
+      "description": "Archived tutorial projects, simulated internships, and text practice reports with traceable rubrics."
+    },
+    "/users/{userId}/seen/{seenId}": {
+      "schema": { "$ref": "#/entities/SeenFingerprint" },
+      "description": "Cross-device anti-repetition exposure fingerprints."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/StructuredDraft" },
+      "description": "Versioned structured rich document drafts."
+    },
+    "/users/{userId}/competencyProgress/{competencyId}": {
+      "schema": { "$ref": "#/entities/CompetencyProgressDoc" },
+      "description": "Evidence-backed competency mastery progress per competencyId."
+    },
+    "/users/{userId}/psychometricAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/PsychometricAttemptDoc" },
+      "description": "Separated cognitive reasoning attempts (provisional profile, no invented IQ)."
+    },
+    "/users/{userId}/quizHistory/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizHistoryDoc" },
+      "description": "Weekly interrogation and spaced recall history for 8+ week anti-repetition."
+    },
+    "/users/{userId}/authorshipLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/AuthorshipLedgerDoc" },
+      "description": "Intellectual authorship declarations and cited sources."
+    },
+    "/users/{userId}/contestations/{ticketId}": {
+      "schema": { "$ref": "#/entities/ContestationDoc" },
+      "description": "Persistent Academic Justice contestation records."
+    },
+    "/users/{userId}/chatHistory/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatHistoryDoc" },
+      "description": "Persistent longitudinal AI chat history with attachment metadata."
+    },
+    "/publicCertificates/{certCode}": {
+      "schema": { "$ref": "#/entities/PublicCertificate" },
+      "description": "Single-document public verification records for internal AEHS attestations."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Real-time progression summaries for opted-in non-minor learners."
+    },
+    "/liveMilestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/LiveMilestone" },
+      "description": "Real-time feed of non-minor learners' milestones."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameRecord" },
+      "description": "Unique searchable username directory (excludes protected minors)."
+    },
+    "/presence/{userId}": {
+      "schema": { "$ref": "#/entities/UserPresence" },
+      "description": "Real-time online status, active users count, and disconnection duration per user."
+    },
+    "/enterpriseRankings/{rankingId}": {
+      "schema": { "$ref": "#/entities/EnterpriseRanking" },
+      "description": "Ranked performance leaderboard across virtual enterprises."
+    },
+    "/republicRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/RepublicRole" },
+      "description": "Virtual Republic AEHS governance posts and real user nominations."
+    },
+    "/curriculumProposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/CurriculumProposal" },
+      "description": "AI-verified curriculum enrichment proposals from PDF/DOCX/user contributions."
+    },
+    "/supportClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/SupportClaim" },
+      "description": "User claims and AI-handled customer support records."
+    },
+    "/publicPortfolios/{username}": {
+      "schema": { "$ref": "#/entities/PublicPortfolio" },
+      "description": "Verifiable recruiter portfolios for opted-in non-minor learners (13+)."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "Server-only AEHS Coins wallets (owner read, no client write)."
+    },
+    "/coinLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/CoinLedgerEntry" },
+      "description": "Server-only immutable AEHS Coins ledger (owner read, no client write)."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Server-only single-level referrals (participant read, no client write)."
+    },
+    "/rewardRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/RewardRule" },
+      "description": "Read-only AEHS Coins reward rules (authenticated read, no client write)."
+    },
+    "/auditArchive/{auditId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only append-only administrative audit archive (no client read/write)."
+    },
+    "/disciplineCases/{caseId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only discipline and appeal cases (no direct client write)."
+    },
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only hashed administrator invitations (no client read/write)."
+    },
+    "/dualApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only critical operations dual-approval queue (no client read/write)."
+    },
+    "/knowledgeCenter/{docId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only Knowledge Center documents & quarantine metadata (no client write)."
+    },
+    "/courseVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
+      "description": "Server-only Permanent University course versions (no client write)."
+    }
+  }
+}

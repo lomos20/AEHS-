@@ -1,0 +1,4057 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { User } from 'firebase/auth';
+import {
+  ACADEMIC_STAGES,
+  Course,
+} from './data/curriculumData';
+import { TUTORIAL_PROJECTS } from './data/tutorialProjectsData';
+import {
+  VirtualLifeState,
+  LifeJournalEntry,
+  CareerTrack,
+  ThemePreference,
+  MemoryReviewItem,
+  EnterpriseSimState,
+  WeeklyQuizResultItem,
+  LearningTrack,
+  CognitiveProfile,
+  AccessibilityPrefs,
+  NotebookNote,
+  CurriculumEnrichment,
+  MasteryStatus,
+  MandatoryChallengeState,
+  MandatoryCycleLabel,
+  UserPresenceRecord,
+  JuryArchiveRecord,
+  StagePenaltyRecord,
+  WeeklyAutoReportEntry,
+} from './types/virtualLife';
+import {
+  subscribeAuth,
+  signInWithGooglePopup,
+  signOutUser,
+  loadCloudLife,
+  createCloudLife,
+  updateCloudLifeFields,
+  addCloudJournalEntry,
+  sanitizePhotoUrl,
+  sanitizeLinkedinUrl,
+  createDefaultEnterprise,
+  sanitizeEnterprise,
+  sanitizeEnterprisePortfolio,
+  sanitizeActiveEnterpriseId,
+  sanitizeCompletedTutorialSteps,
+  syncLeaderboardEntry,
+  publishLiveMilestone,
+  parseGoogleAuthError,
+  reserveUniqueUsername,
+  upsertUserPresence,
+  subscribeUserPresence,
+  defaultAccessibilityPrefs,
+  defaultCognitiveProfile,
+  defaultReputationIndices,
+  AEHS_SCRATCH_VERSION,
+} from './firebase';
+import { createEnterpriseFromTemplate } from './data/enterpriseTemplates';
+import { LandingPage } from './components/LandingPage';
+import { OnboardingScreen } from './components/OnboardingScreen';
+import { ClassroomStudio } from './components/ClassroomStudio';
+import { StageTransitionExam } from './components/StageTransitionExam';
+import { InternshipsHub, LiveJuryLaunchConfig } from './components/InternshipsHub';
+import { ProfileModal } from './components/ProfileModal';
+import { LiveJuryModal } from './components/LiveJuryModal';
+import { SecurityShield } from './components/SecurityShield';
+import { SpacedRepetitionModal } from './components/SpacedRepetitionModal';
+import { EnterpriseSimulator } from './components/EnterpriseSimulator';
+import {
+  detectNewlyCompatibleOpportunities,
+  NewlyUnlockedOpportunity,
+} from './utils/competencyGating';
+import {
+  getCurrentIsoWeekKey,
+  isLeaderboardAllowedForStage,
+} from './utils/spiralEngine';
+import { maskEmailForDisplay } from './utils/safetyGuards';
+import { EloquenceArenaModal, EloquenceMode } from './components/EloquenceArenaModal';
+import { HonorsAndVerifyModal } from './components/HonorsAndVerifyModal';
+import { MembersDirectoryModal } from './components/MembersDirectoryModal';
+import { isPresenceOnline } from './utils/presence';
+import { WeeklyBrainQuizModal } from './components/WeeklyBrainQuizModal';
+import { CurriculumAuditModal } from './components/CurriculumAuditModal';
+import { OfflineIndicator } from './components/PWAInstallBanner';
+import { ProfessionalToolsHub, ProfessionalToolTab } from './components/ProfessionalToolsHub';
+import { LibraryAndDocsHub } from './components/LibraryAndDocsHub';
+import { CareerAndJobsHub, CareerTab } from './components/CareerAndJobsHub';
+import { VirtualRepublicHub } from './components/VirtualRepublicHub';
+import { LabsAndGroupHub, LabTab } from './components/LabsAndGroupHub';
+import { DirectorAndAnalyticsModal } from './components/DirectorAndAnalyticsModal';
+import { AccessibilityDrawer } from './components/AccessibilityDrawer';
+import { InitialDiagnosticModal } from './components/InitialDiagnosticModal';
+import { TopHeader } from './components/TopHeader';
+import { BrandLogo } from './components/BrandLogo';
+import { MobileNavigation } from './components/MobileNavigation';
+import { DesktopSidebar } from './components/DesktopSidebar';
+import { GlobalSearch } from './components/GlobalSearch';
+import { NotificationCenter, AcademicNotificationItem } from './components/NotificationCenter';
+import { HomeDashboard } from './components/HomeDashboard';
+import { StudyHubView } from './components/StudyHubView';
+import { ChallengesHub } from './components/ChallengesHub';
+import { ExploreServicesHub } from './components/ExploreServicesHub';
+import { AiCoachTab } from './components/AiCoachTab';
+import { AdminEconomyDashboard } from './components/AdminEconomyDashboard';
+import { AdminCentralPortal } from './components/AdminCentralPortal';
+import {
+  PrimaryTabId,
+  StudySubView,
+  ResourceSubTab,
+  PlusServiceRoute,
+  ServiceActionId,
+  checkCourseSequentialAccess,
+  checkResourceSubTabAccess,
+  checkServiceAccess,
+  isCourseValidated,
+  sanitizeTabFromUrl,
+  syncTabToUrl,
+} from './config/navigationConfig';
+import {
+  AEHS_INITIAL_COINS,
+  DEFAULT_ORDINARY_ENTITLEMENTS,
+  isCoinsMintingEnabled,
+  resolvePolicyCoinBalance,
+  type ServerEntitlements,
+} from './config/aehsEconomy';
+import {
+  clearAllOfflineCache,
+  clearOfflineMutations,
+  enqueueOfflineMutation,
+  listOfflineMutations,
+  resolveOfflineSyncConflicts,
+  saveOfflineNotebook,
+  saveOfflineStageCourses,
+} from './utils/offlineCache';
+import {
+  applyAutomaticDayRollover,
+  detectUserTimeZone,
+  getDateKeyInTimeZone,
+  getRealTimeClockSummary,
+} from './utils/realTimeCalendar';
+import { Calendar, Sparkles, CheckCircle2, ChevronRight, X } from 'lucide-react';
+
+const STORAGE_KEY_PREFIX = 'aehs_virtual_life_v3_';
+const THEME_STORAGE_KEY = 'aehs_theme_v1';
+const GUEST_STORAGE_KEY = 'aehs_virtual_life_guest_v1';
+const GUEST_MODE_KEY = 'aehs_is_guest_mode_v1';
+
+function createInitialLife(
+  name: string,
+  startingAge: 2 | 3 = 2,
+  bio = '',
+  themePreference: ThemePreference = 'light',
+  profileMeta?: {
+    birthDate: string;
+    realAgeYears: number;
+    isMinorProtected: boolean;
+    username: string;
+  }
+): VirtualLifeState {
+  const firstStage = ACADEMIC_STAGES[0];
+  const isMinor = Boolean(profileMeta?.isMinorProtected);
+  const initialTz = detectUserTimeZone();
+  const initialDateKey = getDateKeyInTimeZone(new Date(), initialTz);
+  const enforcedStartAge: 2 = 2;
+  return {
+    learnerName: name.trim().slice(0, 80) || 'Jeune Apprenant',
+    username: isMinor ? '' : (profileMeta?.username || ''),
+    birthDate: profileMeta?.birthDate || '',
+    realAgeYears: profileMeta?.realAgeYears ?? enforcedStartAge,
+    isMinorProtected: isMinor,
+    bio: bio.trim().slice(0, 400),
+    photoUrl: '',
+    headline: '',
+    location: 'Kinshasa, RDC',
+    linkedinUrl: '',
+    themePreference,
+    startingAge: startingAge === 2 ? 2 : enforcedStartAge,
+    age: enforcedStartAge,
+    schoolYear: 1,
+    virtualDay: 1,
+    dailyEnergy: 100,
+    timeZone: initialTz,
+    lastRealDateKey: initialDateKey,
+    currentStageId: firstStage.id,
+    chosenOption: 'commerciale_egpme',
+    careerTrack: '',
+    learningTrack: 'standard',
+    initialDiagnosticDone: false,
+    portfolioOptIn: false,
+    aehsCoins: AEHS_INITIAL_COINS,
+    reputationIndices: defaultReputationIndices(),
+    cognitiveProfile: defaultCognitiveProfile(),
+    masteryByCourse: {},
+    accessibilityPrefs: defaultAccessibilityPrefs(),
+    notebookNotes: [],
+    curriculumEnrichments: [],
+    unlockedStageIds: [firstStage.id],
+    completedSessionIds: [],
+    completedCourseIds: [],
+    completedPracticeIds: [],
+    completedWorkshopIds: [],
+    passedJuryStageIds: [],
+    completedTutorialStepIds: [],
+    completedPrepTrainingIds: [],
+    wealthMilestonesCompleted: [],
+    skills: {
+      langage: 5,
+      logique: 5,
+      economie: 3,
+      social: 5,
+    },
+    memoryReviews: [],
+    enterprise: createEnterpriseFromTemplate('commerce_distrib', name),
+    activeEnterpriseId: 'commerce_distrib',
+    enterprisePortfolio: {
+      commerce_distrib: createEnterpriseFromTemplate('commerce_distrib', name),
+    },
+    leaderboardOptIn: !isMinor,
+    eloquencePassedModes: [],
+    lastWeeklyQuizAt: Date.now(),
+    weeklyQuizzesCompleted: 0,
+    weeklyQuizHistory: [],
+    journal: [
+      {
+        id: 'j_init',
+        age: enforcedStartAge,
+        day: 1,
+        stageTitle: firstStage.title,
+        text: `Première rentrée scolaire virtuelle à ${enforcedStartAge} ans en ${firstStage.title}. Tout commence par le mérite, l’observation, le partage et l’éveil progressif.`,
+      },
+    ],
+  };
+}
+
+function normalizeLocalLife(raw: VirtualLifeState): VirtualLifeState {
+  const activeId = sanitizeActiveEnterpriseId(raw.activeEnterpriseId);
+  const fallbackEnt = raw.enterprise || createDefaultEnterprise(raw.learnerName);
+  const portfolio = sanitizeEnterprisePortfolio(
+    raw.enterprisePortfolio,
+    activeId,
+    fallbackEnt,
+    raw.learnerName
+  );
+  const isMinor = Boolean(raw.isMinorProtected);
+  return {
+    ...raw,
+    isMinorProtected: isMinor,
+    username: isMinor ? '' : (raw.username || ''),
+    leaderboardOptIn: isMinor ? false : raw.leaderboardOptIn,
+    learningTrack: raw.learningTrack || 'standard',
+    initialDiagnosticDone: Boolean(raw.initialDiagnosticDone),
+    initialDiagnosticScore:
+      typeof raw.initialDiagnosticScore === 'number' ? raw.initialDiagnosticScore : undefined,
+    portfolioOptIn: isMinor ? false : Boolean(raw.portfolioOptIn),
+    aehsCoins: resolvePolicyCoinBalance(raw.aehsCoins),
+    reputationIndices: raw.reputationIndices || defaultReputationIndices(),
+    cognitiveProfile: raw.cognitiveProfile || defaultCognitiveProfile(),
+    masteryByCourse: raw.masteryByCourse || {},
+    accessibilityPrefs: { ...defaultAccessibilityPrefs(), ...(raw.accessibilityPrefs || {}) },
+    notebookNotes: Array.isArray(raw.notebookNotes) ? raw.notebookNotes : [],
+    curriculumEnrichments: Array.isArray(raw.curriculumEnrichments) ? raw.curriculumEnrichments : [],
+    completedTutorialStepIds: sanitizeCompletedTutorialSteps(raw.completedTutorialStepIds),
+    completedPrepTrainingIds: Array.isArray(raw.completedPrepTrainingIds)
+      ? raw.completedPrepTrainingIds.slice(0, 40)
+      : [],
+    wealthMilestonesCompleted: Array.isArray(raw.wealthMilestonesCompleted)
+      ? raw.wealthMilestonesCompleted.slice(0, 40)
+      : [],
+    timeZone: raw.timeZone || detectUserTimeZone(),
+    lastRealDateKey: raw.lastRealDateKey,
+    activeEnterpriseId: activeId,
+    enterprisePortfolio: portfolio,
+    enterprise: portfolio[activeId] || fallbackEnt,
+  };
+}
+
+let didScratchPurgeOnBoot = false;
+function ensureScratchVersionLocal(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const v = localStorage.getItem('aehs_scratch_version');
+    if (v !== AEHS_SCRATCH_VERSION) {
+      localStorage.clear();
+      localStorage.setItem('aehs_scratch_version', AEHS_SCRATCH_VERSION);
+      didScratchPurgeOnBoot = true;
+    }
+  } catch {}
+}
+
+export default function App() {
+  ensureScratchVersionLocal();
+
+  const [theme, setTheme] = useState<ThemePreference>(() => {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem(THEME_STORAGE_KEY) === 'dark'
+        ? 'dark'
+        : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {}
+  }, [theme]);
+
+  useEffect(() => {
+    if (didScratchPurgeOnBoot) {
+      didScratchPurgeOnBoot = false;
+      clearAllOfflineCache().catch(() => {});
+    }
+  }, []);
+
+  const [life, setLife] = useState<VirtualLifeState | null>(null);
+  const lifeRef = useRef<VirtualLifeState | null>(life);
+  useEffect(() => {
+    lifeRef.current = life;
+  }, [life]);
+
+  const [viewState, setViewState] = useState<'landing' | 'onboarding' | 'app'>('landing');
+  const [isAdminPortalRoute, setIsAdminPortalRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      window.location.pathname === '/admin' ||
+      params.get('portal') === 'admin' ||
+      Boolean(params.get('invite')?.trim())
+    );
+  });
+  const [inviteTokenFromUrl, setInviteTokenFromUrl] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('invite')?.trim() || '';
+  });
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const requestFreshIdToken = async (): Promise<string | null> => {
+    try {
+      return firebaseUser ? await firebaseUser.getIdToken() : null;
+    } catch {
+      return null;
+    }
+  };
+  // Strictly ephemeral server-verified entitlements (never stored in localStorage or Firestore)
+  const [serverEntitlements, setServerEntitlements] = useState<ServerEntitlements>(
+    DEFAULT_ORDINARY_ENTITLEMENTS
+  );
+  const founderUnlimited = serverEntitlements.isFounder;
+  const [authInitializing, setAuthInitializing] = useState(true);
+  const [authIntent, setAuthIntent] = useState<'login' | 'register' | null>(null);
+  const authIntentRef = useRef<'login' | 'register' | null>(null);
+  const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(GUEST_MODE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+
+  const sessionStartedAtRef = useRef<number>(Date.now());
+  const [primaryTab, setPrimaryTab] = useState<PrimaryTabId>(() => {
+    if (typeof window !== 'undefined') {
+      return sanitizeTabFromUrl(window.location.search) || 'accueil';
+    }
+    return 'accueil';
+  });
+  const [studySubView, setStudySubView] = useState<StudySubView>('classe');
+  const [resourceSubTab, setResourceSubTab] = useState<ResourceSubTab>('library');
+  const [plusService, setPlusService] = useState<PlusServiceRoute>('overview');
+  const [workshopsInitialTab, setWorkshopsInitialTab] = useState<'tutorial' | 'aligned' | 'beyond'>('tutorial');
+  const [viewingStageId, setViewingStageId] = useState<string>('stage_m1');
+  const [activeCourse, setActiveCourse] = useState<Course | null>(null);
+  const [courseInitialTab, setCourseInitialTab] = useState<'plan' | 'cours'>('plan');
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isExamOpen, setIsExamOpen] = useState(false);
+  const [isMemoryOpen, setIsMemoryOpen] = useState(false);
+  const [isWeeklyQuizOpen, setIsWeeklyQuizOpen] = useState(false);
+  const [isEloquenceOpen, setIsEloquenceOpen] = useState(false);
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+  const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState(false);
+  const [isDirectorModalOpen, setIsDirectorModalOpen] = useState(false);
+  const [isAccessibilityOpen, setIsAccessibilityOpen] = useState(false);
+  const [membersModal, setMembersModal] = useState<{ open: boolean; initialSearch: string }>({
+    open: false,
+    initialSearch: '',
+  });
+  const [presenceMembers, setPresenceMembers] = useState<UserPresenceRecord[]>([]);
+  const [presenceTickMs, setPresenceTickMs] = useState<number>(() => Date.now());
+  const [auditTargetSessionIdx, setAuditTargetSessionIdx] = useState<number | undefined>(undefined);
+  const [liveJuryConfig, setLiveJuryConfig] = useState<LiveJuryLaunchConfig | null>(null);
+  const [isInitialDiagnosticOpen, setIsInitialDiagnosticOpen] = useState(false);
+  const [diagnosticDismissedSession, setDiagnosticDismissedSession] = useState(false);
+  const [isMandatoryRevisionMode, setIsMandatoryRevisionMode] = useState(false);
+  const [newlyUnlockedNotice, setNewlyUnlockedNotice] = useState<NewlyUnlockedOpportunity | null>(null);
+  const prevLifeForGatingRef = useRef<VirtualLifeState | null>(null);
+
+  // Auto-open mandatory J+1 / J+3 / J+7 / J+30 spaced-repetition challenge when due or failed
+  useEffect(() => {
+    if (viewState !== 'app' || !life || !life.initialDiagnosticDone) return;
+    if (isMandatoryRevisionMode || isInitialDiagnosticOpen) return;
+    const dueNow = (life.memoryReviews || []).some(
+      (m) => m.highConfidenceMistake || m.nextReviewDay <= life.virtualDay
+    );
+    const activeMandatory = Boolean(life.mandatoryChallengeState?.active);
+    if ((dueNow || activeMandatory) && !isMemoryOpen) {
+      setIsMemoryOpen(true);
+    }
+  }, [
+    viewState,
+    life?.virtualDay,
+    life?.initialDiagnosticDone,
+    life?.memoryReviews?.length,
+    life?.mandatoryChallengeState?.active,
+    isMandatoryRevisionMode,
+    isInitialDiagnosticOpen,
+    isMemoryOpen,
+  ]);
+
+  // Auto-open mandatory Entry Diagnostic IQ test when promoted to a new stage
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+    const pendingStageId = life.progressionRecords?.pendingEntryDiagnosticStageId;
+    if (pendingStageId && pendingStageId === life.currentStageId && !isInitialDiagnosticOpen) {
+      setIsInitialDiagnosticOpen(true);
+    }
+  }, [viewState, life?.currentStageId, life?.progressionRecords?.pendingEntryDiagnosticStageId, isInitialDiagnosticOpen]);
+
+  // Automatically generate weekly progress report on new ISO week (no manual launch needed)
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+    const currentWeekKey = getCurrentIsoWeekKey(new Date().toISOString().slice(0, 10));
+    const prevWeekKey = life.progressionRecords?.lastAutoWeekKey;
+    if (prevWeekKey === currentWeekKey) return;
+
+    const activeStage = ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+    const penaltiesCount = (life.progressionRecords?.stagePenalties || []).length;
+    const autoDifficulty =
+      life.learningTrack === 'accelere'
+        ? 'Avancé (adaptatif)'
+        : life.learningTrack === 'renforce'
+        ? 'Guidé (adaptatif)'
+        : 'Intermédiaire (adaptatif)';
+    const entry: WeeklyAutoReportEntry = {
+      weekKey: currentWeekKey,
+      generatedAtIso: new Date().toISOString(),
+      stageId: activeStage.id,
+      stageTitle: activeStage.title,
+      sessionsCompleted: life.completedSessionIds.length,
+      coursesCompleted: life.completedCourseIds.length,
+      practicesCompleted: life.completedPracticeIds.length,
+      penaltiesCount,
+      autoDifficulty,
+      summary: `Bilan automatique semaine ${currentWeekKey} : ${life.completedSessionIds.length} séance(s), ${life.completedCourseIds.length} cours validé(s), ${life.completedPracticeIds.length} cas pratique(s) et ${penaltiesCount} pénalité(s).`,
+      nextPriority: `Poursuivre les étapes séquentielles de ${activeStage.title}.`,
+    };
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      lastAutoWeekKey: currentWeekKey,
+      weeklyAutoReports: [entry, ...(life.progressionRecords?.weeklyAutoReports || [])].slice(0, 12),
+    };
+    setLife((prev) => (prev ? { ...prev, progressionRecords: nextMeta } : prev));
+    void safeCloudUpdate({ progressionRecords: nextMeta });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewState, life?.currentStageId, life?.progressionRecords?.lastAutoWeekKey]);
+
+  // Monitor competency progression to detect newly unlocked compatible opportunities
+  useEffect(() => {
+    if (!life) return;
+    if (prevLifeForGatingRef.current) {
+      const unlocked = detectNewlyCompatibleOpportunities(prevLifeForGatingRef.current, life);
+      if (unlocked.length > 0) {
+        setNewlyUnlockedNotice(unlocked[0]);
+      }
+    }
+    prevLifeForGatingRef.current = life;
+  }, [life]);
+
+  // Sync primary tab to URL without reload & support Ctrl/Cmd+K global search
+  useEffect(() => {
+    if (!isAdminPortalRoute) {
+      syncTabToUrl(primaryTab);
+    }
+  }, [primaryTab, isAdminPortalRoute]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const adminRoute =
+        window.location.pathname === '/admin' ||
+        params.get('portal') === 'admin' ||
+        Boolean(params.get('invite')?.trim());
+      setIsAdminPortalRoute(adminRoute);
+      setInviteTokenFromUrl(params.get('invite')?.trim() || '');
+      const tabFromUrl = sanitizeTabFromUrl(window.location.search);
+      if (tabFromUrl) {
+        setPrimaryTab(tabFromUrl);
+        setActiveCourse(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsGlobalSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+  const [honorsModal, setHonorsModal] = useState<{
+    open: boolean;
+    tab: 'leaderboard' | 'live' | 'verify' | 'portfolio';
+    certCode: string;
+    portfolioUsername: string;
+  }>(() => {
+    const params =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const cert = params?.get('cert')?.trim() || '';
+    const portfolio = params?.get('portfolio')?.trim() || '';
+    return {
+      open: Boolean(cert || portfolio),
+      tab: portfolio ? 'portfolio' : cert ? 'verify' : 'leaderboard',
+      certCode: cert,
+      portfolioUsername: portfolio,
+    };
+  });
+
+  const resolveAuthenticatedUser = async (user: User, triggeredByUserAction = false) => {
+    setCloudLoadError(null);
+    const wasGuestActive = (() => {
+      try {
+        return localStorage.getItem(GUEST_MODE_KEY) === 'true';
+      } catch {
+        return false;
+      }
+    })();
+    setIsGuestMode(false);
+    try {
+      localStorage.removeItem(GUEST_MODE_KEY);
+    } catch {}
+    const userCacheKey = `${STORAGE_KEY_PREFIX}${user.uid}`;
+    try {
+      const cloudLife = await loadCloudLife(user.uid);
+      if (cloudLife) {
+        setLife(cloudLife);
+        setViewingStageId(cloudLife.currentStageId);
+        if (cloudLife.themePreference === 'dark' || cloudLife.themePreference === 'light') {
+          setTheme(cloudLife.themePreference);
+        }
+        try {
+          localStorage.removeItem(GUEST_STORAGE_KEY);
+        } catch {}
+        if (authIntentRef.current === 'register') {
+          setSyncNotice(
+            `Bon retour, ${cloudLife.learnerName} ! Votre compte AEHS à vie existait déjà — votre progression a été restaurée automatiquement.`
+          );
+        } else {
+          setSyncNotice(null);
+        }
+        setViewState('app');
+      } else {
+        let cached: VirtualLifeState | null = null;
+        try {
+          const raw =
+            localStorage.getItem(userCacheKey) ||
+            (wasGuestActive ? localStorage.getItem(GUEST_STORAGE_KEY) : null);
+          if (raw) cached = JSON.parse(raw);
+        } catch {}
+
+        if (cached) {
+          const normalized = normalizeLocalLife(cached);
+          const createResult = await createCloudLife(user.uid, normalized);
+          if (createResult === 'already_exists') {
+            const restored = await loadCloudLife(user.uid);
+            if (restored) {
+              setLife(restored);
+              setViewingStageId(restored.currentStageId);
+              setViewState('app');
+              setSyncNotice('Compte à vie restauré depuis le cloud.');
+              return;
+            }
+          }
+          try {
+            localStorage.removeItem(GUEST_STORAGE_KEY);
+          } catch {}
+          setLife(normalized);
+          setViewingStageId(normalized.currentStageId);
+          setViewState('app');
+          setSyncNotice(null);
+        } else if (triggeredByUserAction || authIntentRef.current !== null) {
+          setLife(null);
+          setViewState('onboarding');
+          setSyncNotice(null);
+        } else if (
+          typeof window !== 'undefined' &&
+          (window.location.pathname === '/admin' ||
+            new URLSearchParams(window.location.search).get('portal') === 'admin' ||
+            Boolean(new URLSearchParams(window.location.search).get('invite')?.trim()))
+        ) {
+          // Portail administratif séparé : conserver la session Google pour les administrateurs ou invités sans profil apprenant
+          setLife(null);
+          setSyncNotice(null);
+        } else {
+          // À l'ouverture de l'application : si aucun dossier AEHS n'est encore créé,
+          // ne pas ouvrir directement le formulaire d'inscription avec un e-mail préconnecté.
+          // L'ouverture doit toujours commencer sur la page d'accueil.
+          setLife(null);
+          setFirebaseUser(null);
+          setSyncNotice(null);
+          setViewState('landing');
+          signOutUser().catch(() => {});
+        }
+      }
+    } catch {
+      try {
+        const raw = localStorage.getItem(userCacheKey);
+        if (raw) {
+          const cached = normalizeLocalLife(JSON.parse(raw) as VirtualLifeState);
+          setLife(cached);
+          setViewingStageId(cached.currentStageId);
+          setViewState('app');
+          setSyncNotice(
+            'La sauvegarde cloud est temporairement hors ligne. Vos progrès restent sécurisés localement.'
+          );
+          return;
+        }
+      } catch {}
+      setCloudLoadError(
+        'Impossible de contacter la base de données pour vérifier votre compte AEHS. Vérifiez votre connexion internet et réessayez.'
+      );
+    }
+  };
+
+  // Strict Google Account Gate + Real-Time Cloud Profile Sync + Guest Mode Support
+  useEffect(() => {
+    const unsubscribe = subscribeAuth(async (user) => {
+      setFirebaseUser(user);
+      if (user) {
+        try {
+          const idToken = await user.getIdToken();
+          const entResp = await fetch('/api/auth/entitlements', {
+            headers: { Authorization: `Bearer ${idToken}` },
+            cache: 'no-store',
+          });
+          if (entResp.ok) {
+            const entData = (await entResp.json()) as Partial<ServerEntitlements>;
+            setServerEntitlements({
+              ...DEFAULT_ORDINARY_ENTITLEMENTS,
+              ...entData,
+              isFounder: entData.isFounder === true,
+              unlimitedAccess: entData.unlimitedAccess === true,
+              allStagesUnlocked: entData.allStagesUnlocked === true,
+              coinRestrictionsBypassed: entData.coinRestrictionsBypassed === true,
+              illustrativeCoinsOnly: entData.illustrativeCoinsOnly === true,
+              isSuperAdmin: entData.isSuperAdmin === true,
+              teamRole: entData.teamRole ?? null,
+              canAccessAdminDashboard: entData.canAccessAdminDashboard === true,
+              adminPermissions: Array.isArray(entData.adminPermissions)
+                ? entData.adminPermissions.filter((p): p is string => typeof p === 'string')
+                : [],
+            });
+          } else {
+            setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+          }
+        } catch {
+          setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+        }
+        await resolveAuthenticatedUser(user, authIntentRef.current !== null);
+        setAuthInitializing(false);
+      } else {
+        setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+        setCloudLoadError(null);
+        // No user logged in: check if guest mode was active with saved life
+        try {
+          const isGuest = localStorage.getItem(GUEST_MODE_KEY) === 'true';
+          const guestRaw = localStorage.getItem(GUEST_STORAGE_KEY);
+          if (isGuest && guestRaw) {
+            const parsed = normalizeLocalLife(JSON.parse(guestRaw) as VirtualLifeState);
+            setLife(parsed);
+            setViewingStageId(parsed.currentStageId);
+            setIsGuestMode(true);
+            setViewState('app');
+            setAuthInitializing(false);
+            return;
+          }
+        } catch {}
+
+        setLife(null);
+        setActiveCourse(null);
+        setViewState('landing');
+        setAuthInitializing(false);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (life) {
+      setViewingStageId(life.currentStageId);
+    }
+  }, [life?.currentStageId]);
+
+  useEffect(() => {
+    if (!life) return;
+    try {
+      if (firebaseUser?.uid) {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`, JSON.stringify(life));
+      } else {
+        localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(life));
+      }
+    } catch {}
+  }, [life, firebaseUser?.uid]);
+
+  // Apply accessibility classes globally
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const prefs = life?.accessibilityPrefs;
+    root.classList.toggle('aehs-dyslexia', Boolean(prefs?.dyslexiaMode));
+    root.classList.toggle('aehs-colorblind', Boolean(prefs?.colorblindMode));
+    root.classList.toggle('aehs-low-data', Boolean(prefs?.lowDataMode));
+    root.classList.toggle('aehs-font-large', prefs?.fontScale === 'large');
+    root.classList.toggle('aehs-font-xlarge', prefs?.fontScale === 'xlarge');
+  }, [
+    life?.accessibilityPrefs?.dyslexiaMode,
+    life?.accessibilityPrefs?.colorblindMode,
+    life?.accessibilityPrefs?.lowDataMode,
+    life?.accessibilityPrefs?.fontScale,
+  ]);
+
+  // Real-Time User Presence Heartbeat (active / connected / disconnection duration)
+  useEffect(() => {
+    if (!firebaseUser?.uid || !life) return;
+    const stageObj =
+      ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+    const sendPresence = (online: boolean) => {
+      upsertUserPresence({
+        uid: firebaseUser.uid,
+        learnerName: life.learnerName,
+        username: life.username,
+        isMinor: Boolean(life.isMinorProtected),
+        isOnline: online,
+        stageTitle: stageObj.title,
+        sessionStartedAtMs: sessionStartedAtRef.current,
+      }).catch(() => {});
+    };
+
+    sendPresence(true);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sendPresence(true);
+      }
+    }, 60000);
+
+    const onVisibility = () => {
+      sendPresence(document.visibilityState === 'visible');
+    };
+    const onUnload = () => {
+      sendPresence(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('beforeunload', onUnload);
+    window.addEventListener('pagehide', onUnload);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeunload', onUnload);
+      window.removeEventListener('pagehide', onUnload);
+      sendPresence(false);
+    };
+  }, [firebaseUser?.uid, life?.learnerName, life?.username, life?.isMinorProtected, life?.currentStageId]);
+
+  // Single shared real-time listener for community members & online status
+  useEffect(() => {
+    if (!firebaseUser?.uid) {
+      setPresenceMembers([]);
+      return;
+    }
+    const unsub = subscribeUserPresence((rows) => {
+      setPresenceMembers(rows);
+      setPresenceTickMs(Date.now());
+    });
+    const tick = window.setInterval(() => setPresenceTickMs(Date.now()), 30000);
+    return () => {
+      unsub();
+      window.clearInterval(tick);
+    };
+  }, [firebaseUser?.uid]);
+
+  useEffect(() => {
+    if (
+      !life ||
+      !isLeaderboardAllowedForStage(life.currentStageId, life.isMinorProtected) ||
+      !firebaseUser?.uid ||
+      !firebaseUser.emailVerified ||
+      !life.leaderboardOptIn
+    ) {
+      return;
+    }
+    const stageObj =
+      ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+    const hours = ACADEMIC_STAGES.reduce(
+      (sum, st) =>
+        sum +
+        st.courses.reduce(
+          (cSum, c) =>
+            cSum +
+            c.sessions
+              .filter((ses) => life.completedSessionIds.includes(ses.id))
+              .reduce((sSum, ses) => sSum + ses.durationHours, 0),
+          0
+        ),
+      0
+    );
+    const meritScore = Math.min(
+      100000,
+      Math.round(
+        hours * 10 +
+          life.passedJuryStageIds.length * 150 +
+          life.completedWorkshopIds.length * 80 +
+          (life.eloquencePassedModes?.length || 0) * 100 +
+          (life.weeklyQuizzesCompleted || 0) * 90
+      )
+    );
+    syncLeaderboardEntry(firebaseUser.uid, true, {
+      displayName: life.learnerName,
+      photoUrl: life.photoUrl,
+      currentStageTitle: stageObj.title,
+      stageOrder: stageObj.order,
+      totalHours: hours,
+      juriesPassed: life.passedJuryStageIds.length,
+      weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
+      lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
+      meritScore,
+    }).catch(() => {});
+  }, [
+    firebaseUser?.uid,
+    firebaseUser?.emailVerified,
+    life?.isMinorProtected,
+    life?.leaderboardOptIn,
+    life?.learnerName,
+    life?.photoUrl,
+    life?.currentStageId,
+    life?.completedSessionIds.length,
+    life?.passedJuryStageIds.length,
+    life?.completedWorkshopIds.length,
+    life?.eloquencePassedModes?.length,
+    life?.weeklyQuizzesCompleted,
+    life?.journal[0]?.id,
+  ]);
+
+  // Auto-launch initial 15-question positioning test on first entry after onboarding
+  useEffect(() => {
+    if (
+      viewState === 'app' &&
+      life &&
+      !life.initialDiagnosticDone &&
+      !diagnosticDismissedSession &&
+      !honorsModal.open
+    ) {
+      setIsInitialDiagnosticOpen(true);
+    }
+  }, [
+    viewState,
+    life?.initialDiagnosticDone,
+    diagnosticDismissedSession,
+    honorsModal.open,
+  ]);
+
+  // Auto-sync active stage syllabus & lessons into IndexedDB for offline / low-data mode
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+    const st =
+      ACADEMIC_STAGES.find((s) => s.id === viewingStageId) ||
+      ACADEMIC_STAGES.find((s) => s.id === life.currentStageId);
+    if (st) {
+      saveOfflineStageCourses(st).catch(() => {});
+    }
+  }, [viewState, viewingStageId, life?.currentStageId]);
+
+  const safeCloudUpdate = async (
+    fields: Record<string, unknown>,
+    journalEntry?: LifeJournalEntry
+  ): Promise<boolean> => {
+    if (!firebaseUser?.uid || !firebaseUser.emailVerified) return false;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncNotice('Mode hors-ligne : vos progrès sont enregistrés localement pour synchronisation différée.');
+      return false;
+    }
+    try {
+      await updateCloudLifeFields(firebaseUser.uid, fields);
+      if (journalEntry) {
+        await addCloudJournalEntry(firebaseUser.uid, journalEntry);
+      }
+      return true;
+    } catch {
+      setSyncNotice('Sauvegarde locale conservée (synchronisation différée au retour réseau).');
+      return false;
+    }
+  };
+
+  const performOfflineSync = async () => {
+    const localCurrent = lifeRef.current;
+    if (!localCurrent || !firebaseUser?.uid || !firebaseUser.emailVerified) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const [cloudRaw, pending] = await Promise.all([
+        loadCloudLife(firebaseUser.uid),
+        listOfflineMutations(),
+      ]);
+      if (!cloudRaw && pending.length === 0) return;
+      const remoteSanitized = cloudRaw ? normalizeLocalLife(cloudRaw) : localCurrent;
+      const { mergedLife, conflicts, changedCloudFields } = resolveOfflineSyncConflicts(
+        localCurrent,
+        remoteSanitized,
+        pending
+      );
+      await updateCloudLifeFields(firebaseUser.uid, changedCloudFields as Record<string, unknown>);
+      await clearOfflineMutations();
+      setLife(mergedLife);
+      if (conflicts.length > 0) {
+        setSyncNotice(
+          `Synchronisation réussie : ${conflicts.length} écart${conflicts.length > 1 ? 's' : ''} fusionné${conflicts.length > 1 ? 's' : ''} sans perte.`
+        );
+      }
+    } catch {
+      // keep queue intact for next retry
+    }
+  };
+
+  useEffect(() => {
+    if (viewState !== 'app' || !firebaseUser?.uid) return;
+    const onOnline = () => {
+      performOfflineSync();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [viewState, firebaseUser?.uid]);
+
+  // Real-Time Automatic Day Rollover based on User's Real Timezone (replaces manual Nouveau jour button)
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+
+    const runRolloverCheck = () => {
+      const current = lifeRef.current;
+      if (!current) return;
+      const stObj =
+        ACADEMIC_STAGES.find((s) => s.id === current.currentStageId) || ACADEMIC_STAGES[0];
+      const res = applyAutomaticDayRollover(current, stObj.title, new Date());
+      if (res.hasChanges) {
+        lifeRef.current = res.updatedLife;
+        setLife(res.updatedLife);
+        safeCloudUpdate(res.changedFields, res.journalEntry);
+      }
+    };
+
+    runRolloverCheck();
+
+    const clockInfo = getRealTimeClockSummary(life.timeZone);
+    const midnightTimer = window.setTimeout(
+      runRolloverCheck,
+      Math.min(86400000, clockInfo.msUntilMidnight + 1200)
+    );
+    const interval = window.setInterval(runRolloverCheck, 60000);
+    const onFocus = () => runRolloverCheck();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runRolloverCheck();
+      }
+    };
+
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [viewState, life?.virtualDay, life?.lastRealDateKey, life?.timeZone, firebaseUser?.uid]);
+
+  // Strict Progressive Unlock Guard on Routes, Tabs & Modals
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+    const stObj =
+      ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+
+    if (primaryTab === 'plus' && plusService !== 'overview') {
+      const routeAccess = checkServiceAccess(
+        { kind: 'route', service: plusService },
+        life,
+        stObj,
+        { founderUnlimited }
+      );
+      if (!routeAccess.allowed) {
+        setPlusService('overview');
+      }
+    }
+
+    if (primaryTab === 'ressources') {
+      const resAccess = checkResourceSubTabAccess(resourceSubTab, life, stObj, founderUnlimited);
+      if (!resAccess.allowed) {
+        if (checkResourceSubTabAccess('notebook', life, stObj, founderUnlimited).allowed) {
+          setResourceSubTab('notebook');
+        } else if (checkResourceSubTabAccess('documents', life, stObj, founderUnlimited).allowed) {
+          setResourceSubTab('documents');
+        }
+      }
+    }
+
+    if (
+      isMemoryOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'memory' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsMemoryOpen(false);
+    }
+    if (
+      isWeeklyQuizOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'weekly_quiz' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsWeeklyQuizOpen(false);
+    }
+    if (
+      isEloquenceOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'eloquence' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsEloquenceOpen(false);
+    }
+    if (
+      isDirectorModalOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'director' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsDirectorModalOpen(false);
+    }
+  }, [
+    viewState,
+    life,
+    founderUnlimited,
+    primaryTab,
+    plusService,
+    resourceSubTab,
+    isMemoryOpen,
+    isWeeklyQuizOpen,
+    isEloquenceOpen,
+    isDirectorModalOpen,
+  ]);
+
+  const handleToggleTheme = async () => {
+    const nextTheme: ThemePreference = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    if (life) {
+      setLife({ ...life, themePreference: nextTheme });
+    }
+    if (firebaseUser?.uid && firebaseUser.emailVerified && life) {
+      try {
+        await updateCloudLifeFields(firebaseUser.uid, { themePreference: nextTheme });
+      } catch {}
+    }
+  };
+
+  const handleGoogleSignIn = async (intent: 'login' | 'register' = 'login') => {
+    setAuthIntent(intent);
+    authIntentRef.current = intent;
+    setAuthLoading(true);
+    setAuthError(null);
+    setCloudLoadError(null);
+    const previousUid = firebaseUser?.uid || null;
+    try {
+      const signedInUser = await signInWithGooglePopup();
+      if (signedInUser.uid === previousUid && signedInUser.emailVerified) {
+        await resolveAuthenticatedUser(signedInUser, true);
+      }
+    } catch (err: unknown) {
+      const parsed = parseGoogleAuthError(err);
+      console.warn('Google Sign-In warning:', parsed.code, parsed.message);
+      setAuthError(parsed.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleStartGuestMode = () => {
+    setAuthIntent(null);
+    authIntentRef.current = null;
+    setIsGuestMode(true);
+    try {
+      localStorage.setItem(GUEST_MODE_KEY, 'true');
+      const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+      if (raw) {
+        const parsed = normalizeLocalLife(JSON.parse(raw) as VirtualLifeState);
+        setLife(parsed);
+        setViewingStageId(parsed.currentStageId);
+        setViewState('app');
+        setSyncNotice('Session Découverte reprise (sauvegarde locale).');
+        return;
+      }
+    } catch {}
+    setViewState('onboarding');
+  };
+
+  const handleSignOut = async () => {
+    try {
+      if (firebaseUser?.uid) {
+        localStorage.removeItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`);
+      }
+      try {
+        localStorage.removeItem(GUEST_MODE_KEY);
+      } catch {}
+      setIsGuestMode(false);
+      setAuthIntent(null);
+      authIntentRef.current = null;
+      setCloudLoadError(null);
+      await signOutUser();
+      setFirebaseUser(null);
+      setLife(null);
+      setActiveCourse(null);
+      setIsProfileOpen(false);
+      setViewState('landing');
+    } catch {
+      setSyncNotice('Impossible de fermer la session pour le moment.');
+    }
+  };
+
+  const handleStartLife = async (
+    name: string,
+    _startingAge: 2 | 3,
+    bio: string,
+    profileMeta?: {
+      birthDate: string;
+      realAgeYears: number;
+      isMinorProtected: boolean;
+      username: string;
+    }
+  ) => {
+    const startingAge = 2 as const;
+    const initial = createInitialLife(name, startingAge, bio, theme, profileMeta);
+
+    if (firebaseUser?.uid) {
+      setAuthLoading(true);
+      setAuthError(null);
+      try {
+        if (!initial.isMinorProtected && initial.username) {
+          await reserveUniqueUsername(
+            firebaseUser.uid,
+            initial.username,
+            initial.learnerName,
+            ACADEMIC_STAGES[0].title,
+            false
+          );
+        }
+        const createResult = await createCloudLife(firebaseUser.uid, initial);
+        if (createResult === 'already_exists') {
+          const existingLife = await loadCloudLife(firebaseUser.uid);
+          if (existingLife) {
+            setLife(existingLife);
+            setViewingStageId(existingLife.currentStageId);
+            setPrimaryTab('accueil');
+            setPlusService('overview');
+            setActiveCourse(null);
+            setViewState('app');
+            setSyncNotice(
+              `Bon retour, ${existingLife.learnerName} ! Votre compte à vie existait déjà et a été restauré.`
+            );
+            return;
+          }
+        }
+        setLife(initial);
+        setViewingStageId(initial.currentStageId);
+        setPrimaryTab('accueil');
+        setPlusService('overview');
+        setActiveCourse(null);
+        setViewState('app');
+        setSyncNotice(null);
+        if (!initial.isMinorProtected) {
+          publishLiveMilestone(
+            firebaseUser.uid,
+            initial.learnerName,
+            ACADEMIC_STAGES[0].title,
+            `Nouvelle rentrée en ${ACADEMIC_STAGES[0].title} (${startingAge} ans).`,
+            'study'
+          ).catch(() => {});
+        }
+      } catch {
+        setAuthError(
+          'Impossible d’enregistrer votre compte à vie dans le cloud pour le moment. Vérifiez votre connexion internet et réessayez.'
+        );
+      } finally {
+        setAuthLoading(false);
+      }
+    } else {
+      setLife(initial);
+      setViewingStageId(initial.currentStageId);
+      setPrimaryTab('accueil');
+      setPlusService('overview');
+      setActiveCourse(null);
+      setViewState('app');
+      try {
+        localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(initial));
+        localStorage.setItem(GUEST_MODE_KEY, 'true');
+      } catch {}
+      setSyncNotice('Mode Découverte actif : votre progression est enregistrée localement.');
+    }
+  };
+
+  if (authInitializing) {
+    return (
+      <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex items-center justify-center p-6">
+        <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl px-8 py-6 text-center space-y-3 shadow-sm">
+          <BrandLogo sizeClass="w-16 h-16 mx-auto" />
+          <div className="text-sm font-bold text-[#1877F2]">
+            Académie AEHS
+          </div>
+          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+            Chargement de la page d’accueil...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (cloudLoadError && firebaseUser) {
+    return (
+      <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-8 text-center space-y-4 shadow-sm">
+          <h1 className="text-lg font-bold text-[#050505] dark:text-[#E4E6EB]">
+            Restauration du compte interrompue
+          </h1>
+          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+            {cloudLoadError}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => resolveAuthenticatedUser(firebaseUser, true)}
+              className="px-5 py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold rounded-lg cursor-pointer"
+            >
+              Réessayer la connexion
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl cursor-pointer"
+            >
+              Changer de compte
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAdminPortalRoute) {
+    return (
+      <>
+        <SecurityShield />
+        <OfflineIndicator />
+        <AdminCentralPortal
+          isAuthenticated={Boolean(firebaseUser)}
+          userEmail={firebaseUser?.email || ''}
+          entitlements={serverEntitlements}
+          inviteTokenFromUrl={inviteTokenFromUrl}
+          onSignInGoogle={() => handleGoogleSignIn('login')}
+          onRequestIdToken={requestFreshIdToken}
+          onOpenEconomyDashboard={() => setIsAdminDashboardOpen(true)}
+          onExitPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.pathname = '/';
+              url.searchParams.delete('portal');
+              url.searchParams.delete('invite');
+              window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+            }
+            setInviteTokenFromUrl('');
+            setIsAdminPortalRoute(false);
+            setIsAdminDashboardOpen(false);
+          }}
+        />
+        {serverEntitlements.canAccessAdminDashboard && (
+          <AdminEconomyDashboard
+            isOpen={isAdminDashboardOpen}
+            onClose={() => setIsAdminDashboardOpen(false)}
+            entitlements={serverEntitlements}
+            onRequestIdToken={requestFreshIdToken}
+          />
+        )}
+      </>
+    );
+  }
+
+  if (viewState === 'landing') {
+    return (
+      <>
+        <SecurityShield />
+        <OfflineIndicator />
+        <LandingPage
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onLogin={() => handleGoogleSignIn('login')}
+          onRegister={() => handleGoogleSignIn('register')}
+          onStartGuest={handleStartGuestMode}
+          onOpenVerifyCert={() =>
+            setHonorsModal({
+              open: true,
+              tab: 'verify',
+              certCode: honorsModal.certCode,
+              portfolioUsername: '',
+            })
+          }
+          authLoading={authLoading}
+          authError={authError}
+        />
+        <HonorsAndVerifyModal
+          isOpen={honorsModal.open}
+          onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
+          initialTab={honorsModal.tab === 'portfolio' ? 'portfolio' : 'verify'}
+          initialCertCode={honorsModal.certCode}
+          initialPortfolioUsername={honorsModal.portfolioUsername}
+          isAuthenticated={false}
+        />
+      </>
+    );
+  }
+
+  if (viewState === 'onboarding' || !life || (!firebaseUser && !isGuestMode)) {
+    return (
+      <>
+        <SecurityShield />
+        <OfflineIndicator />
+        <OnboardingScreen
+          key={firebaseUser?.uid || 'guest_onboarding'}
+          initialName={firebaseUser?.displayName || ''}
+          userEmail={firebaseUser?.email || null}
+          authIntent={authIntent}
+          isGoogleAuthenticated={Boolean(firebaseUser && firebaseUser.emailVerified)}
+          isGuestMode={isGuestMode}
+          onStartLife={handleStartLife}
+          onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
+          onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
+          onStartGuestMode={handleStartGuestMode}
+          onBackToLanding={() => {
+            setIsGuestMode(false);
+            setAuthIntent(null);
+            authIntentRef.current = null;
+            setAuthError(null);
+            if (!life && firebaseUser) {
+              signOutUser().catch(() => {});
+              setFirebaseUser(null);
+            }
+            setViewState('landing');
+          }}
+          authLoading={authLoading}
+          authError={authError}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
+      </>
+    );
+  }
+
+  const isCloudSynced = Boolean(firebaseUser && firebaseUser.emailVerified);
+
+  const currentStage =
+    ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+  const viewingStage =
+    ACADEMIC_STAGES.find((s) => s.id === viewingStageId) || currentStage;
+  const nextStage =
+    ACADEMIC_STAGES.find((s) => s.order === currentStage.order + 1) || null;
+
+  const totalHoursCompleted = ACADEMIC_STAGES.reduce((sum, stage) => {
+    return (
+      sum +
+      stage.courses.reduce((cSum, course) => {
+        const doneInCourse = course.sessions
+          .filter((ses) => life.completedSessionIds.includes(ses.id))
+          .reduce((sSum, ses) => sSum + ses.durationHours, 0);
+        return cSum + doneInCourse;
+      }, 0)
+    );
+  }, 0);
+
+  const getStageCompletedHours = (stageId: string) => {
+    const st = ACADEMIC_STAGES.find((s) => s.id === stageId);
+    if (!st) return 0;
+    return st.courses.reduce((cSum, course) => {
+      const done = course.sessions
+        .filter((ses) => life.completedSessionIds.includes(ses.id))
+        .reduce((sSum, ses) => sSum + ses.durationHours, 0);
+      return cSum + done;
+    }, 0);
+  };
+
+  // Strict sequential merit prerequisites for ALL 16 stages:
+  // 1. Cours (>=80%) -> 2. Cas en entreprise -> 3. Stage & Projet tutoriel -> 4. Jury IA (obligatoire) -> 5. Examen QI
+  const currentStageHoursDone = getStageCompletedHours(currentStage.id);
+  const requiredHoursForExam = Math.ceil(currentStage.totalHours * 0.8);
+  const hoursMet = currentStageHoursDone >= requiredHoursForExam;
+
+  const stagePracticeCourses = currentStage.courses.filter((c) => Boolean(c.practiceScenario));
+  const donePracticesCount = stagePracticeCourses.filter((c) =>
+    life.completedPracticeIds.includes(c.id)
+  ).length;
+  const practicesUnlocked = hoursMet;
+  const practicesMet =
+    practicesUnlocked && (stagePracticeCourses.length === 0 || donePracticesCount >= stagePracticeCourses.length);
+
+  const stageTutorialProject = TUTORIAL_PROJECTS.find((p) => p.stageId === currentStage.id);
+  const stageTutorialDone =
+    !stageTutorialProject ||
+    stageTutorialProject.steps.every((st) =>
+      (life.completedTutorialStepIds || []).includes(st.id)
+    );
+  const workshopUnlocked = practicesMet;
+  const workshopMet =
+    workshopUnlocked &&
+    life.completedWorkshopIds.includes(currentStage.workshop.id) &&
+    stageTutorialDone;
+
+  const juryUnlocked = workshopMet;
+  const juryMet = juryUnlocked && life.passedJuryStageIds.includes(currentStage.id);
+
+  const canTakePassageExam = nextStage !== null && hoursMet && practicesMet && workshopMet && juryMet;
+
+  const isWeeklyQuizDue =
+    (life.weeklyQuizzesCompleted || 0) === 0 ||
+    Date.now() - (life.lastWeeklyQuizAt || 0) >= 7 * 86400000;
+
+  const emitMilestoneIfPublic = (
+    stageTitle: string,
+    summary: string,
+    category: 'promotion' | 'weekly_quiz' | 'jury' | 'enterprise' | 'eloquence' | 'study'
+  ) => {
+    if (life.isMinorProtected || !life.leaderboardOptIn || !firebaseUser?.uid || !firebaseUser.emailVerified) return;
+    publishLiveMilestone(firebaseUser.uid, life.learnerName, stageTitle, summary, category).catch(
+      () => {}
+    );
+  };
+
+  const handleCompleteSession = async (
+    course: Course,
+    sessionId: string,
+    durationHours: number,
+    meta?: {
+      focusActive?: boolean;
+      confidenceSummary?: { highConfidenceMistakes: number; unsureCount: number };
+    }
+  ) => {
+    if (life.completedSessionIds.includes(sessionId)) return;
+
+    const focusActive = Boolean(meta?.focusActive);
+    const hasHighConfMistake = (meta?.confidenceSummary?.highConfidenceMistakes || 0) > 0;
+
+    const updatedSessionIds = [...life.completedSessionIds, sessionId].slice(0, 1000);
+    const allCourseSessionsDone = course.sessions.every((s) =>
+      updatedSessionIds.includes(s.id)
+    );
+    const updatedCourseIds =
+      allCourseSessionsDone && !life.completedCourseIds.includes(course.id)
+        ? [...life.completedCourseIds, course.id].slice(0, 400)
+        : life.completedCourseIds.slice(0, 400);
+
+    const nextMasteryMap: Record<string, MasteryStatus> = {
+      ...(life.masteryByCourse || {}),
+      [course.id]: allCourseSessionsDone
+        ? life.completedPracticeIds.includes(course.id)
+          ? 'maitrise'
+          : 'comprehension'
+        : 'en_cours',
+    };
+
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const sessionEarnedXp = focusActive
+      ? Math.round((allCourseSessionsDone ? 30 : 18) * 1.25)
+      : allCourseSessionsDone
+      ? 30
+      : 18;
+
+    const updatedSkills = {
+      langage: Math.min(100, Math.round(life.skills.langage + (course.skillDomain === 'langage' ? 4 : 0))),
+      logique: Math.min(100, Math.round(life.skills.logique + (course.skillDomain === 'logique' ? 4 : 0))),
+      economie: Math.min(100, Math.round(life.skills.economie + (course.skillDomain === 'economie' ? 4 : 0))),
+      social: Math.min(100, Math.round(life.skills.social + (course.skillDomain === 'social' ? 4 : 0))),
+    };
+    const energyCost = focusActive ? 20 : 25;
+    const nextEnergy = Math.max(0, Math.round(life.dailyEnergy - energyCost));
+
+    const sessionObj = course.sessions.find((s) => s.id === sessionId);
+    const journalEntry = {
+      id: `j_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Séance validée (${durationHours}h${focusActive ? ' · Mode Focus +bonus XP' : ''}) : "${sessionObj?.title}" dans ${course.name} (+${sessionEarnedXp} XP).`,
+    };
+
+    const existingMemory = Array.isArray(life.memoryReviews) ? life.memoryReviews : [];
+    const memId = `mem_${course.id}`;
+    const qSource = course.quizQuestions[0] || {
+      question: course.sessions[0]?.checkQuestion,
+      options: course.sessions[0]?.checkOptions,
+      correctIndex: course.sessions[0]?.correctIndex ?? 0,
+      explanation: course.sessions[0]?.checkExplanation || '',
+    };
+    const updatedMemoryReviews: MemoryReviewItem[] =
+      !existingMemory.some((m) => m.id === memId) && qSource.question && qSource.options
+        ? [
+            ...existingMemory,
+            {
+              id: memId,
+              courseId: course.id,
+              courseName: course.name,
+              stageTitle: viewingStage.title,
+              prompt: qSource.question,
+              options: qSource.options,
+              correctIndex: qSource.correctIndex,
+              explanation: qSource.explanation,
+              nextReviewDay: life.virtualDay + 1,
+              intervalDays: 1,
+              masteryLevel: 1,
+              leitnerBox: 1 as const,
+              highConfidenceMistake: hasHighConfMistake,
+            },
+          ].slice(0, 80)
+        : existingMemory.map((m) =>
+            m.id === memId && hasHighConfMistake
+              ? { ...m, highConfidenceMistake: true, nextReviewDay: life.virtualDay + 1, intervalDays: 1 }
+              : m
+          ).slice(0, 80);
+
+    const todayKey = life.lastRealDateKey || new Date().toISOString().slice(0, 10);
+    const weekKey = getCurrentIsoWeekKey(todayKey);
+    const prevDates = life.activeDateKeys || [];
+    const nextActiveDateKeys = prevDates.includes(todayKey)
+      ? prevDates.slice(-90)
+      : [...prevDates, todayKey].slice(-90);
+    const prevQuestStats =
+      life.weeklyQuestStats?.weekKey === weekKey
+        ? life.weeklyQuestStats
+        : { weekKey, sessionsCount: 0, mockExamsCount: 0, simulatorCasesCount: 0 };
+    const nextWeeklyQuestStats = {
+      ...prevQuestStats,
+      sessionsCount: prevQuestStats.sessionsCount + 1,
+    };
+    const skillBucket =
+      course.skillDomain === 'logique'
+        ? 'comp_calcul'
+        : course.skillDomain === 'economie'
+        ? 'comp_gestion'
+        : 'comp_observation';
+    const prevSkillDates = life.skillSuccessDates?.[skillBucket] || [];
+    const nextSkillSuccessDates = {
+      ...(life.skillSuccessDates || {}),
+      [skillBucket]: prevSkillDates.includes(todayKey)
+        ? prevSkillDates
+        : [...prevSkillDates, todayKey].slice(-30),
+    };
+    const baseXp = allCourseSessionsDone ? 30 : 18;
+    const earnedXp = focusActive ? Math.round(baseXp * 1.25) : baseXp;
+    const nextXpPoints = Math.min(1000000, (life.xpPoints ?? 0) + earnedXp);
+
+    setLife({
+      ...life,
+      dailyEnergy: nextEnergy,
+      aehsCoins: nextCoins,
+      xpPoints: nextXpPoints,
+      activeDateKeys: nextActiveDateKeys,
+      skillSuccessDates: nextSkillSuccessDates,
+      weeklyQuestStats: nextWeeklyQuestStats,
+      masteryByCourse: nextMasteryMap,
+      completedSessionIds: updatedSessionIds,
+      completedCourseIds: updatedCourseIds,
+      memoryReviews: updatedMemoryReviews,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    const synced = await safeCloudUpdate(
+      {
+        dailyEnergy: nextEnergy,
+        aehsCoins: nextCoins,
+        masteryByCourse: nextMasteryMap,
+        completedSessionIds: updatedSessionIds,
+        completedCourseIds: updatedCourseIds,
+        completedPracticeIds: life.completedPracticeIds.slice(0, 400),
+        memoryReviews: updatedMemoryReviews,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    if (!synced) {
+      enqueueOfflineMutation({
+        id: `mut_ses_${sessionId}`,
+        type: 'complete_session',
+        sessionId,
+        courseId: course.id,
+        updatedAtMs: Date.now(),
+      }).catch(() => {});
+      if (allCourseSessionsDone) {
+        enqueueOfflineMutation({
+          id: `mut_crs_${course.id}`,
+          type: 'complete_course',
+          courseId: course.id,
+          updatedAtMs: Date.now(),
+        }).catch(() => {});
+      }
+    }
+    if (allCourseSessionsDone) {
+      emitMilestoneIfPublic(
+        viewingStage.title,
+        `A validé l’intégralité du cours "${course.name}" (${course.totalHours}h).`,
+        'study'
+      );
+    }
+  };
+
+  const handleCompletePractice = async (courseId: string) => {
+    if (life.completedPracticeIds.includes(courseId)) return;
+
+    const updatedPractices = [...life.completedPracticeIds, courseId].slice(0, 400);
+    const updatedSkills = {
+      ...life.skills,
+      economie: Math.min(100, Math.round(life.skills.economie + 3)),
+      logique: Math.min(100, Math.round(life.skills.logique + 2)),
+    };
+
+    const courseObj = viewingStage.courses.find((c) => c.id === courseId);
+    const journalEntry = {
+      id: `j_pr_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: viewingStage.title,
+      text: `Pratique réelle en entreprise réussie pour le cours "${courseObj?.name || courseId}".`,
+    };
+
+    setLife({
+      ...life,
+      completedPracticeIds: updatedPractices,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    const synced = await safeCloudUpdate(
+      {
+        dailyEnergy: life.dailyEnergy,
+        completedSessionIds: life.completedSessionIds.slice(0, 1000),
+        completedCourseIds: life.completedCourseIds.slice(0, 400),
+        completedPracticeIds: updatedPractices,
+        memoryReviews: (life.memoryReviews || []).slice(0, 80),
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    if (!synced) {
+      enqueueOfflineMutation({
+        id: `mut_prac_${courseId}`,
+        type: 'complete_practice',
+        practiceId: courseId,
+        updatedAtMs: Date.now(),
+      }).catch(() => {});
+    }
+  };
+
+  const handleRecordMemoryReviews = async (
+    updatedItems: MemoryReviewItem[],
+    scorePct: number,
+    xpEarned = 0
+  ) => {
+    const cleanItems = updatedItems.slice(0, 80);
+    const todayKey = life.lastRealDateKey || new Date().toISOString().slice(0, 10);
+    const weekKey = getCurrentIsoWeekKey(todayKey);
+    const prevDates = life.activeDateKeys || [];
+    const nextActiveDateKeys = prevDates.includes(todayKey)
+      ? prevDates.slice(-90)
+      : [...prevDates, todayKey].slice(-90);
+    const prevQuestStats =
+      life.weeklyQuestStats?.weekKey === weekKey
+        ? life.weeklyQuestStats
+        : { weekKey, sessionsCount: 0, mockExamsCount: 0, simulatorCasesCount: 0 };
+    const nextWeeklyQuestStats = {
+      ...prevQuestStats,
+      sessionsCount: prevQuestStats.sessionsCount + 1,
+    };
+    const nextXpPoints = Math.min(1000000, (life.xpPoints ?? 0) + (xpEarned || 15));
+    const updatedSkills = {
+      ...life.skills,
+      logique: Math.min(100, Math.round(life.skills.logique + (scorePct >= 60 ? 2 : 1))),
+    };
+    const journalEntry = {
+      id: `j_mem_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Session Leitner & Mémoire Longue achevée (${scorePct}%, +${xpEarned || 15} XP).`,
+    };
+
+    setLife({
+      ...life,
+      memoryReviews: cleanItems,
+      xpPoints: nextXpPoints,
+      activeDateKeys: nextActiveDateKeys,
+      weeklyQuestStats: nextWeeklyQuestStats,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        memoryReviews: cleanItems,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+  };
+
+  const handleFocusReward = (xpDelta: number, reason: string) => {
+    const nextFocusStats = {
+      totalFocusSeconds: (life.focusStats?.totalFocusSeconds || 0) + 120,
+      bonusesEarned: (life.focusStats?.bonusesEarned || 0) + 1,
+      penaltiesCount: life.focusStats?.penaltiesCount || 0,
+      distractionsCount: life.focusStats?.distractionsCount || 0,
+    };
+    const journalEntry = {
+      id: `j_focus_ok_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Bonus Mode Focus (+${xpDelta} XP) : ${reason}.`,
+    };
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            xpPoints: Math.min(1000000, (prev.xpPoints ?? 0) + xpDelta),
+            focusStats: nextFocusStats,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+    safeCloudUpdate({ focusStats: nextFocusStats }, journalEntry).catch(() => {});
+  };
+
+  const handleFocusPenalty = (_coinsDelta: number, energyDelta: number, reason: string) => {
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const nextEnergy = Math.max(0, Math.round(life.dailyEnergy - energyDelta));
+    const nextFocusStats = {
+      totalFocusSeconds: life.focusStats?.totalFocusSeconds || 0,
+      bonusesEarned: life.focusStats?.bonusesEarned || 0,
+      penaltiesCount: (life.focusStats?.penaltiesCount || 0) + 1,
+      distractionsCount: (life.focusStats?.distractionsCount || 0) + 1,
+    };
+    const journalEntry = {
+      id: `j_focus_pen_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Pénalité Mode Focus (-${energyDelta}% énergie) : ${reason}.`,
+    };
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            aehsCoins: nextCoins,
+            dailyEnergy: nextEnergy,
+            focusStats: nextFocusStats,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+    safeCloudUpdate(
+      { aehsCoins: nextCoins, dailyEnergy: nextEnergy, focusStats: nextFocusStats },
+      journalEntry
+    ).catch(() => {});
+  };
+
+  const handleMandatoryFail = async (
+    failedCourseIds: string[],
+    failedStageIds: string[],
+    scorePct: number
+  ) => {
+    const prevState = life.mandatoryChallengeState;
+    const nextFailures = (prevState?.failureCount || 0) + 1;
+    const nextAttemptSeed = (prevState?.attemptSeed || 0) + 1;
+
+    // Conséquences progressives selon le nombre d'échecs (aucune pénalité monétaire en pré-monétisation)
+    const energyPenalty = nextFailures === 1 ? 10 : nextFailures === 2 ? 20 : 30;
+    const skillPenalty = nextFailures === 1 ? 0 : nextFailures === 2 ? 1 : 2;
+
+    const nextEnergy = Math.max(0, Math.round(life.dailyEnergy - energyPenalty));
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const nextSkills = {
+      langage: Math.max(0, life.skills.langage - skillPenalty),
+      logique: Math.max(0, life.skills.logique - skillPenalty),
+      economie: Math.max(0, life.skills.economie - skillPenalty),
+      social: Math.max(0, life.skills.social - skillPenalty),
+    };
+
+    const failedNames = failedCourseIds.map((cid) => {
+      for (const st of ACADEMIC_STAGES) {
+        const c = st.courses.find((cr) => cr.id === cid);
+        if (c) return `${c.name} (${st.title})`;
+      }
+      return cid;
+    });
+
+    const consequenceMsg = `Échec #${nextFailures} (${scorePct}%) : -${energyPenalty}% énergie${
+      skillPenalty > 0 ? `, -${skillPenalty} pt sur les compétences` : ''
+    }. Révision obligatoire.`;
+
+    const nextMandatoryState: MandatoryChallengeState = {
+      active: true,
+      cycleLabel: prevState?.cycleLabel || activeMandatoryCycleLabel,
+      failureCount: nextFailures,
+      attemptSeed: nextAttemptSeed,
+      failedCourseIds: failedCourseIds.length > 0 ? failedCourseIds : [currentStage.courses[0]?.id || ''],
+      failedCourseNames: failedNames.length > 0 ? failedNames : [currentStage.title],
+      failedStageIds: failedStageIds.length > 0 ? failedStageIds : [currentStage.id],
+      mustReviseCourseId: failedCourseIds[0] || currentStage.courses[0]?.id,
+      revisionConfirmed: false,
+      lastScorePct: scorePct,
+      consequencesLog: [consequenceMsg, ...(prevState?.consequencesLog || [])].slice(0, 10),
+      triggeredDay: life.virtualDay,
+    };
+
+    const journalEntry = {
+      id: `j_mand_fail_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Défi obligatoire ${nextMandatoryState.cycleLabel} échoué — ${consequenceMsg}`,
+    };
+
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            dailyEnergy: nextEnergy,
+            aehsCoins: nextCoins,
+            skills: nextSkills,
+            mandatoryChallengeState: nextMandatoryState,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+
+    await safeCloudUpdate(
+      {
+        dailyEnergy: nextEnergy,
+        aehsCoins: nextCoins,
+        skills: nextSkills,
+        mandatoryChallengeState: nextMandatoryState,
+      },
+      journalEntry
+    );
+  };
+
+  const handleMandatoryRevisionClick = (courseId: string, stageId: string) => {
+    const st =
+      ACADEMIC_STAGES.find((s) => s.id === stageId) ||
+      ACADEMIC_STAGES.find((s) => s.courses.some((c) => c.id === courseId)) ||
+      currentStage;
+    const courseToRevise = st.courses.find((c) => c.id === courseId) || st.courses[0];
+    if (!courseToRevise) return;
+
+    setIsMemoryOpen(false);
+    setViewingStageId(st.id);
+    setActiveCourse(courseToRevise);
+    setCourseInitialTab('cours');
+    setIsMandatoryRevisionMode(true);
+  };
+
+  const handleConfirmMandatoryRevision = async () => {
+    const prevState = life.mandatoryChallengeState;
+    const nextMandatoryState: MandatoryChallengeState = {
+      active: true,
+      cycleLabel: prevState?.cycleLabel || activeMandatoryCycleLabel,
+      failureCount: prevState?.failureCount || 0,
+      attemptSeed: prevState?.attemptSeed || 1,
+      failedCourseIds: prevState?.failedCourseIds || [],
+      failedCourseNames: prevState?.failedCourseNames || [],
+      failedStageIds: prevState?.failedStageIds || [currentStage.id],
+      mustReviseCourseId: prevState?.mustReviseCourseId,
+      revisionConfirmed: true,
+      lastScorePct: prevState?.lastScorePct,
+      consequencesLog: prevState?.consequencesLog || [],
+      triggeredDay: prevState?.triggeredDay || life.virtualDay,
+    };
+    setLife((prev) =>
+      prev ? { ...prev, mandatoryChallengeState: nextMandatoryState } : prev
+    );
+    await safeCloudUpdate({ mandatoryChallengeState: nextMandatoryState });
+    setIsMandatoryRevisionMode(false);
+    setActiveCourse(null);
+    setIsMemoryOpen(true);
+  };
+
+  const handleMandatoryPass = async () => {
+    const label = life.mandatoryChallengeState?.cycleLabel || activeMandatoryCycleLabel;
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const nextXp = Math.min(1000000, (life.xpPoints ?? 0) + 40);
+    const bumpedMemoryReviews: MemoryReviewItem[] = (life.memoryReviews || []).map((m) =>
+      m.nextReviewDay <= life.virtualDay || m.highConfidenceMistake
+        ? {
+            ...m,
+            highConfidenceMistake: false,
+            intervalDays: Math.min(30, m.intervalDays >= 7 ? 30 : m.intervalDays >= 3 ? 7 : 3),
+            nextReviewDay:
+              life.virtualDay +
+              Math.min(30, m.intervalDays >= 7 ? 30 : m.intervalDays >= 3 ? 7 : 3),
+          }
+        : m
+    );
+    const clearedState: MandatoryChallengeState = {
+      active: false,
+      cycleLabel: label,
+      failureCount: 0,
+      attemptSeed: 0,
+      failedCourseIds: [],
+      failedCourseNames: [],
+      failedStageIds: [],
+      revisionConfirmed: false,
+      consequencesLog: [],
+      triggeredDay: life.virtualDay,
+    };
+    const journalEntry = {
+      id: `j_mand_pass_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Défi obligatoire ${label} réussi (+40 XP) !`,
+    };
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            aehsCoins: nextCoins,
+            xpPoints: nextXp,
+            memoryReviews: bumpedMemoryReviews,
+            mandatoryChallengeState: clearedState,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+    setIsMandatoryRevisionMode(false);
+    await safeCloudUpdate(
+      {
+        aehsCoins: nextCoins,
+        memoryReviews: bumpedMemoryReviews,
+        mandatoryChallengeState: clearedState,
+      },
+      journalEntry
+    );
+  };
+
+  const handleCompleteWeeklyQuiz = async (
+    scorePct: number,
+    questionsCount: number,
+    stageSpan: string
+  ) => {
+    const now = Date.now();
+    const nextCount = Math.min(1000, (life.weeklyQuizzesCompleted || 0) + 1);
+    const newItem: WeeklyQuizResultItem = {
+      id: `wq_${now}`,
+      completedAt: now,
+      stageTitle: stageSpan.slice(0, 120),
+      scorePct,
+      questionsCount,
+    };
+    const nextHistory = [newItem, ...(life.weeklyQuizHistory || [])].slice(0, 30);
+    const delta = scorePct >= 75 ? 2 : 1;
+    const updatedSkills = {
+      ...life.skills,
+      logique: Math.min(100, Math.round(life.skills.logique + delta)),
+      langage: Math.min(100, Math.round(life.skills.langage + delta)),
+      economie: Math.min(100, Math.round(life.skills.economie + delta)),
+    };
+    const journalEntry = {
+      id: `j_wq_${now}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Bilan Hebdomadaire Cumulatif réussi (${scorePct}% sur ${questionsCount} épreuves — ${stageSpan}).`,
+    };
+
+    const todayKey = life.lastRealDateKey || new Date().toISOString().slice(0, 10);
+    const weekKey = getCurrentIsoWeekKey(todayKey);
+    const prevQuestStats =
+      life.weeklyQuestStats?.weekKey === weekKey
+        ? life.weeklyQuestStats
+        : { weekKey, sessionsCount: 0, mockExamsCount: 0, simulatorCasesCount: 0 };
+    const nextWeeklyQuestStats = {
+      ...prevQuestStats,
+      mockExamsCount: prevQuestStats.mockExamsCount + (scorePct >= 50 ? 1 : 0),
+    };
+    const nextXpPoints = Math.min(1000000, (life.xpPoints ?? 0) + Math.round(scorePct / 2));
+
+    setLife({
+      ...life,
+      lastWeeklyQuizAt: now,
+      weeklyQuizzesCompleted: nextCount,
+      weeklyQuizHistory: nextHistory,
+      weeklyQuestStats: nextWeeklyQuestStats,
+      xpPoints: nextXpPoints,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        lastWeeklyQuizAt: now,
+        weeklyQuizzesCompleted: nextCount,
+        weeklyQuizHistory: nextHistory,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      currentStage.title,
+      `Bilan Hebdomadaire cumulatif validé à ${scorePct}% (${stageSpan}).`,
+      'weekly_quiz'
+    );
+  };
+
+  const handleAdvanceEnterprise = async (
+    nextEnterprise: EnterpriseSimState,
+    economieDelta: number,
+    logSummary: string
+  ) => {
+    const activeId = sanitizeActiveEnterpriseId(life.activeEnterpriseId);
+    const currentPortfolio = sanitizeEnterprisePortfolio(
+      life.enterprisePortfolio,
+      activeId,
+      life.enterprise || createDefaultEnterprise(life.learnerName),
+      life.learnerName
+    );
+    const updatedPortfolio = {
+      ...currentPortfolio,
+      [activeId]: nextEnterprise,
+    };
+    const coreEnterprise = sanitizeEnterprise(nextEnterprise, life.learnerName);
+    const updatedSkills = {
+      ...life.skills,
+      economie: Math.min(100, Math.round(life.skills.economie + economieDelta)),
+    };
+    const journalEntry = {
+      id: `j_ent_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: nextEnterprise.companyName,
+      text: logSummary.slice(0, 400),
+    };
+
+    const todayKey = life.lastRealDateKey || new Date().toISOString().slice(0, 10);
+    const weekKey = getCurrentIsoWeekKey(todayKey);
+    const prevQuestStats =
+      life.weeklyQuestStats?.weekKey === weekKey
+        ? life.weeklyQuestStats
+        : { weekKey, sessionsCount: 0, mockExamsCount: 0, simulatorCasesCount: 0 };
+    const nextWeeklyQuestStats = {
+      ...prevQuestStats,
+      simulatorCasesCount: prevQuestStats.simulatorCasesCount + 1,
+    };
+    const nextXpPoints = Math.min(1000000, (life.xpPoints ?? 0) + 35);
+
+    setLife({
+      ...life,
+      enterprise: nextEnterprise,
+      activeEnterpriseId: activeId,
+      enterprisePortfolio: updatedPortfolio,
+      weeklyQuestStats: nextWeeklyQuestStats,
+      xpPoints: nextXpPoints,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        enterprise: coreEnterprise,
+        activeEnterpriseId: activeId,
+        enterprisePortfolio: updatedPortfolio,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      nextEnterprise.companyName,
+      `Mois ${nextEnterprise.month} clôturé (${nextEnterprise.taxComplianceScore}% DGI) — ${logSummary.slice(0, 120)}`,
+      'enterprise'
+    );
+  };
+
+  const handleSwitchEnterprise = async (
+    enterpriseId: string,
+    createdState?: EnterpriseSimState
+  ) => {
+    const cleanId = sanitizeActiveEnterpriseId(enterpriseId);
+    const currentPortfolio = sanitizeEnterprisePortfolio(
+      life.enterprisePortfolio,
+      sanitizeActiveEnterpriseId(life.activeEnterpriseId),
+      life.enterprise || createDefaultEnterprise(life.learnerName),
+      life.learnerName
+    );
+    const targetEnterprise =
+      createdState ||
+      currentPortfolio[cleanId] ||
+      createEnterpriseFromTemplate(cleanId, life.learnerName);
+
+    const updatedPortfolio = {
+      ...currentPortfolio,
+      [cleanId]: targetEnterprise,
+    };
+    const coreEnterprise = sanitizeEnterprise(targetEnterprise, life.learnerName);
+
+    const journalEntry = {
+      id: `j_sw_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: targetEnterprise.companyName,
+      text: `Immersion multi-entreprises : prise de poste (${targetEnterprise.employeeRole || 'Analyste'}) chez "${targetEnterprise.companyName}".`,
+    };
+
+    setLife({
+      ...life,
+      activeEnterpriseId: cleanId,
+      enterprise: targetEnterprise,
+      enterprisePortfolio: updatedPortfolio,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        activeEnterpriseId: cleanId,
+        enterprise: coreEnterprise,
+        enterprisePortfolio: updatedPortfolio,
+      },
+      journalEntry
+    );
+  };
+
+  const handleUpdateEnterpriseRole = async (roleTitle: string) => {
+    const cleanRole = roleTitle.trim().slice(0, 60);
+    if (!cleanRole) return;
+    const activeId = sanitizeActiveEnterpriseId(life.activeEnterpriseId);
+    const currentPortfolio = sanitizeEnterprisePortfolio(
+      life.enterprisePortfolio,
+      activeId,
+      life.enterprise || createDefaultEnterprise(life.learnerName),
+      life.learnerName
+    );
+    const activeEnt = currentPortfolio[activeId] || life.enterprise;
+    const updatedEnt: EnterpriseSimState = {
+      ...activeEnt,
+      employeeRole: cleanRole,
+      lastEventSummary: `Poste simulé mis à jour : ${cleanRole}.`,
+    };
+    const updatedPortfolio = {
+      ...currentPortfolio,
+      [activeId]: updatedEnt,
+    };
+
+    setLife({
+      ...life,
+      enterprise: updatedEnt,
+      enterprisePortfolio: updatedPortfolio,
+    });
+
+    await safeCloudUpdate({
+      enterprisePortfolio: updatedPortfolio,
+    });
+  };
+
+  const handleCompleteTutorialStep = async (
+    stepId: string,
+    stageTitle: string,
+    stepTitle: string
+  ) => {
+    const existing = Array.isArray(life.completedTutorialStepIds)
+      ? life.completedTutorialStepIds
+      : [];
+    if (existing.includes(stepId)) return;
+
+    const updatedSteps = [...existing, stepId].slice(0, 100);
+    const updatedSkills = {
+      ...life.skills,
+      logique: Math.min(100, Math.round(life.skills.logique + 2)),
+      economie: Math.min(100, Math.round(life.skills.economie + 1)),
+      langage: Math.min(100, Math.round(life.skills.langage + 1)),
+    };
+    const journalEntry = {
+      id: `j_tut_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle,
+      text: `Étape du Projet Tutoriel validée (${stageTitle}) : ${stepTitle}.`,
+    };
+
+    setLife({
+      ...life,
+      completedTutorialStepIds: updatedSteps,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        completedTutorialStepIds: updatedSteps,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      stageTitle,
+      `Projet Tutoriel avancé : "${stepTitle}".`,
+      'study'
+    );
+  };
+
+  const handleCompletePrepTraining = async (
+    prepId: string,
+    stageTitle: string,
+    prepTitle: string
+  ) => {
+    const existing = Array.isArray(life.completedPrepTrainingIds)
+      ? life.completedPrepTrainingIds
+      : [];
+    if (existing.includes(prepId)) return;
+
+    const updatedPrepIds = [...existing, prepId].slice(0, 40);
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const nextXp = Math.min(1000000, (life.xpPoints ?? 0) + 25);
+    const updatedSkills = {
+      ...life.skills,
+      economie: Math.min(100, Math.round(life.skills.economie + 2)),
+      logique: Math.min(100, Math.round(life.skills.logique + 2)),
+    };
+    const journalEntry = {
+      id: `j_prep_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle,
+      text: `Pré-entraînement validé & verrouillé (${stageTitle}) : ${prepTitle} (+25 XP).`,
+    };
+
+    setLife({
+      ...life,
+      completedPrepTrainingIds: updatedPrepIds,
+      aehsCoins: nextCoins,
+      xpPoints: nextXp,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        completedPrepTrainingIds: updatedPrepIds,
+        aehsCoins: nextCoins,
+        xpPoints: nextXp,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+  };
+
+  const handleCompleteWealthMilestone = async (
+    wealthId: string,
+    stageTitle: string,
+    wealthTitle: string
+  ) => {
+    const existing = Array.isArray(life.wealthMilestonesCompleted)
+      ? life.wealthMilestonesCompleted
+      : [];
+    if (existing.includes(wealthId)) return;
+
+    const updatedWealthIds = [...existing, wealthId].slice(0, 40);
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const nextXp = Math.min(1000000, (life.xpPoints ?? 0) + 20);
+    const updatedSkills = {
+      ...life.skills,
+      economie: Math.min(100, Math.round(life.skills.economie + 3)),
+      social: Math.min(100, Math.round(life.skills.social + 1)),
+    };
+    const journalEntry = {
+      id: `j_wlth_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle,
+      text: `Pilier Architecture de la Richesse maîtrisé (${stageTitle}) : ${wealthTitle} (+20 XP).`,
+    };
+
+    setLife({
+      ...life,
+      wealthMilestonesCompleted: updatedWealthIds,
+      aehsCoins: nextCoins,
+      xpPoints: nextXp,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        wealthMilestonesCompleted: updatedWealthIds,
+        aehsCoins: nextCoins,
+        xpPoints: nextXp,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+  };
+
+  const handlePassEloquenceMode = async (mode: EloquenceMode, scoreOn20: number) => {
+    const existingModes = Array.isArray(life.eloquencePassedModes) ? life.eloquencePassedModes : [];
+    const nextModes = existingModes.includes(mode)
+      ? existingModes
+      : [...existingModes, mode].slice(0, 10);
+    const updatedSkills = {
+      ...life.skills,
+      langage: Math.min(100, Math.round(life.skills.langage + 4)),
+      social: Math.min(100, Math.round(life.skills.social + 4)),
+    };
+    const journalEntry = {
+      id: `j_elo_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Atelier d’Éloquence & Crise validé (${scoreOn20}/20) — Mode : ${mode}.`,
+    };
+
+    setLife({
+      ...life,
+      eloquencePassedModes: nextModes,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        eloquencePassedModes: nextModes,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      currentStage.title,
+      `Épreuve d’Éloquence & Crise validée (${scoreOn20}/20 · ${mode}).`,
+      'eloquence'
+    );
+  };
+
+  const handleToggleLeaderboardOptIn = async (optIn: boolean) => {
+    if (life.isMinorProtected) {
+      setSyncNotice('Protection Mode Enfant (2–12 ans) : la visibilité publique reste désactivée.');
+      return;
+    }
+    setLife({
+      ...life,
+      leaderboardOptIn: optIn,
+    });
+    const meritScore = Math.min(
+      100000,
+      Math.round(
+        totalHoursCompleted * 10 +
+          life.passedJuryStageIds.length * 150 +
+          life.completedWorkshopIds.length * 80 +
+          (life.eloquencePassedModes?.length || 0) * 100 +
+          (life.weeklyQuizzesCompleted || 0) * 90
+      )
+    );
+    if (firebaseUser?.uid && firebaseUser.emailVerified) {
+      try {
+        await updateCloudLifeFields(firebaseUser.uid, { leaderboardOptIn: optIn });
+        await syncLeaderboardEntry(firebaseUser.uid, optIn, {
+          displayName: life.learnerName,
+          photoUrl: life.photoUrl,
+          currentStageTitle: currentStage.title,
+          stageOrder: currentStage.order,
+          totalHours: totalHoursCompleted,
+          juriesPassed: life.passedJuryStageIds.length,
+          weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
+          lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
+          meritScore,
+        });
+      } catch {
+        setSyncNotice('Préférence de classement enregistrée localement.');
+      }
+    }
+  };
+
+  const handleSelectViewingStage = (stageId: string) => {
+    const targetStage = ACADEMIC_STAGES.find((s) => s.id === stageId);
+    if (!targetStage) return;
+    const curStageObj =
+      ACADEMIC_STAGES.find((s) => s.id === life?.currentStageId) || ACADEMIC_STAGES[0];
+    const isStageAccessible =
+      founderUnlimited || targetStage.order <= curStageObj.order;
+
+    if (!isStageAccessible) {
+      setSyncNotice(
+        "Vous ne pouvez pas ouvrir une classe supérieure tant que votre classe actuelle n'est pas encore validée."
+      );
+      return;
+    }
+    setViewingStageId(stageId);
+  };
+
+  const handleRecordStagePenalty = async (
+    stageId: string,
+    type: StagePenaltyRecord['type'],
+    pointsPenalty: number,
+    energyPenalty: number,
+    reason: string
+  ) => {
+    const newPenalty: StagePenaltyRecord = {
+      id: `pen_${Date.now()}`,
+      stageId,
+      type,
+      pointsPenalty,
+      energyPenalty,
+      reason,
+      createdAtIso: new Date().toISOString(),
+    };
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      stagePenalties: [newPenalty, ...(life.progressionRecords?.stagePenalties || [])].slice(0, 40),
+    };
+    const nextEnergy = Math.max(0, Math.round(life.dailyEnergy - energyPenalty));
+    const journalEntry: LifeJournalEntry = {
+      id: `j_pen_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Pénalité académique (-${pointsPenalty} pts, -${energyPenalty}% énergie) : ${reason}`,
+    };
+    setLife({
+      ...life,
+      dailyEnergy: nextEnergy,
+      progressionRecords: nextMeta,
+      journal: [journalEntry, ...life.journal],
+    });
+    await safeCloudUpdate(
+      { dailyEnergy: nextEnergy, progressionRecords: nextMeta },
+      journalEntry
+    );
+  };
+
+  const handleSaveJuryRecord = async (record: JuryArchiveRecord) => {
+    const prevAttempts = life.progressionRecords?.juryAttemptsByStage?.[record.stageId] || 0;
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      juryAttemptsByStage: {
+        ...(life.progressionRecords?.juryAttemptsByStage || {}),
+        [record.stageId]: Math.max(prevAttempts + 1, record.attemptsCount),
+      },
+      juryRecordsByStage: {
+        ...(life.progressionRecords?.juryRecordsByStage || {}),
+        [record.stageId]: record,
+      },
+    };
+    setLife((prev) => (prev ? { ...prev, progressionRecords: nextMeta } : prev));
+    await safeCloudUpdate({ progressionRecords: nextMeta });
+  };
+
+  const handlePromoteToNextStage = async () => {
+    if (!nextStage || life.unlockedStageIds.includes(nextStage.id)) return;
+    const newAge = Math.min(45, Math.max(life.age + 1, nextStage.nextAge - 1));
+    const nextSchoolYear = Math.min(30, life.schoolYear + 1);
+    const unlocked = [...life.unlockedStageIds, nextStage.id].slice(0, 20);
+    // Require mandatory Entry Diagnostic IQ Test on the upcoming class's notions before unlocking courses
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      pendingEntryDiagnosticStageId: nextStage.id,
+    };
+
+    const journalEntry = {
+      id: `j_promo_${nextStage.id}_${Date.now()}`,
+      age: newAge,
+      day: life.virtualDay,
+      stageTitle: nextStage.title,
+      text: `Promotion au mérite ! À ${newAge} ans, obtention de "${currentStage.milestoneTitle}" et entrée en ${nextStage.title} (test QI d’entrée obligatoire).`,
+    };
+
+    setLife({
+      ...life,
+      age: newAge,
+      schoolYear: nextSchoolYear,
+      dailyEnergy: 100,
+      currentStageId: nextStage.id,
+      unlockedStageIds: unlocked,
+      progressionRecords: nextMeta,
+      journal: [journalEntry, ...life.journal],
+    });
+    setViewingStageId(nextStage.id);
+    setActiveCourse(null);
+    setIsExamOpen(false);
+    setIsInitialDiagnosticOpen(true);
+
+    await safeCloudUpdate(
+      {
+        age: newAge,
+        schoolYear: nextSchoolYear,
+        dailyEnergy: 100,
+        currentStageId: nextStage.id,
+        unlockedStageIds: unlocked,
+        passedJuryStageIds: life.passedJuryStageIds.slice(0, 20),
+        chosenOption: life.chosenOption || 'commerciale_egpme',
+        progressionRecords: nextMeta,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      nextStage.title,
+      `Promu(e) par mérite en ${nextStage.title} après obtention de "${currentStage.milestoneTitle}".`,
+      'promotion'
+    );
+  };
+
+  const handlePassJury = async (
+    targetId: string,
+    scoreOn20: number,
+    record?: JuryArchiveRecord
+  ) => {
+    if (life.passedJuryStageIds.includes(targetId)) return;
+    const updatedJuries = [...life.passedJuryStageIds, targetId].slice(0, 20);
+    const updatedSkills = {
+      ...life.skills,
+      langage: Math.min(100, Math.round(life.skills.langage + 5)),
+      social: Math.min(100, Math.round(life.skills.social + 4)),
+    };
+    const nextMeta = record
+      ? {
+          ...(life.progressionRecords || {}),
+          juryAttemptsByStage: {
+            ...(life.progressionRecords?.juryAttemptsByStage || {}),
+            [targetId]: record.attemptsCount,
+          },
+          juryRecordsByStage: {
+            ...(life.progressionRecords?.juryRecordsByStage || {}),
+            [targetId]: record,
+          },
+        }
+      : life.progressionRecords;
+
+    const journalEntry = {
+      id: `j_jury_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: liveJuryConfig?.stageTitle || currentStage.title,
+      text: `Soutenance orale réussie devant les 3 membres du Jury IA (${scoreOn20}/20) : ${liveJuryConfig?.juryTitle || targetId}.`,
+    };
+
+    setLife({
+      ...life,
+      passedJuryStageIds: updatedJuries,
+      skills: updatedSkills,
+      ...(nextMeta ? { progressionRecords: nextMeta } : {}),
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        passedJuryStageIds: updatedJuries,
+        skills: updatedSkills,
+        ...(nextMeta ? { progressionRecords: nextMeta } : {}),
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(
+      liveJuryConfig?.stageTitle || currentStage.title,
+      `Soutenance orale admise devant les 3 membres du Jury IA (${scoreOn20}/20).`,
+      'jury'
+    );
+  };
+
+  const handleCompleteWorkshop = async (workshopId: string, stageTitle: string) => {
+    if (life.completedWorkshopIds.includes(workshopId)) return;
+
+    const updatedWorkshops = [...life.completedWorkshopIds, workshopId].slice(0, 40);
+    const updatedSkills = {
+      ...life.skills,
+      social: Math.min(100, Math.round(life.skills.social + 5)),
+      economie: Math.min(100, Math.round(life.skills.economie + 3)),
+    };
+    const journalEntry = {
+      id: `j_ws_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle,
+      text: `Stage / Mission pratique accompli : ${stageTitle}.`,
+    };
+
+    setLife({
+      ...life,
+      completedWorkshopIds: updatedWorkshops,
+      skills: updatedSkills,
+      journal: [journalEntry, ...life.journal],
+    });
+
+    await safeCloudUpdate(
+      {
+        completedWorkshopIds: updatedWorkshops,
+        skills: updatedSkills,
+      },
+      journalEntry
+    );
+    emitMilestoneIfPublic(stageTitle, `Stage / Mission accompli : ${stageTitle}.`, 'study');
+  };
+
+  const handleUpdateProfile = async (updates: {
+    learnerName: string;
+    bio: string;
+    photoUrl: string;
+    headline: string;
+    location: string;
+    linkedinUrl: string;
+  }) => {
+    const cleanedName = updates.learnerName.trim().slice(0, 80) || life.learnerName;
+    const cleanedBio = updates.bio.trim().slice(0, 400);
+    const cleanedPhoto = sanitizePhotoUrl(updates.photoUrl);
+    const cleanedHeadline = updates.headline.trim().slice(0, 120);
+    const cleanedLocation = updates.location.trim().slice(0, 80);
+    const cleanedLinkedin = sanitizeLinkedinUrl(updates.linkedinUrl);
+
+    setLife({
+      ...life,
+      learnerName: cleanedName,
+      bio: cleanedBio,
+      photoUrl: cleanedPhoto,
+      headline: cleanedHeadline,
+      location: cleanedLocation,
+      linkedinUrl: cleanedLinkedin,
+    });
+
+    await safeCloudUpdate({
+      learnerName: cleanedName,
+      bio: cleanedBio,
+      photoUrl: cleanedPhoto,
+      headline: cleanedHeadline,
+      location: cleanedLocation,
+      linkedinUrl: cleanedLinkedin,
+    });
+  };
+
+  const handleUpdateStudyCadence = async (updates: {
+    studyCadence: NonNullable<VirtualLifeState['studyCadence']>;
+    justifiedPause: NonNullable<VirtualLifeState['justifiedPause']>;
+  }) => {
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            studyCadence: updates.studyCadence,
+            justifiedPause: updates.justifiedPause,
+          }
+        : prev
+    );
+    await safeCloudUpdate({
+      studyCadence: updates.studyCadence,
+      justifiedPause: updates.justifiedPause,
+    });
+  };
+
+  const handleUpdateOptionOrTrack = async (nextOption: string, nextTrack: CareerTrack) => {
+    setLife({
+      ...life,
+      chosenOption: nextOption,
+      careerTrack: nextTrack,
+    });
+
+    await safeCloudUpdate({
+      chosenOption: nextOption.slice(0, 80),
+      careerTrack: nextTrack,
+    });
+  };
+
+  const handleRewardCoins = async (amount: number, reason: string) => {
+    if (amount <= 0) return;
+    // Phase pré-monétisation : aucun AEHS Coin n'est émis côté client.
+    // L'effort pédagogique est récompensé exclusivement en XP.
+    if (!isCoinsMintingEnabled()) {
+      const xpBonus = Math.max(5, Math.min(40, Math.round(amount)));
+      // Verified founder accounts receive illustrative coins only for UX parity (never financially eligible)
+      const illustrativeAc = founderUnlimited ? Math.max(1, Math.min(20, Math.round(amount))) : 0;
+      const journalEntry = {
+        id: `j_xp_${Date.now()}`,
+        age: life.age,
+        day: life.virtualDay,
+        stageTitle: currentStage.title,
+        text: founderUnlimited
+          ? `+${xpBonus} XP · +${illustrativeAc} AC illustratifs (Fondateur — non éligible financièrement) — ${reason}.`
+          : `+${xpBonus} XP gagnés — ${reason} (AEHS Coins verrouillés à 0 en pré-monétisation).`,
+      };
+      setLife((prev) =>
+        prev
+          ? {
+              ...prev,
+              aehsCoins: founderUnlimited
+                ? resolvePolicyCoinBalance((prev.aehsCoins ?? 0) + illustrativeAc, {
+                    isFounderIllustrative: true,
+                  })
+                : AEHS_INITIAL_COINS,
+              xpPoints: Math.min(1000000, (prev.xpPoints ?? 0) + xpBonus),
+              journal: [journalEntry, ...prev.journal].slice(0, 200),
+            }
+          : prev
+      );
+      return;
+    }
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const journalEntry = {
+      id: `j_coin_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Validation enregistrée — ${reason} (en attente de vérification serveur).`,
+    };
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            aehsCoins: nextCoins,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+  };
+
+  const handleSpendCoins = (cost: number, reason: string): boolean => {
+    // En pré-monétisation, les simulations internes ne sont jamais bloquées à 0 AC.
+    if (!isCoinsMintingEnabled()) {
+      const journalEntry = {
+        id: `j_sim_${Date.now()}`,
+        age: life.age,
+        day: life.virtualDay,
+        stageTitle: currentStage.title,
+        text: `Accès simulation interne (0 AC en pré-monétisation) — ${reason}.`,
+      };
+      setLife((prev) =>
+        prev
+          ? {
+              ...prev,
+              aehsCoins: AEHS_INITIAL_COINS,
+              journal: [journalEntry, ...prev.journal].slice(0, 200),
+            }
+          : prev
+      );
+      return true;
+    }
+    const currentCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    if (currentCoins < cost) return false;
+    return true;
+  };
+
+  const handleAddEnrichment = async (item: CurriculumEnrichment) => {
+    const nextList = [item, ...(life.curriculumEnrichments || [])].slice(0, 40);
+    setLife({ ...life, curriculumEnrichments: nextList });
+    await safeCloudUpdate({ curriculumEnrichments: nextList });
+  };
+
+  const handleUpdateEnrichmentStatus = async (
+    id: string,
+    status: CurriculumEnrichment['validationStatus']
+  ) => {
+    const nextList = (life.curriculumEnrichments || []).map((it) =>
+      it.id === id ? { ...it, validationStatus: status } : it
+    );
+    setLife({ ...life, curriculumEnrichments: nextList });
+    await safeCloudUpdate({ curriculumEnrichments: nextList });
+  };
+
+  const handleSaveNotes = async (notes: NotebookNote[]) => {
+    const prevNotes = life.notebookNotes || [];
+    const cleanNotes = notes.slice(0, 60);
+    setLife({ ...life, notebookNotes: cleanNotes });
+    saveOfflineNotebook(cleanNotes).catch(() => {});
+    const synced = await safeCloudUpdate({ notebookNotes: cleanNotes });
+    if (!synced) {
+      for (const n of cleanNotes) {
+        if (!prevNotes.some((p) => p.id === n.id && p.updatedAtMs === n.updatedAtMs)) {
+          enqueueOfflineMutation({
+            id: `mut_note_up_${n.id}`,
+            type: 'upsert_note',
+            note: n,
+            updatedAtMs: n.updatedAtMs,
+          }).catch(() => {});
+        }
+      }
+      for (const p of prevNotes) {
+        if (!cleanNotes.some((n) => n.id === p.id)) {
+          enqueueOfflineMutation({
+            id: `mut_note_del_${p.id}`,
+            type: 'delete_note',
+            noteId: p.id,
+            updatedAtMs: Date.now(),
+          }).catch(() => {});
+        }
+      }
+    }
+  };
+
+  const handleUpdateAccessibility = async (prefs: AccessibilityPrefs) => {
+    setLife({ ...life, accessibilityPrefs: prefs });
+    await safeCloudUpdate({ accessibilityPrefs: prefs });
+  };
+
+  const handleApplyDirectorUpdate = async (profile: CognitiveProfile, track: LearningTrack) => {
+    setLife({ ...life, cognitiveProfile: profile, learningTrack: track });
+    await safeCloudUpdate({ cognitiveProfile: profile, learningTrack: track });
+  };
+
+  const handleCompleteInitialDiagnostic = async (result: {
+    scorePct: number;
+    correctCount: number;
+    totalCount: number;
+    recommendedTrack: LearningTrack;
+    cognitiveProfile: CognitiveProfile;
+  }) => {
+    const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
+    const trackLabels: Record<LearningTrack, string> = {
+      renforce: 'Renforcé',
+      standard: 'Standard',
+      accelere: 'Accéléré',
+    };
+    const completedEntries = Array.from(
+      new Set([
+        ...(life.progressionRecords?.completedEntryDiagnosticStageIds || []),
+        currentStage.id,
+      ])
+    ).slice(0, 20);
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      pendingEntryDiagnosticStageId:
+        life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
+          ? undefined
+          : life.progressionRecords?.pendingEntryDiagnosticStageId,
+      completedEntryDiagnosticStageIds: completedEntries,
+      entryDiagnosticScores: {
+        ...(life.progressionRecords?.entryDiagnosticScores || {}),
+        [currentStage.id]: result.scorePct,
+      },
+    };
+    const journalEntry: LifeJournalEntry = {
+      id: `j_diag_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: currentStage.title,
+      text: `Test QI de positionnement (${currentStage.title}) validé : ${result.correctCount}/${result.totalCount} (${result.scorePct}%) · Parcours ${trackLabels[result.recommendedTrack]}.`,
+    };
+    setLife({
+      ...life,
+      initialDiagnosticDone: true,
+      initialDiagnosticScore: result.scorePct,
+      learningTrack: result.recommendedTrack,
+      cognitiveProfile: result.cognitiveProfile,
+      aehsCoins: nextCoins,
+      progressionRecords: nextMeta,
+      journal: [journalEntry, ...life.journal],
+    });
+    setIsInitialDiagnosticOpen(false);
+    await safeCloudUpdate(
+      {
+        initialDiagnosticDone: true,
+        initialDiagnosticScore: result.scorePct,
+        learningTrack: result.recommendedTrack,
+        cognitiveProfile: result.cognitiveProfile,
+        aehsCoins: nextCoins,
+        progressionRecords: nextMeta,
+      },
+      journalEntry
+    );
+  };
+
+  const handlePortfolioOptInChange = async (optIn: boolean) => {
+    const safeOptIn = life.isMinorProtected ? false : optIn;
+    setLife((prev) => (prev ? { ...prev, portfolioOptIn: safeOptIn } : prev));
+    await safeCloudUpdate({ portfolioOptIn: safeOptIn });
+  };
+
+
+  const dueMemoryItems = (life.memoryReviews || []).filter(
+    (m) => m.highConfidenceMistake || m.nextReviewDay <= life.virtualDay
+  );
+  const dueMemoryCount = dueMemoryItems.length;
+  const activeMandatoryCycleLabel: MandatoryCycleLabel = (() => {
+    const intervals = dueMemoryItems.map((m) => m.intervalDays || 1);
+    const maxI = intervals.length > 0 ? Math.max(...intervals) : 1;
+    if (maxI >= 30) return 'J+30';
+    if (maxI >= 7) return 'J+7';
+    if (maxI >= 3) return 'J+3';
+    return 'J+1';
+  })();
+  const isMandatoryChallengeActive = Boolean(
+    dueMemoryCount > 0 || life.mandatoryChallengeState?.active
+  );
+
+  const unlockedStagesList = ACADEMIC_STAGES.filter((st) => life.unlockedStageIds.includes(st.id));
+  const missingSessionsList = unlockedStagesList.flatMap((st) =>
+    st.courses.flatMap((c) =>
+      c.sessions
+        .map((s, sIdx) => ({
+          stageId: st.id,
+          stageTitle: st.title,
+          courseId: c.id,
+          courseName: c.name,
+          sessionIdx: sIdx,
+          sessionTitle: s.title,
+          done: life.completedSessionIds.includes(s.id),
+        }))
+        .filter((item) => !item.done)
+        .map(({ done: _done, ...rest }) => rest)
+    )
+  );
+
+  // Recent / next active course & session in viewingStage or currentStage
+  const recentCourse =
+    viewingStage.courses.find((c) =>
+      c.sessions.some((s) => !life.completedSessionIds.includes(s.id))
+    ) ||
+    currentStage.courses.find((c) =>
+      c.sessions.some((s) => !life.completedSessionIds.includes(s.id))
+    ) ||
+    viewingStage.courses[0] ||
+    currentStage.courses[0];
+
+  const recentSessionIdx = Math.max(
+    0,
+    recentCourse.sessions.findIndex((s) => !life.completedSessionIds.includes(s.id))
+  );
+
+  const stageProgressPct = Math.min(
+    100,
+    Math.round((currentStageHoursDone / Math.max(1, currentStage.totalHours)) * 100)
+  );
+
+  const handleOpenCourseSafely = (
+    stageId: string,
+    course: Course,
+    initialTab: 'plan' | 'cours' = 'plan',
+    sessionIdx?: number
+  ) => {
+    const targetStage = ACADEMIC_STAGES.find((s) => s.id === stageId);
+    if (!targetStage) return;
+    const isStageAccessible =
+      founderUnlimited || targetStage.order <= currentStage.order;
+    if (!isStageAccessible) {
+      setSyncNotice(
+        "Vous ne pouvez pas ouvrir une classe supérieure tant que votre classe actuelle n'est pas encore validée."
+      );
+      return;
+    }
+    const isReviewingPreviousStage = targetStage.order < currentStage.order;
+    if (
+      !isReviewingPreviousStage &&
+      life.progressionRecords?.pendingEntryDiagnosticStageId === stageId
+    ) {
+      setSyncNotice(
+        `Passez d’abord le test QI d’entrée obligatoire sur les notions de ${targetStage.title} avant d’ouvrir ses cours.`
+      );
+      setIsInitialDiagnosticOpen(true);
+      return;
+    }
+    const isTargetCourseDone =
+      life.completedCourseIds.includes(course.id) ||
+      (course.sessions.length > 0 &&
+        course.sessions.every((s) => life.completedSessionIds.includes(s.id)));
+
+    if (!founderUnlimited && !isReviewingPreviousStage && !isTargetCourseDone) {
+      const seqCheck = checkCourseSequentialAccess(
+        targetStage,
+        course.id,
+        life.completedSessionIds,
+        life.completedCourseIds,
+        founderUnlimited
+      );
+      if (!seqCheck.allowed) {
+        setSyncNotice(
+          seqCheck.reason ||
+            'Validez intégralement le cours précédent avant de passer au cours suivant.'
+        );
+        return;
+      }
+    }
+
+    let safeSessionIdx = sessionIdx;
+    if (!founderUnlimited && !isReviewingPreviousStage && !isTargetCourseDone && sessionIdx !== undefined) {
+      const firstUnfinishedIdx = course.sessions.findIndex(
+        (s) => !life.completedSessionIds.includes(s.id)
+      );
+      const maxUnlockedSessionIdx =
+        firstUnfinishedIdx === -1
+          ? Math.max(0, course.sessions.length - 1)
+          : firstUnfinishedIdx;
+      if (sessionIdx > maxUnlockedSessionIdx) {
+        setSyncNotice(
+          `Validez d’abord la Séance ${maxUnlockedSessionIdx + 1} avant d’accéder à la Séance ${sessionIdx + 1} ou ses exercices.`
+        );
+        safeSessionIdx = maxUnlockedSessionIdx;
+      }
+    }
+
+    setViewingStageId(stageId);
+    setAuditTargetSessionIdx(safeSessionIdx);
+    setCourseInitialTab(initialTab);
+    setActiveCourse(course);
+    setPrimaryTab('etudier');
+    setStudySubView('classe');
+  };
+
+  const handleOpenAuditSession = (stageId: string, courseId: string, sessionIdx: number) => {
+    const stage = ACADEMIC_STAGES.find((s) => s.id === stageId);
+    if (!stage) return;
+    const course = stage.courses.find((c) => c.id === courseId);
+    if (!course) return;
+    setIsAuditModalOpen(false);
+    handleOpenCourseSafely(stageId, course, 'cours', sessionIdx);
+  };
+
+  const handleSelectPrimaryTab = (tab: PrimaryTabId) => {
+    setPrimaryTab(tab);
+    setActiveCourse(null);
+    if (tab === 'plus') {
+      setPlusService('overview');
+    }
+  };
+
+  const executeServiceAction = (action: ServiceActionId) => {
+    const access = checkServiceAccess(action, life, currentStage, { founderUnlimited });
+    if (!access.allowed) {
+      setSyncNotice(
+        access.reason ||
+          `Fonctionnalité verrouillée pour votre classe actuelle. Débloquée au ${access.requiredStageTitle}.`
+      );
+      return;
+    }
+
+    if (action.kind === 'primary') {
+      setPrimaryTab(action.tab);
+      if (action.studyView) setStudySubView(action.studyView);
+      if (action.resourceTab) setResourceSubTab(action.resourceTab);
+      setActiveCourse(null);
+        return;
+    }
+
+    if (action.kind === 'route') {
+      if (action.service === 'paliers') {
+        setPrimaryTab('etudier');
+        setStudySubView('paliers');
+        setActiveCourse(null);
+            return;
+      }
+      setPrimaryTab('plus');
+      setPlusService(action.service);
+      setActiveCourse(null);
+        return;
+    }
+
+    // Modal & Live Camera shortcuts
+    switch (action.modal) {
+      case 'profile':
+        setIsProfileOpen(true);
+        break;
+      case 'accessibility':
+        setIsAccessibilityOpen(true);
+        break;
+      case 'director':
+        setIsDirectorModalOpen(true);
+        break;
+      case 'audit':
+        setIsAuditModalOpen(true);
+        break;
+      case 'honors':
+        setHonorsModal({ open: true, tab: 'leaderboard', certCode: '', portfolioUsername: '' });
+        break;
+      case 'portfolio':
+        setHonorsModal({ open: true, tab: 'portfolio', certCode: '', portfolioUsername: '' });
+        break;
+      case 'verify_cert':
+        setHonorsModal({ open: true, tab: 'verify', certCode: '', portfolioUsername: '' });
+        break;
+      case 'eloquence':
+        setIsEloquenceOpen(true);
+        break;
+      case 'memory':
+        setIsMemoryOpen(true);
+        break;
+      case 'weekly_quiz':
+        setIsWeeklyQuizOpen(true);
+        break;
+      case 'diagnostic':
+        setIsInitialDiagnosticOpen(true);
+        break;
+      case 'notifications':
+        setIsNotificationsOpen(true);
+        break;
+      case 'members':
+        setMembersModal({ open: true, initialSearch: '' });
+        break;
+      case 'live_jury':
+        setLiveJuryConfig({
+          id: viewingStage.id,
+          category: viewingStage.category,
+          stageTitle: viewingStage.title,
+          juryTitle: viewingStage.juryTitle || `Jury Oral en Direct — ${viewingStage.title}`,
+          topicPrompt:
+            viewingStage.juryTopicPrompt ||
+            `Échange oral en direct sur les acquis de ${viewingStage.title} et leur mise en pratique réelle.`,
+        });
+        break;
+
+    }
+  };
+
+  const memoryFeatureAllowed = checkServiceAccess(
+    { kind: 'modal', modal: 'memory' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  ).allowed;
+  const weeklyQuizFeatureAllowed = checkServiceAccess(
+    { kind: 'modal', modal: 'weekly_quiz' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  ).allowed;
+  const enterpriseFeatureAccess = checkServiceAccess(
+    { kind: 'route', service: 'enterprise' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
+
+  const notifications: AcademicNotificationItem[] = [];
+  if (missingSessionsList.length > 0) {
+    notifications.push({
+      id: 'notif_catchup',
+      level: 'important',
+      title: 'Mise à niveau académique requise',
+      summary: `${missingSessionsList.length} séance${missingSessionsList.length > 1 ? 's' : ''} ajoutée${missingSessionsList.length > 1 ? 's' : ''} à vos classes ouvertes. Vos paliers validés restent 100 % acquis.`,
+      actionLabel: 'Audit complet',
+      onAction: () => setIsAuditModalOpen(true),
+      details: missingSessionsList.slice(0, 10).map((entry) => ({
+        id: `${entry.stageId}_${entry.courseId}_${entry.sessionIdx}`,
+        label: entry.sessionTitle,
+        sublabel: `${entry.stageTitle} · ${entry.courseName}`,
+        onSelect: () => handleOpenAuditSession(entry.stageId, entry.courseId, entry.sessionIdx),
+      })),
+    });
+  }
+  if (canTakePassageExam && nextStage) {
+    notifications.push({
+      id: 'notif_passage_exam',
+      level: 'urgent',
+      title: `Examen de passage prêt : ${nextStage.title}`,
+      summary: 'Tous vos prérequis sont validés. Passez l’examen adaptatif QI (≥ 80 %) pour monter de palier.',
+      actionLabel: 'Passer l’examen',
+      onAction: () => setIsExamOpen(true),
+    });
+  }
+  if (weeklyQuizFeatureAllowed && isWeeklyQuizDue) {
+    notifications.push({
+      id: 'notif_weekly_quiz',
+      level: 'rappel',
+      title: 'Bilan Hebdomadaire disponible',
+      summary: 'Consolidez votre mémoire cumulée sur toutes vos classes débloquées.',
+      actionLabel: 'Lancer le bilan',
+      onAction: () => executeServiceAction({ kind: 'modal', modal: 'weekly_quiz' }),
+    });
+  }
+  if (memoryFeatureAllowed && dueMemoryCount > 0) {
+    notifications.push({
+      id: 'notif_memory_due',
+      level: 'rappel',
+      title: `${dueMemoryCount} révision${dueMemoryCount > 1 ? 's' : ''} espacée${dueMemoryCount > 1 ? 's' : ''}`,
+      summary: 'Vos rappels actifs programmés sont prêts pour ancrer vos notions.',
+      actionLabel: 'Réviser maintenant',
+      onAction: () => executeServiceAction({ kind: 'modal', modal: 'memory' }),
+    });
+  }
+  if (!life.initialDiagnosticDone) {
+    notifications.push({
+      id: 'notif_diagnostic',
+      level: 'information',
+      title: 'Test de positionnement initial (15 Q.)',
+      summary: 'Évaluez vos 7 axes cognitifs pour adapter automatiquement la difficulté de vos cours.',
+      actionLabel: 'Commencer le test',
+      onAction: () => setIsInitialDiagnosticOpen(true),
+    });
+  }
+  if (newlyUnlockedNotice) {
+    notifications.push({
+      id: `notif_compat_${newlyUnlockedNotice.id}`,
+      level: 'information',
+      title: `Opportunité débloquée : ${newlyUnlockedNotice.title}`,
+      summary: newlyUnlockedNotice.humbleMessage,
+      actionLabel: 'Découvrir en toute humilité',
+      onAction: () => {
+        if (newlyUnlockedNotice.id.startsWith('workshop_')) {
+          executeServiceAction({ kind: 'route', service: 'workshops' });
+        } else {
+          executeServiceAction({ kind: 'route', service: 'enterprise' });
+        }
+        setNewlyUnlockedNotice(null);
+      },
+    });
+  }
+
+  const challengesBadgeCount =
+    (weeklyQuizFeatureAllowed && isWeeklyQuizDue ? 1 : 0) +
+    (canTakePassageExam ? 1 : 0) +
+    (memoryFeatureAllowed && dueMemoryCount > 0 ? 1 : 0);
+
+  const renderPlusServiceContent = () => {
+    switch (plusService) {
+      case 'aicoach':
+        return (
+          <AiCoachTab
+            life={life}
+            currentStage={currentStage}
+            onRewardCoins={handleRewardCoins}
+          />
+        );
+      case 'labs_sciences':
+      case 'labs_langues':
+      case 'labs_comm':
+      case 'labs_groupe': {
+        const labMap: Record<
+          'labs_sciences' | 'labs_langues' | 'labs_comm' | 'labs_groupe',
+          LabTab
+        > = {
+          labs_sciences: 'sciences',
+          labs_langues: 'langues',
+          labs_comm: 'communication_pro',
+          labs_groupe: 'groupe_ia',
+        };
+        return (
+          <LabsAndGroupHub
+            life={life}
+            initialTab={labMap[plusService]}
+            onRewardCoins={handleRewardCoins}
+            onRequestIdToken={requestFreshIdToken}
+          />
+        );
+      }
+      case 'enterprise':
+        return (
+          <EnterpriseSimulator
+            enterprise={
+              life.enterprise || createEnterpriseFromTemplate('commerce_distrib', life.learnerName)
+            }
+            activeEnterpriseId={life.activeEnterpriseId || 'commerce_distrib'}
+            enterprisePortfolio={
+              life.enterprisePortfolio || {
+                commerce_distrib:
+                  life.enterprise ||
+                  createEnterpriseFromTemplate('commerce_distrib', life.learnerName),
+              }
+            }
+            learnerName={life.learnerName}
+            stageTitle={currentStage.title}
+            uid={firebaseUser?.uid || 'guest'}
+            aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
+              isFounderIllustrative: founderUnlimited,
+            })}
+            life={life}
+            onSpendCoins={handleSpendCoins}
+            onAdvanceEnterprise={handleAdvanceEnterprise}
+            onSwitchEnterprise={handleSwitchEnterprise}
+            onUpdateRole={handleUpdateEnterpriseRole}
+          />
+        );
+      case 'tools_syscohada':
+      case 'tools_calc':
+      case 'tools_paie':
+      case 'tools_rapprochement':
+      case 'tools_juridique':
+      case 'tools_metiers': {
+        const toolMap: Record<
+          | 'tools_syscohada'
+          | 'tools_calc'
+          | 'tools_paie'
+          | 'tools_rapprochement'
+          | 'tools_juridique'
+          | 'tools_metiers',
+          ProfessionalToolTab
+        > = {
+          tools_syscohada: 'plan_comptable',
+          tools_calc: 'calc_financiere',
+          tools_paie: 'paie',
+          tools_rapprochement: 'rapprochement',
+          tools_juridique: 'modeles_juridiques',
+          tools_metiers: 'metiers',
+        };
+        return <ProfessionalToolsHub life={life} initialToolTab={toolMap[plusService]} />;
+      }
+      case 'career_search':
+      case 'career_analyzer':
+      case 'career_cv': {
+        const careerMap: Record<'career_search' | 'career_analyzer' | 'career_cv', CareerTab> = {
+          career_search: 'search',
+          career_analyzer: 'analyzer',
+          career_cv: 'cv',
+        };
+        return (
+          <CareerAndJobsHub
+            life={life}
+            initialTab={careerMap[plusService]}
+            onRequestIdToken={requestFreshIdToken}
+            onNavigateHub={(hub) => {
+              if (hub === 'library') {
+                executeServiceAction({ kind: 'primary', tab: 'ressources', resourceTab: 'library' });
+              } else if (hub === 'labs') {
+                executeServiceAction({ kind: 'route', service: 'labs_sciences' });
+              } else if (hub === 'aicoach') {
+                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' });
+              } else if (hub === 'tools') {
+                executeServiceAction({ kind: 'route', service: 'tools_syscohada' });
+              } else if (hub === 'enterprise') {
+                executeServiceAction({ kind: 'route', service: 'enterprise' });
+              } else if (hub === 'republic') {
+                executeServiceAction({ kind: 'route', service: 'republic' });
+              } else if (hub === 'workshops') {
+                executeServiceAction({ kind: 'route', service: 'workshops' });
+              } else if (hub === 'roadmap') {
+                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' });
+              } else if (hub === 'journal') {
+                executeServiceAction({ kind: 'route', service: 'journal' });
+              } else {
+                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'classe' });
+              }
+            }}
+          />
+        );
+      }
+      case 'republic':
+        return (
+          <VirtualRepublicHub
+            life={life}
+            uid={firebaseUser?.uid || 'guest'}
+            onRewardCoins={handleRewardCoins}
+          />
+        );
+      case 'workshops':
+        return (
+          <InternshipsHub
+            life={life}
+            learnerName={life.learnerName}
+            learnerAge={life.age}
+            currentStageId={viewingStage.id}
+            unlockedStageIds={life.unlockedStageIds}
+            completedWorkshopIds={life.completedWorkshopIds}
+            completedTutorialStepIds={life.completedTutorialStepIds || []}
+            completedPrepTrainingIds={life.completedPrepTrainingIds || []}
+            wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
+            passedJuryStageIds={life.passedJuryStageIds}
+            initialTab={workshopsInitialTab}
+            onCompleteWorkshop={handleCompleteWorkshop}
+            onCompleteTutorialStep={handleCompleteTutorialStep}
+            onCompletePrepTraining={handleCompletePrepTraining}
+            onCompleteWealthMilestone={handleCompleteWealthMilestone}
+            onLaunchLiveJury={(cfg) => setLiveJuryConfig(cfg)}
+            onOpenEloquence={() => setIsEloquenceOpen(true)}
+          />
+        );
+      case 'journal':
+        return (
+          <div className="space-y-4">
+            <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl p-4 sm:p-5 space-y-1.5 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1877F2] dark:text-[#4599FF]">
+                <Calendar className="w-4 h-4" />
+                <span>Chronologie officielle AEHS</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-[#050505] dark:text-[#E4E6EB]">
+                Journal de Croissance & Hauts Faits de {life.learnerName}
+              </h2>
+              <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                Chaque séance validée, pratique en entreprise, bilan hebdomadaire, jury oral et passage de palier est conservé ici.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#242526] border border-[#CED0D4] dark:border-[#3E4042] rounded-xl divide-y divide-[#E4E6EB] dark:divide-[#3E4042] shadow-xs">
+              {life.journal.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="space-y-1">
+                    <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                      <span>{entry.age} ans</span>
+                      <span className="mx-1.5" aria-hidden="true">·</span>
+                      <span>Jour {entry.day}</span>
+                      <span className="mx-1.5" aria-hidden="true">·</span>
+                      <span>{entry.stageTitle}</span>
+                    </div>
+                    <p className="text-sm text-[#050505] dark:text-[#E4E6EB]">{entry.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F0F2F5] dark:bg-[#18191A] text-[#050505] dark:text-[#E4E6EB] flex flex-col transition-colors">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#1877F2] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        Aller au contenu principal
+      </a>
+      <SecurityShield
+        strictExamActive={
+          isExamOpen ||
+          isMemoryOpen ||
+          isWeeklyQuizOpen ||
+          Boolean(liveJuryConfig) ||
+          isEloquenceOpen
+        }
+        watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS (Mode Découverte)'}`}
+      />
+      <OfflineIndicator />
+
+      {/* Facebook-style 3-Zone Top Header */}
+      <TopHeader
+        life={life}
+        currentStageTitle={currentStage.title}
+        activeTab={primaryTab}
+        onSelectTab={handleSelectPrimaryTab}
+        challengesBadgeCount={challengesBadgeCount}
+        unreadNotificationsCount={notifications.length}
+        isCloudSynced={isCloudSynced}
+        theme={theme}
+        onOpenSearch={() => setIsGlobalSearchOpen(true)}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
+        onOpenProfileModal={() => setIsProfileOpen(true)}
+        onOpenAccessibility={() => setIsAccessibilityOpen(true)}
+        onToggleTheme={handleToggleTheme}
+        onLinkGoogle={() => handleGoogleSignIn('register')}
+        onSignOut={handleSignOut}
+        onNavigateHome={() => handleSelectPrimaryTab('accueil')}
+        isFounder={founderUnlimited}
+        canAccessAdminDashboard={false}
+      />
+
+      <div className="flex-1 flex min-w-0">
+        {/* Tablet Rail & Facebook Desktop Left Sidebar */}
+        <DesktopSidebar
+          activeTab={primaryTab}
+          onSelectTab={handleSelectPrimaryTab}
+          onSelectAction={executeServiceAction}
+          life={life}
+          currentStageTitle={currentStage.title}
+          stageProgressPct={stageProgressPct}
+          challengesBadgeCount={challengesBadgeCount}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onOpenAccessibility={() => setIsAccessibilityOpen(true)}
+          onOpenProfile={() => setIsProfileOpen(true)}
+          onlineMembersCount={
+            isCloudSynced
+              ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
+              : 0
+          }
+          onOpenMembers={() => setMembersModal({ open: true, initialSearch: '' })}
+          isFounder={founderUnlimited}
+        />
+
+        {/* Responsive Main Workspace (bottom safe spacing for 5-tab mobile nav) */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
+        >
+          {syncNotice && (
+            <div className="p-3 bg-amber-50 dark:bg-[#242526] border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+              <span>{syncNotice}</span>
+              <button
+                type="button"
+                onClick={() => setSyncNotice(null)}
+                className="text-amber-800 dark:text-amber-300 font-semibold hover:underline cursor-pointer shrink-0"
+              >
+                Fermer
+              </button>
+            </div>
+          )}
+
+          {newlyUnlockedNotice && (
+            <div className="p-4 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 dark:from-[#0c242e] dark:via-[#09223a] dark:to-[#081a33] border border-emerald-300 dark:border-emerald-700/60 rounded-2xl shadow-sm space-y-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider">
+                  <Sparkles className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>Compatibilité de Compétences Reconnue</span>
+                  <span className="text-slate-400 dark:text-slate-500 font-normal">·</span>
+                  <span className="text-slate-600 dark:text-slate-300 normal-case font-medium">{newlyUnlockedNotice.categoryLabel}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewlyUnlockedNotice(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  aria-label="Ignorer la notification"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{newlyUnlockedNotice.title}</span>
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400">({newlyUnlockedNotice.domain})</span>
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed italic">
+                  « {newlyUnlockedNotice.humbleMessage} »
+                </p>
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newlyUnlockedNotice.id.startsWith('workshop_')) {
+                      executeServiceAction({ kind: 'route', service: 'workshops' });
+                    } else {
+                      executeServiceAction({ kind: 'route', service: 'enterprise' });
+                    }
+                    setNewlyUnlockedNotice(null);
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-sm hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Rejoindre en toute humilité</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewlyUnlockedNotice(null)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 text-xs transition-colors cursor-pointer"
+                >
+                  Consulter plus tard
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeCourse ? (
+            <ClassroomStudio
+              stage={viewingStage}
+              course={activeCourse}
+              learnerName={life.learnerName}
+              learnerAge={life.age}
+              dailyEnergy={life.dailyEnergy}
+              timeZone={life.timeZone}
+              completedSessionIds={life.completedSessionIds}
+              initialSessionIdx={auditTargetSessionIdx}
+              initialStudyTab={courseInitialTab}
+              isPreviousStageReview={viewingStage.order < currentStage.order}
+              isPracticeDone={life.completedPracticeIds.includes(activeCourse.id)}
+              isCourseDone={isCourseValidated(
+                activeCourse,
+                life.completedSessionIds,
+                life.completedCourseIds
+              )}
+              learningTrack={life.learningTrack}
+              initialDiagnosticScore={life.initialDiagnosticScore}
+              masteryStatus={
+                life.masteryByCourse?.[activeCourse.id] ||
+                (life.completedCourseIds.includes(activeCourse.id) ? 'comprehension' : 'en_cours')
+              }
+              appliedEnrichments={(life.curriculumEnrichments || []).filter(
+                (e) =>
+                  e.validationStatus === 'Publie' &&
+                  (!e.targetStageId || e.targetStageId === viewingStage.id) &&
+                  (!e.targetCourseId || e.targetCourseId === activeCourse.id)
+              )}
+              canOpenEnterprise={enterpriseFeatureAccess.allowed}
+              enterpriseLockLabel={
+                enterpriseFeatureAccess.allowed
+                  ? undefined
+                  : `Entreprise simulée (Palier ${enterpriseFeatureAccess.requiredStageOrder} requis)`
+              }
+              isMandatoryRevision={isMandatoryRevisionMode}
+              mandatoryFailureCount={life.mandatoryChallengeState?.failureCount || 0}
+              onConfirmMandatoryRevision={handleConfirmMandatoryRevision}
+              onCompleteSession={handleCompleteSession}
+              onFocusReward={handleFocusReward}
+              onFocusPenalty={handleFocusPenalty}
+              onCompletePractice={handleCompletePractice}
+              completedPrepTrainingIds={life.completedPrepTrainingIds || []}
+              wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
+              onCompletePrepTraining={handleCompletePrepTraining}
+              onCompleteWealthMilestone={handleCompleteWealthMilestone}
+              onOpenEnterpriseSimulator={() =>
+                executeServiceAction({ kind: 'route', service: 'enterprise' })
+              }
+              onBack={() => {
+                setActiveCourse(null);
+                setAuditTargetSessionIdx(undefined);
+                setCourseInitialTab('plan');
+                if (isMandatoryRevisionMode) {
+                  setIsMandatoryRevisionMode(false);
+                  setIsMemoryOpen(true);
+                }
+              }}
+            />
+          ) : primaryTab === 'accueil' ? (
+            <HomeDashboard
+              life={life}
+              currentStage={currentStage}
+              totalHoursCompleted={totalHoursCompleted}
+              stageHoursCompleted={currentStageHoursDone}
+              recentCourse={recentCourse}
+              recentSessionIdx={recentSessionIdx}
+              dueMemoryCount={dueMemoryCount}
+              isWeeklyQuizDue={isWeeklyQuizDue}
+              missingSessions={missingSessionsList}
+              onContinueLearning={() => {
+                handleOpenCourseSafely(currentStage.id, recentCourse, 'cours', recentSessionIdx);
+              }}
+              onOpenMissingSession={(entry) =>
+                handleOpenAuditSession(entry.stageId, entry.courseId, entry.sessionIdx)
+              }
+              onOpenAuditModal={() => setIsAuditModalOpen(true)}
+              onOpenMemory={() => executeServiceAction({ kind: 'modal', modal: 'memory' })}
+              onOpenWeeklyQuiz={() => executeServiceAction({ kind: 'modal', modal: 'weekly_quiz' })}
+              onOpenDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+              onSelectAction={executeServiceAction}
+              members={presenceMembers}
+              isAuthenticated={isCloudSynced}
+              currentUid={firebaseUser?.uid}
+              onOpenMembers={(initialSearch = '') =>
+                setMembersModal({ open: true, initialSearch })
+              }
+              founderUnlimited={founderUnlimited}
+            />
+          ) : primaryTab === 'etudier' ? (
+            <StudyHubView
+              life={life}
+              currentStage={currentStage}
+              viewingStage={viewingStage}
+              activeSubView={studySubView}
+              onChangeSubView={setStudySubView}
+              onSelectViewingStage={handleSelectViewingStage}
+              onOpenCourse={(course, initialTab = 'plan', sessionIdx, explicitStageId) => {
+                handleOpenCourseSafely(
+                  explicitStageId || viewingStage.id,
+                  course,
+                  initialTab,
+                  sessionIdx
+                );
+              }}
+              onUpdateOptionOrTrack={handleUpdateOptionOrTrack}
+              onCompleteTutorialStep={handleCompleteTutorialStep}
+              onCompletePrepTraining={handleCompletePrepTraining}
+              onCompleteWealthMilestone={handleCompleteWealthMilestone}
+              onOpenEntryDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+              onRewardCoins={handleRewardCoins}
+              onOpenSpacedRepetition={() => executeServiceAction({ kind: 'modal', modal: 'memory' })}
+              onOpenPersonalNotebook={() =>
+                executeServiceAction({
+                  kind: 'primary',
+                  tab: 'ressources',
+                  resourceTab: 'notebook',
+                })
+              }
+              onOpenEnterpriseSimulator={() =>
+                executeServiceAction({ kind: 'route', service: 'enterprise' })
+              }
+              founderUnlimited={founderUnlimited}
+              onRequestIdToken={requestFreshIdToken}
+            />
+          ) : primaryTab === 'ressources' ? (
+            <LibraryAndDocsHub
+              life={life}
+              currentStage={currentStage}
+              uid={firebaseUser?.uid || 'guest'}
+              initialTab={resourceSubTab}
+              onAddEnrichment={handleAddEnrichment}
+              onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
+              onSaveNotes={handleSaveNotes}
+              onManualSyncOffline={performOfflineSync}
+              onRequestIdToken={requestFreshIdToken}
+            />
+          ) : primaryTab === 'defis' ? (
+            <ChallengesHub
+              life={life}
+              currentStage={currentStage}
+              nextStage={nextStage}
+              stageHoursDone={currentStageHoursDone}
+              requiredHoursForExam={requiredHoursForExam}
+              hoursMet={hoursMet}
+              practicesUnlocked={practicesUnlocked}
+              practicesMet={practicesMet}
+              donePracticesCount={donePracticesCount}
+              totalPracticesCount={stagePracticeCourses.length}
+              workshopUnlocked={workshopUnlocked}
+              workshopMet={workshopMet}
+              juryUnlocked={juryUnlocked}
+              juryMet={juryMet}
+              canTakePassageExam={canTakePassageExam}
+              isWeeklyQuizDue={isWeeklyQuizDue}
+              dueMemoryCount={dueMemoryCount}
+              onOpenPassageExam={() => setIsExamOpen(true)}
+              onOpenWeeklyQuiz={() => executeServiceAction({ kind: 'modal', modal: 'weekly_quiz' })}
+              onOpenMemory={() => executeServiceAction({ kind: 'modal', modal: 'memory' })}
+              onOpenEloquence={() => executeServiceAction({ kind: 'modal', modal: 'eloquence' })}
+              onLaunchLiveJury={(cfg) => {
+                const isArchive = life.passedJuryStageIds.includes(cfg.id);
+                const isUnlockedForCurrent = cfg.id === currentStage.id && juryUnlocked;
+                if (isArchive || isUnlockedForCurrent) {
+                  setLiveJuryConfig(cfg);
+                } else {
+                  setSyncNotice(
+                    'Terminez d’abord les étapes 1 (Cours), 2 (Cas en entreprise) et 3 (Stage & Projet tutoriel) avant de passer devant le Jury IA.'
+                  );
+                }
+              }}
+              onOpenDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+              onOpenHonorsTab={(tab) => {
+                const modalType =
+                  tab === 'verify'
+                    ? 'verify_cert'
+                    : tab === 'portfolio'
+                    ? 'portfolio'
+                    : 'honors';
+                const acc = checkServiceAccess({ kind: 'modal', modal: modalType }, life, currentStage, { founderUnlimited });
+                if (acc.allowed) {
+                  setHonorsModal({ open: true, tab, certCode: '', portfolioUsername: '' });
+                } else if (acc.reason) {
+                  setSyncNotice(acc.reason);
+                }
+              }}
+              onOpenWorkshopsAligned={() => {
+                setWorkshopsInitialTab('aligned');
+                setPrimaryTab('plus');
+                setPlusService('workshops');
+              }}
+              entitlements={serverEntitlements}
+              onRequestIdToken={requestFreshIdToken}
+            />
+          ) : (
+            <ExploreServicesHub
+              life={life}
+              currentStage={currentStage}
+              activeService={plusService}
+              onBackToOverview={() => setPlusService('overview')}
+              onSelectAction={executeServiceAction}
+              renderActiveService={renderPlusServiceContent}
+              founderUnlimited={founderUnlimited}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Fixed 5-Tab Bottom Navigation on Mobile */}
+      <MobileNavigation
+        activeTab={primaryTab}
+        onSelectTab={handleSelectPrimaryTab}
+        challengesBadgeCount={challengesBadgeCount}
+      />
+
+      {/* Global Search Modal (Ctrl/Cmd+K or TopHeader icon) */}
+      <GlobalSearch
+        isOpen={isGlobalSearchOpen}
+        onClose={() => setIsGlobalSearchOpen(false)}
+        life={life}
+        currentStage={currentStage}
+        onOpenCourseSession={(stageId, course, sessionIdx) => {
+          handleOpenCourseSafely(
+            stageId,
+            course,
+            sessionIdx !== undefined ? 'cours' : 'plan',
+            sessionIdx
+          );
+        }}
+        onExecuteServiceAction={executeServiceAction}
+        members={isCloudSynced ? presenceMembers : []}
+        currentUid={firebaseUser?.uid}
+        onOpenMembers={(initialSearch = '') =>
+          setMembersModal({ open: true, initialSearch })
+        }
+      />
+
+      {/* Academic Notifications Drawer */}
+      <NotificationCenter
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+        notifications={notifications}
+      />
+
+      {/* Profile, CV, LinkedIn & Printable AEHS Certificates Modal */}
+      <ProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        ownerUid={firebaseUser?.uid || 'guest'}
+        life={life}
+        totalHoursCompleted={totalHoursCompleted}
+        isGoogleLinked={isCloudSynced}
+        userEmail={firebaseUser?.email}
+        onSignOut={handleSignOut}
+        onGoogleLogin={() => handleGoogleSignIn('register')}
+        onUpdateProfile={handleUpdateProfile}
+        onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
+        onUpdateStudyCadence={handleUpdateStudyCadence}
+      />
+
+      {/* Weekly Cumulative Brain Reassessment Modal */}
+      <WeeklyBrainQuizModal
+        isOpen={isWeeklyQuizOpen}
+        onClose={() => setIsWeeklyQuizOpen(false)}
+        unlockedStageIds={life.unlockedStageIds}
+        currentStage={currentStage}
+        lastWeeklyQuizAt={life.lastWeeklyQuizAt || Date.now()}
+        weeklyQuizzesCompleted={life.weeklyQuizzesCompleted || 0}
+        weeklyQuizHistory={life.weeklyQuizHistory || []}
+        learnerName={life.learnerName}
+        onCompleteWeeklyQuiz={handleCompleteWeeklyQuiz}
+      />
+
+      {/* Spaced Repetition & Cross-Class Recall Modal (auto-mandatory on J+1 / J+3 / J+7 / J+30) */}
+      <SpacedRepetitionModal
+        isOpen={isMemoryOpen}
+        onClose={() => {
+          setIsMemoryOpen(false);
+        }}
+        unlockedStageIds={life.unlockedStageIds}
+        currentStageId={currentStage.id}
+        completedSessionIds={life.completedSessionIds}
+        currentVirtualDay={life.virtualDay}
+        todayDateKey={life.lastRealDateKey || new Date().toISOString().slice(0, 10)}
+        memoryReviews={life.memoryReviews || []}
+        isMandatory={isMandatoryChallengeActive}
+        mandatoryState={
+          life.mandatoryChallengeState || {
+            active: isMandatoryChallengeActive,
+            cycleLabel: activeMandatoryCycleLabel,
+            failureCount: 0,
+            attemptSeed: 0,
+            failedCourseIds: [],
+            failedCourseNames: [],
+            failedStageIds: [],
+            revisionConfirmed: false,
+            consequencesLog: [],
+            triggeredDay: life.virtualDay,
+          }
+        }
+        onMandatoryRevisionClick={handleMandatoryRevisionClick}
+        onMandatoryFail={handleMandatoryFail}
+        onMandatoryPass={handleMandatoryPass}
+        onRecordReviewResult={handleRecordMemoryReviews}
+      />
+
+      {/* Eloquence, Parliamentary Debate & Crisis Press Modal */}
+      <EloquenceArenaModal
+        isOpen={isEloquenceOpen}
+        onClose={() => setIsEloquenceOpen(false)}
+        learnerName={life.learnerName}
+        learnerAge={life.age}
+        stageTitle={currentStage.title}
+        passedModes={life.eloquencePassedModes || []}
+        onPassMode={handlePassEloquenceMode}
+      />
+
+      {/* Real-Time Cohort Progress, Live Milestones & Attestation Verification Modal */}
+      <HonorsAndVerifyModal
+        isOpen={honorsModal.open}
+        onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
+        initialTab={honorsModal.tab}
+        initialCertCode={honorsModal.certCode}
+        initialPortfolioUsername={honorsModal.portfolioUsername}
+        isAuthenticated={isCloudSynced}
+        currentUid={firebaseUser?.uid || 'guest'}
+        leaderboardOptIn={Boolean(life.leaderboardOptIn)}
+        isMinorProtected={Boolean(life.isMinorProtected)}
+        isFounderIllustrative={founderUnlimited}
+        aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
+          isFounderIllustrative: founderUnlimited,
+        })}
+        reputationIndices={life.reputationIndices}
+        life={life}
+        currentStageTitle={currentStage.title}
+        totalHours={totalHoursCompleted}
+        attestedStages={ACADEMIC_STAGES.filter(
+          (st) =>
+            st.courses.some((c) => life.completedCourseIds.includes(c.id)) ||
+            life.passedJuryStageIds.includes(st.id) ||
+            (st.order < currentStage.order && life.unlockedStageIds.includes(st.id))
+        ).map((st) => st.title)}
+        onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
+        onPortfolioOptInChange={handlePortfolioOptInChange}
+      />
+
+      {/* Director AI, Real-Time User Telemetry & Claims Modal */}
+      <DirectorAndAnalyticsModal
+        isOpen={isDirectorModalOpen}
+        onClose={() => setIsDirectorModalOpen(false)}
+        life={life}
+        uid={firebaseUser?.uid || 'guest'}
+        onApplyDirectorUpdate={handleApplyDirectorUpdate}
+        onOpenInitialDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+        onRequestIdToken={requestFreshIdToken}
+      />
+
+      {/* Community Members & Real-Time Online Presence Modal */}
+      <MembersDirectoryModal
+        isOpen={membersModal.open}
+        onClose={() => setMembersModal((prev) => ({ ...prev, open: false }))}
+        members={presenceMembers}
+        isAuthenticated={isCloudSynced}
+        currentUid={firebaseUser?.uid}
+        initialSearch={membersModal.initialSearch}
+        onOpenPublicPortfolio={(username) =>
+          setHonorsModal({
+            open: true,
+            tab: 'portfolio',
+            certCode: '',
+            portfolioUsername: username,
+          })
+        }
+        onSignInGoogle={() => handleGoogleSignIn('login')}
+      />
+
+      {/* Accessibility & Inclusion Drawer */}
+      <AccessibilityDrawer
+        isOpen={isAccessibilityOpen}
+        onClose={() => setIsAccessibilityOpen(false)}
+        prefs={life.accessibilityPrefs || defaultAccessibilityPrefs()}
+        theme={theme}
+        currentStage={currentStage}
+        onUpdatePrefs={handleUpdateAccessibility}
+        onToggleTheme={handleToggleTheme}
+        onManualSyncOffline={performOfflineSync}
+      />
+
+      {/* Adaptive IQ & Merit Stage Promotion Exam Modal */}
+      {nextStage && (
+        <StageTransitionExam
+          isOpen={isExamOpen}
+          onClose={() => setIsExamOpen(false)}
+          currentStage={currentStage}
+          nextStage={nextStage}
+          learnerName={life.learnerName}
+          learnerAge={life.age}
+          isJuryPassed={juryMet}
+          isNextStageAlreadyUnlocked={life.unlockedStageIds.includes(nextStage.id)}
+          onOpenJury={() =>
+            setLiveJuryConfig({
+              id: currentStage.id,
+              category: currentStage.category,
+              stageTitle: currentStage.title,
+              juryTitle:
+                currentStage.juryTitle || `Soutenance Officielle — ${currentStage.title}`,
+              topicPrompt: currentStage.juryTopicPrompt || currentStage.description,
+            })
+          }
+          onPassExam={handlePromoteToNextStage}
+          onExamPenalty={(stageId, scorePct, reason) => {
+            void handleRecordStagePenalty(
+              stageId,
+              'exam_fail',
+              Math.max(5, Math.round((80 - scorePct) / 2)),
+              10,
+              reason
+            );
+          }}
+        />
+      )}
+
+      {/* Live Spoken AI Jury Modal (mandatory for ALL stages + read-only archive after pass) */}
+      {liveJuryConfig && (
+        <LiveJuryModal
+          isOpen={Boolean(liveJuryConfig)}
+          onClose={() => setLiveJuryConfig(null)}
+          stageId={liveJuryConfig.id}
+          stageCategory={liveJuryConfig.category}
+          stageTitle={liveJuryConfig.stageTitle}
+          juryTitle={liveJuryConfig.juryTitle}
+          topicPrompt={liveJuryConfig.topicPrompt}
+          courseHighlights={
+            (ACADEMIC_STAGES.find((s) => s.id === liveJuryConfig.id)?.courses || [])
+              .map((c) => c.name)
+              .slice(0, 6)
+          }
+          learnerName={life.learnerName}
+          learnerAge={life.age}
+          isAlreadyPassed={life.passedJuryStageIds.includes(liveJuryConfig.id)}
+          existingRecord={
+            life.progressionRecords?.juryRecordsByStage?.[liveJuryConfig.id] || null
+          }
+          previousAttemptsCount={
+            life.progressionRecords?.juryAttemptsByStage?.[liveJuryConfig.id] || 0
+          }
+          onPassJury={handlePassJury}
+          onSaveJuryRecord={(record) => {
+            void handleSaveJuryRecord(record);
+          }}
+          onPenalty={(stageId, type, pointsPenalty, energyPenalty, reason) => {
+            void handleRecordStagePenalty(stageId, type, pointsPenalty, energyPenalty, reason);
+          }}
+        />
+      )}
+
+      {/* Curriculum Compliance & Retroactive Upgrade Audit Modal */}
+      <CurriculumAuditModal
+        isOpen={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        stages={ACADEMIC_STAGES}
+        unlockedStageIds={life.unlockedStageIds}
+        completedSessionIds={life.completedSessionIds}
+        currentStageId={life.currentStageId}
+        learnerName={life.learnerName}
+        onOpenSession={handleOpenAuditSession}
+        founderUnlimited={founderUnlimited}
+      />
+
+      {/* Initial / Promotion Entry Diagnostic IQ Modal (mandatory on promotion) */}
+      <InitialDiagnosticModal
+        isOpen={isInitialDiagnosticOpen}
+        learnerName={life.learnerName}
+        learnerAge={life.age}
+        currentStage={currentStage}
+        mode={
+          life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
+            ? 'entry_promotion'
+            : 'initial'
+        }
+        isMandatory={
+          !life.initialDiagnosticDone ||
+          life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
+        }
+        onComplete={handleCompleteInitialDiagnostic}
+        onSkip={() => {
+          setDiagnosticDismissedSession(true);
+          setIsInitialDiagnosticOpen(false);
+        }}
+      />
+
+      {/* Server-Gated Economic, Compliance & Fraud Admin Dashboard */}
+      {serverEntitlements.canAccessAdminDashboard && (
+        <AdminEconomyDashboard
+          isOpen={isAdminDashboardOpen}
+          onClose={() => setIsAdminDashboardOpen(false)}
+          entitlements={serverEntitlements}
+          onRequestIdToken={requestFreshIdToken}
+        />
+      )}
+    </div>
+  );
+}
+

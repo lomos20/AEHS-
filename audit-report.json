@@ -1,0 +1,700 @@
+{
+  "generatedAt": "2026-12-25T12:51:45.355Z",
+  "summary": {
+    "totalStages": 16,
+    "totalStaticMcqs": 598,
+    "flaggedStagePairsOver035": 0,
+    "adjacentPairsFlagged": 0,
+    "aiCallsTotal": 5,
+    "aiCallsWithLevelProfile": 3
+  },
+  "banks": [
+    {
+      "bankName": "session_checks",
+      "totalQuestions": 358,
+      "positionCounts": {
+        "0": 358
+      },
+      "positionPct": {
+        "0": 100
+      },
+      "optionCountDistribution": {
+        "4": 358
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 0,
+      "longestIsCorrectCount": 244,
+      "longestIsCorrectPct": 68.2,
+      "absurdOrAllOfAboveCount": 1
+    },
+    {
+      "bankName": "course_quizzes",
+      "totalQuestions": 168,
+      "positionCounts": {
+        "0": 168
+      },
+      "positionPct": {
+        "0": 100
+      },
+      "optionCountDistribution": {
+        "4": 168
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 1,
+      "longestIsCorrectCount": 80,
+      "longestIsCorrectPct": 47.6,
+      "absurdOrAllOfAboveCount": 0
+    },
+    {
+      "bankName": "passage_exams",
+      "totalQuestions": 72,
+      "positionCounts": {
+        "0": 72
+      },
+      "positionPct": {
+        "0": 100
+      },
+      "optionCountDistribution": {
+        "4": 72
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 1,
+      "longestIsCorrectCount": 31,
+      "longestIsCorrectPct": 43.1,
+      "absurdOrAllOfAboveCount": 0
+    },
+    {
+      "bankName": "exercise_bank_generator",
+      "totalQuestions": 2148,
+      "positionCounts": {
+        "0": 550,
+        "1": 538,
+        "2": 540,
+        "3": 520
+      },
+      "positionPct": {
+        "0": 25.6,
+        "1": 25,
+        "2": 25.1,
+        "3": 24.2
+      },
+      "optionCountDistribution": {
+        "3": 45,
+        "4": 2103
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 3,
+      "longestIsCorrectCount": 1143,
+      "longestIsCorrectPct": 53.2,
+      "absurdOrAllOfAboveCount": 4
+    },
+    {
+      "bankName": "wealth_mastery_drills",
+      "totalQuestions": 48,
+      "positionCounts": {
+        "0": 48
+      },
+      "positionPct": {
+        "0": 100
+      },
+      "optionCountDistribution": {
+        "4": 48
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 0,
+      "longestIsCorrectCount": 33,
+      "longestIsCorrectPct": 68.8,
+      "absurdOrAllOfAboveCount": 0
+    },
+    {
+      "bankName": "variable_exercises",
+      "totalQuestions": 43,
+      "positionCounts": {
+        "0": 7,
+        "1": 13,
+        "2": 12,
+        "3": 11
+      },
+      "positionPct": {
+        "0": 16.3,
+        "1": 30.2,
+        "2": 27.9,
+        "3": 25.6
+      },
+      "optionCountDistribution": {
+        "4": 43
+      },
+      "multiSelectCount": 0,
+      "missingExplanationCount": 0,
+      "longestIsCorrectCount": 0,
+      "longestIsCorrectPct": 0,
+      "absurdOrAllOfAboveCount": 0
+    }
+  ],
+  "stages": [
+    {
+      "stageId": "stage_m1",
+      "order": 1,
+      "title": "1re Année Maternelle (Petite Section)",
+      "category": "maternelle",
+      "coursesCount": 6,
+      "sessionsCount": 15,
+      "staticQuestionsCount": 25,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "session_check_qcm",
+        "variable_analyse",
+        "variable_concept"
+      ],
+      "avgStemWords": 11.9,
+      "vocabularySize": 383,
+      "longestOptionBiasPct": 36
+    },
+    {
+      "stageId": "stage_m2",
+      "order": 2,
+      "title": "2e Année Maternelle (Moyenne Section)",
+      "category": "maternelle",
+      "coursesCount": 7,
+      "sessionsCount": 17,
+      "staticQuestionsCount": 28,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "session_check_qcm",
+        "variable_analyse",
+        "variable_calcul"
+      ],
+      "avgStemWords": 10.6,
+      "vocabularySize": 389,
+      "longestOptionBiasPct": 35.7
+    },
+    {
+      "stageId": "stage_m3",
+      "order": 3,
+      "title": "3e Année Maternelle (Grande Section)",
+      "category": "maternelle",
+      "coursesCount": 8,
+      "sessionsCount": 19,
+      "staticQuestionsCount": 31,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "session_check_qcm",
+        "variable_calcul",
+        "variable_concept"
+      ],
+      "avgStemWords": 11.2,
+      "vocabularySize": 461,
+      "longestOptionBiasPct": 51.6
+    },
+    {
+      "stageId": "stage_p1",
+      "order": 4,
+      "title": "1re & 2e Primaire — Degré Élémentaire",
+      "category": "primaire",
+      "coursesCount": 9,
+      "sessionsCount": 21,
+      "staticQuestionsCount": 34,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 10.7,
+      "vocabularySize": 487,
+      "longestOptionBiasPct": 38.2
+    },
+    {
+      "stageId": "stage_p2",
+      "order": 5,
+      "title": "3e & 4e Primaire — Degré Moyen",
+      "category": "primaire",
+      "coursesCount": 10,
+      "sessionsCount": 23,
+      "staticQuestionsCount": 37,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 10.8,
+      "vocabularySize": 594,
+      "longestOptionBiasPct": 24.3
+    },
+    {
+      "stageId": "stage_p3",
+      "order": 6,
+      "title": "5e & 6e Primaire — Degré Terminal & CEP",
+      "category": "primaire",
+      "coursesCount": 11,
+      "sessionsCount": 25,
+      "staticQuestionsCount": 40,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 12.8,
+      "vocabularySize": 665,
+      "longestOptionBiasPct": 47.5
+    },
+    {
+      "stageId": "stage_s1",
+      "order": 7,
+      "title": "Secondaire — Cycle d’Orientation (1re & 2e)",
+      "category": "secondaire",
+      "coursesCount": 12,
+      "sessionsCount": 27,
+      "staticQuestionsCount": 43,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul",
+        "variable_piege"
+      ],
+      "avgStemWords": 11.9,
+      "vocabularySize": 734,
+      "longestOptionBiasPct": 51.2
+    },
+    {
+      "stageId": "stage_s2",
+      "order": 8,
+      "title": "3e & 4e Humanités — Tronc Souverain Unifié AEHS",
+      "category": "secondaire",
+      "coursesCount": 12,
+      "sessionsCount": 25,
+      "staticQuestionsCount": 41,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul",
+        "variable_piege"
+      ],
+      "avgStemWords": 13.6,
+      "vocabularySize": 786,
+      "longestOptionBiasPct": 63.4
+    },
+    {
+      "stageId": "stage_s3",
+      "order": 9,
+      "title": "5e & 6e Humanités — Préparation Diplôme d’État",
+      "category": "secondaire",
+      "coursesCount": 12,
+      "sessionsCount": 24,
+      "staticQuestionsCount": 40,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul",
+        "variable_piege"
+      ],
+      "avgStemWords": 14.4,
+      "vocabularySize": 782,
+      "longestOptionBiasPct": 60
+    },
+    {
+      "stageId": "stage_u0",
+      "order": 10,
+      "title": "Année Préparatoire — Entrepreneuriat & Sciences Commerciales",
+      "category": "universite",
+      "coursesCount": 12,
+      "sessionsCount": 24,
+      "staticQuestionsCount": 40,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 13.4,
+      "vocabularySize": 720,
+      "longestOptionBiasPct": 67.5
+    },
+    {
+      "stageId": "stage_u1",
+      "order": 11,
+      "title": "Licence 1 (L1) — Sciences Commerciales, Financières & EGPME",
+      "category": "universite",
+      "coursesCount": 15,
+      "sessionsCount": 30,
+      "staticQuestionsCount": 50,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 13.3,
+      "vocabularySize": 894,
+      "longestOptionBiasPct": 56
+    },
+    {
+      "stageId": "stage_u2",
+      "order": 12,
+      "title": "Licence 2 (L2) — Sciences Commerciales, Financières & EGPME",
+      "category": "universite",
+      "coursesCount": 16,
+      "sessionsCount": 32,
+      "staticQuestionsCount": 53,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 14.8,
+      "vocabularySize": 993,
+      "longestOptionBiasPct": 66
+    },
+    {
+      "stageId": "stage_u3",
+      "order": 13,
+      "title": "Licence 3 (L3) — Stratégie, Audit, Marchés & Mémoire",
+      "category": "universite",
+      "coursesCount": 12,
+      "sessionsCount": 24,
+      "staticQuestionsCount": 42,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 14.2,
+      "vocabularySize": 746,
+      "longestOptionBiasPct": 78.6
+    },
+    {
+      "stageId": "stage_m_prof",
+      "order": 14,
+      "title": "Master — Ingénierie Financière, IA & Politiques Publiques",
+      "category": "universite",
+      "coursesCount": 10,
+      "sessionsCount": 20,
+      "staticQuestionsCount": 36,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 14.2,
+      "vocabularySize": 689,
+      "longestOptionBiasPct": 80.6
+    },
+    {
+      "stageId": "stage_doc",
+      "order": 15,
+      "title": "Doctorat (Ph.D.) — Haut Savant, Souveraineté & Thèse Suprême",
+      "category": "universite",
+      "coursesCount": 8,
+      "sessionsCount": 16,
+      "staticQuestionsCount": 30,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 12,
+      "vocabularySize": 545,
+      "longestOptionBiasPct": 96.7
+    },
+    {
+      "stageId": "stage_pro",
+      "order": 16,
+      "title": "Vie Professionnelle — Salarié Cadre, Entrepreneur PDG & Homme d’État",
+      "category": "carriere",
+      "coursesCount": 8,
+      "sessionsCount": 16,
+      "staticQuestionsCount": 28,
+      "distinctExerciseTypes": [
+        "course_quiz_qcm",
+        "drill_analyse",
+        "drill_calcul",
+        "drill_concept",
+        "drill_piege",
+        "passage_exam_qcm",
+        "practice_choice",
+        "practice_number",
+        "session_check_qcm",
+        "variable_calcul"
+      ],
+      "avgStemWords": 14.3,
+      "vocabularySize": 576,
+      "longestOptionBiasPct": 92.9
+    }
+  ],
+  "similarities": [
+    {
+      "stageA": "stage_m1",
+      "stageB": "stage_m2",
+      "adjacent": true,
+      "stemJaccard": 0.012,
+      "lectureNotesJaccard": 0.054,
+      "generatedExerciseJaccard": 0.009,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_m2",
+      "stageB": "stage_m3",
+      "adjacent": true,
+      "stemJaccard": 0.005,
+      "lectureNotesJaccard": 0.05,
+      "generatedExerciseJaccard": 0.005,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_m3",
+      "stageB": "stage_p1",
+      "adjacent": true,
+      "stemJaccard": 0.01,
+      "lectureNotesJaccard": 0.008,
+      "generatedExerciseJaccard": 0.009,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_p1",
+      "stageB": "stage_p2",
+      "adjacent": true,
+      "stemJaccard": 0.012,
+      "lectureNotesJaccard": 0.038,
+      "generatedExerciseJaccard": 0.013,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_p2",
+      "stageB": "stage_p3",
+      "adjacent": true,
+      "stemJaccard": 0.006,
+      "lectureNotesJaccard": 0.036,
+      "generatedExerciseJaccard": 0.022,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_p3",
+      "stageB": "stage_s1",
+      "adjacent": true,
+      "stemJaccard": 0.007,
+      "lectureNotesJaccard": 0.021,
+      "generatedExerciseJaccard": 0.015,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_s1",
+      "stageB": "stage_s2",
+      "adjacent": true,
+      "stemJaccard": 0.006,
+      "lectureNotesJaccard": 0.027,
+      "generatedExerciseJaccard": 0.16,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_s2",
+      "stageB": "stage_s3",
+      "adjacent": true,
+      "stemJaccard": 0.01,
+      "lectureNotesJaccard": 0.031,
+      "generatedExerciseJaccard": 0.203,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_s3",
+      "stageB": "stage_u0",
+      "adjacent": true,
+      "stemJaccard": 0.011,
+      "lectureNotesJaccard": 0.022,
+      "generatedExerciseJaccard": 0.172,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_u0",
+      "stageB": "stage_u1",
+      "adjacent": true,
+      "stemJaccard": 0.022,
+      "lectureNotesJaccard": 0.032,
+      "generatedExerciseJaccard": 0.187,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_u1",
+      "stageB": "stage_u2",
+      "adjacent": true,
+      "stemJaccard": 0.008,
+      "lectureNotesJaccard": 0.022,
+      "generatedExerciseJaccard": 0.2,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_u2",
+      "stageB": "stage_u3",
+      "adjacent": true,
+      "stemJaccard": 0.008,
+      "lectureNotesJaccard": 0.025,
+      "generatedExerciseJaccard": 0.18,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_u3",
+      "stageB": "stage_m_prof",
+      "adjacent": true,
+      "stemJaccard": 0.007,
+      "lectureNotesJaccard": 0.031,
+      "generatedExerciseJaccard": 0.178,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_m_prof",
+      "stageB": "stage_doc",
+      "adjacent": true,
+      "stemJaccard": 0.007,
+      "lectureNotesJaccard": 0.035,
+      "generatedExerciseJaccard": 0.151,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    },
+    {
+      "stageA": "stage_doc",
+      "stageB": "stage_pro",
+      "adjacent": true,
+      "stemJaccard": 0.006,
+      "lectureNotesJaccard": 0.033,
+      "generatedExerciseJaccard": 0.133,
+      "exactDuplicateStems": 0,
+      "flaggedOver035": false
+    }
+  ],
+  "aiPrompts": [
+    {
+      "line": 448,
+      "endpointOrContext": "top-level",
+      "usesLevelProfile": false,
+      "promptSnippet": " const effectiveTimeoutMs = params.timeoutMs || (params.thinkingLevel === \"high\" ? 28_000 : 16_000); let lastError: unknown; for (let attempt = 0; attempt < 2; attempt += 1) { let "
+    },
+    {
+      "line": 2419,
+      "endpointOrContext": "POST /api/jobs-search",
+      "usesLevelProfile": false,
+      "promptSnippet": " \"officialSiteHint\": \"Nom du site officiel ou URL trouvée\", \"requiredSkills\": [\"Compétence obligatoire 1\", \"Compétence 2\", \"Compétence 3\"], \"whyMatch\": \"Critère d'exigibilité princ"
+    },
+    {
+      "line": 4272,
+      "endpointOrContext": "POST /api/tutor/remediate",
+      "usesLevelProfile": true,
+      "promptSnippet": " const sysPrompt = buildTutorSystemPrompt(levelProfile.id, miscMeta.id, count); const modelName = AI_MODEL; const userPrompt = `Analyse l'erreur sur la compétence \"${skillId}\" et g"
+    },
+    {
+      "line": 4542,
+      "endpointOrContext": "POST /api/tutor/mode",
+      "usesLevelProfile": true,
+      "promptSnippet": " const modelName = AI_MODEL; const modePrompt = modeRaw === \"explain_differently\" ? `Fournis exactement 3 explications courtes dans \"blocks\" : (1) Image mentale RDC, (2) Analogie q"
+    },
+    {
+      "line": 4654,
+      "endpointOrContext": "POST /api/simulator/debrief",
+      "usesLevelProfile": true,
+      "promptSnippet": " const levelProfile = getLevelProfile(levelId); const sysPrompt = buildTutorSystemPrompt(levelProfile.id, \"SYSCOHADA_DESEQUILIBRE\", 1); const modelName = AI_MODEL; const safeSummar"
+    }
+  ]
+}
