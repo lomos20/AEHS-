@@ -5619,6 +5619,124 @@ app.post("/api/exam/submit", (req, res) => {
   });
 });
 
+// ============================================================================
+// AEHS AI PROVIDER DIAGNOSTICS — Super Admin / Security IT only
+// Never returns credentials. Live tests make one small provider API request.
+// Diagnostic history is stored in the existing durable admin audit log.
+// ============================================================================
+type AiProviderDiagnostic = {
+  provider: "openai" | "deepseek" | "gemini" | "openrouter";
+  configured: boolean;
+  status: "operational" | "not_configured" | "error";
+  model: string;
+  latencyMs: number | null;
+  testedAtIso: string;
+  errorCode?: string;
+  errorMessage?: string;
+};
+
+function classifyAiDiagnosticError(err: unknown): { code: string; message: string } {
+  const raw = err instanceof Error ? err.message : String(err || "UNKNOWN_ERROR");
+  const status = raw.match(/(?:HTTP_|status\s*:?\s*)(\d{3})/i)?.[1];
+  if (/MISSING_.*API_KEY/.test(raw)) return { code: "MISSING_KEY", message: "Clé API absente côté serveur." };
+  if (status === "401" || status === "403") return { code: "AUTHENTICATION", message: "Clé refusée ou accès fournisseur non autorisé." };
+  if (status === "402") return { code: "CREDIT_OR_BILLING", message: "Crédit, facturation ou solde fournisseur insuffisant." };
+  if (status === "429") return { code: "RATE_LIMIT_OR_QUOTA", message: "Limite de débit ou quota fournisseur atteint." };
+  if (status === "404") return { code: "MODEL_NOT_FOUND", message: "Modèle indisponible ou identifiant de modèle incorrect." };
+  if (/timeout|aborted|AI_TIMEOUT/i.test(raw)) return { code: "TIMEOUT", message: "Le fournisseur n'a pas répondu dans le délai imparti." };
+  if (/EMPTY_RESPONSE/.test(raw)) return { code: "EMPTY_RESPONSE", message: "Le fournisseur a répondu sans contenu exploitable." };
+  return { code: status ? `UPSTREAM_${status}` : "UPSTREAM_ERROR", message: "Échec de communication avec le fournisseur. Consulter les journaux serveur sécurisés." };
+}
+
+async function testAiProvider(provider: AiProviderDiagnostic["provider"]): Promise<AiProviderDiagnostic> {
+  const testedAtIso = new Date().toISOString();
+  const startedAt = Date.now();
+  const config = {
+    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4.1-mini" },
+    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: process.env.DEEPSEEK_MODEL || "deepseek-chat" },
+    gemini: { configured: Boolean(process.env.GEMINI_API_KEY), model: AI_MODEL },
+    openrouter: { configured: Boolean(process.env.OPENROUTER_API_KEY), model: process.env.OPENROUTER_JURY_MODEL || OPENROUTER_JURY_MODEL },
+  }[provider];
+  if (!config.configured) {
+    return { provider, configured: false, status: "not_configured", model: config.model, latencyMs: null, testedAtIso, errorCode: "MISSING_KEY", errorMessage: "Clé API absente côté serveur." };
+  }
+  try {
+    const prompt = "Réponds uniquement : AEHS_OK";
+    if (provider === "openai") {
+      await runOpenAIChat({ prompt, model: config.model, maxTokens: 16, temperature: 0, timeoutMs: 20_000 });
+    } else if (provider === "deepseek") {
+      // A minimal compatible request avoids optional reasoning parameters during diagnostics.
+      const response = await fetch(DEEPSEEK_BASE_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: config.model, messages: [{ role: "user", content: prompt }], max_tokens: 16, temperature: 0 }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) throw new Error(`DEEPSEEK_HTTP_${response.status}`);
+      const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+      if (!payload.choices?.[0]?.message?.content?.trim()) throw new Error("DEEPSEEK_EMPTY_RESPONSE");
+    } else if (provider === "openrouter") {
+      await runOpenRouterChat({ prompt, model: config.model, maxTokens: 16, temperature: 0, timeoutMs: 20_000 });
+    } else {
+      await runGeminiInteraction({ input: prompt, timeoutMs: 20_000 });
+    }
+    return { provider, configured: true, status: "operational", model: config.model, latencyMs: Date.now() - startedAt, testedAtIso };
+  } catch (err) {
+    const classified = classifyAiDiagnosticError(err);
+    return { provider, configured: true, status: "error", model: config.model, latencyMs: Date.now() - startedAt, testedAtIso, ...classified };
+  }
+}
+
+app.get("/api/admin/ai-diagnostics", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const claims = await verifyFirebaseIdToken(req);
+  if (!claims || !hasAdminPermission(claims, "manage_security")) {
+    return res.status(403).json({ success: false, error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée." });
+  }
+  const providers = {
+    openai: { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4.1-mini" },
+    deepseek: { configured: Boolean(process.env.DEEPSEEK_API_KEY), model: process.env.DEEPSEEK_MODEL || "deepseek-chat" },
+    gemini: { configured: Boolean(process.env.GEMINI_API_KEY), model: AI_MODEL },
+    openrouter: { configured: Boolean(process.env.OPENROUTER_API_KEY), model: process.env.OPENROUTER_JURY_MODEL || OPENROUTER_JURY_MODEL },
+  };
+  const history = storeManager.getState().adminGovernance.auditLogs
+    .filter((entry) => entry.action === "ai_provider_diagnostic")
+    .slice(0, 30)
+    .map((entry) => ({ id: entry.id, createdAtIso: entry.createdAtIso, actorEmail: entry.actorEmail, result: entry.nextValue ? JSON.parse(entry.nextValue) : [] }));
+  return res.json({ success: true, providers, history, note: "La présence d'une clé ne prouve pas son fonctionnement : utiliser POST /api/admin/ai-diagnostics/test pour lancer un test réel." });
+});
+
+app.post("/api/admin/ai-diagnostics/test", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const claims = await verifyFirebaseIdToken(req);
+  if (!claims || !hasAdminPermission(claims, "manage_security")) {
+    return res.status(403).json({ success: false, error: "Accès réservé au Super Administrateur ou à l'équipe Sécurité & IT autorisée." });
+  }
+  const requested = Array.isArray(req.body?.providers) ? req.body.providers : ["openai", "deepseek", "gemini", "openrouter"];
+  const allowed = new Set(["openai", "deepseek", "gemini", "openrouter"]);
+  const selected = [...new Set(requested.filter((p: unknown): p is AiProviderDiagnostic["provider"] => typeof p === "string" && allowed.has(p)))];
+  if (selected.length === 0) return res.status(400).json({ success: false, error: "Aucun fournisseur valide sélectionné." });
+  const results = await Promise.all(selected.map((provider) => testAiProvider(provider)));
+  const summary = results.map(({ provider, configured, status, model, latencyMs, testedAtIso, errorCode }) => ({
+    provider, configured, status, model, latencyMs, testedAtIso, ...(errorCode ? { errorCode } : {}),
+  }));
+  const store = storeManager.getState();
+  store.adminGovernance.auditLogs.unshift({
+    id: crypto.randomUUID(),
+    actorEmail: claims.email,
+    actorRole: resolveAdminRole(claims) || "super_admin",
+    action: "ai_provider_diagnostic",
+    target: "all_ai_providers",
+    nextValue: JSON.stringify(summary),
+    reason: "Test de connectivité réel des fournisseurs IA AEHS.",
+    result: results.every((r) => r.status === "operational") ? "success" : "denied",
+    createdAtIso: new Date().toISOString(),
+  });
+  store.adminGovernance.auditLogs = store.adminGovernance.auditLogs.slice(0, 500);
+  await storeManager.enqueueSave();
+  return res.json({ success: true, results, testedCount: results.length, operationalCount: results.filter((r) => r.status === "operational").length });
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
