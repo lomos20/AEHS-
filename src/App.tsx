@@ -102,6 +102,8 @@ import { ExploreServicesHub } from './components/ExploreServicesHub';
 import { AiCoachTab } from './components/AiCoachTab';
 import { AdminEconomyDashboard } from './components/AdminEconomyDashboard';
 import { AdminCentralPortal } from './components/AdminCentralPortal';
+import { AiVisionUploadModal } from './components/AiVisionUploadModal';
+import { VirtualStudyCoworkingModal } from './components/VirtualStudyCoworkingModal';
 import {
   PrimaryTabId,
   StudySubView,
@@ -400,6 +402,8 @@ export default function App() {
   const [diagnosticDismissedSession, setDiagnosticDismissedSession] = useState(false);
   const [isMandatoryRevisionMode, setIsMandatoryRevisionMode] = useState(false);
   const [newlyUnlockedNotice, setNewlyUnlockedNotice] = useState<NewlyUnlockedOpportunity | null>(null);
+  const [isVisionModalOpen, setIsVisionModalOpen] = useState(false);
+  const [isCoworkingModalOpen, setIsCoworkingModalOpen] = useState(false);
   const prevLifeForGatingRef = useRef<VirtualLifeState | null>(null);
 
   // Auto-open mandatory J+1 / J+3 / J+7 / J+30 spaced-repetition challenge when due or failed
@@ -3115,7 +3119,12 @@ export default function App() {
             `Échange oral en direct sur les acquis de ${viewingStage.title} et leur mise en pratique réelle.`,
         });
         break;
-
+      case 'vision_ia':
+        setIsVisionModalOpen(true);
+        break;
+      case 'coworking_study':
+        setIsCoworkingModalOpen(true);
+        break;
     }
   };
 
@@ -3453,6 +3462,8 @@ export default function App() {
         onNavigateHome={() => handleSelectPrimaryTab('accueil')}
         isFounder={founderUnlimited}
         canAccessAdminDashboard={false}
+        onOpenVisionModal={() => setIsVisionModalOpen(true)}
+        onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
       />
 
       <div className="flex-1 flex min-w-0">
@@ -4053,6 +4064,24 @@ export default function App() {
           onClose={() => setIsAdminDashboardOpen(false)}
           entitlements={serverEntitlements}
           onRequestIdToken={requestFreshIdToken}
+        />
+      )}
+
+      {/* Multimodal Gemini Vision Modal for notebooks, math calculations & SYSCOHADA balance sheets */}
+      {isVisionModalOpen && (
+        <AiVisionUploadModal
+          onClose={() => setIsVisionModalOpen(false)}
+          learnerName={life.learnerName}
+          stageTitle={currentStage.title}
+        />
+      )}
+
+      {/* Synchronized Coworking Pomodoro Study Rooms, Level-Moderated Forum & Wiki */}
+      {isCoworkingModalOpen && (
+        <VirtualStudyCoworkingModal
+          life={life}
+          onClose={() => setIsCoworkingModalOpen(false)}
+          onRewardCoins={(amount, reason) => void handleRewardCoins(amount, reason)}
         />
       )}
     </div>

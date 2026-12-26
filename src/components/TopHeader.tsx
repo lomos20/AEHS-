@@ -2,12 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Bell,
   BookOpen,
+  Camera,
   Compass,
   Home,
   LayoutGrid,
   Library,
   Search,
   ShieldCheck,
+  Timer,
   Trophy,
   User as UserIcon,
 } from 'lucide-react';
@@ -37,6 +39,8 @@ interface TopHeaderProps {
   isFounder?: boolean;
   canAccessAdminDashboard?: boolean;
   onOpenAdminDashboard?: () => void;
+  onOpenVisionModal?: () => void;
+  onOpenCoworkingModal?: () => void;
 }
 
 const CENTER_TAB_ICONS: Record<PrimaryTabId, React.ComponentType<{ className?: string }>> = {
@@ -67,6 +71,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   isFounder = false,
   canAccessAdminDashboard = false,
   onOpenAdminDashboard,
+  onOpenVisionModal,
+  onOpenCoworkingModal,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -200,6 +206,30 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           >
             <Compass className="w-4 h-4" />
           </button>
+
+          {onOpenVisionModal && (
+            <button
+              type="button"
+              onClick={onOpenVisionModal}
+              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Scanner Visuel IA (Cahiers, calculs & bilans)"
+              title="Scanner Visuel IA (Cahiers, calculs & bilans)"
+            >
+              <Camera className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            </button>
+          )}
+
+          {onOpenCoworkingModal && (
+            <button
+              type="button"
+              onClick={onOpenCoworkingModal}
+              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Salons Pomodoro & Forum Modéré"
+              title="Salons Pomodoro & Forum Modéré"
+            >
+              <Timer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            </button>
+          )}
 
           <button
             type="button"

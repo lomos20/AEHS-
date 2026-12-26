@@ -15,6 +15,9 @@ import {
   Search,
   Users,
   Volume2,
+  Share2,
+  Flame,
+  ShieldCheck,
 } from 'lucide-react';
 import { AcademicStage, Course } from '../data/curriculumData';
 import { UserPresenceRecord, VirtualLifeState } from '../types/virtualLife';
@@ -44,7 +47,12 @@ import {
   countActiveDaysInIsoWeek,
   getCurrentIsoWeekKey,
   getSkillBadgesForLearner,
+  evaluateWeeklyStreakWithGrace,
 } from '../utils/spiralEngine';
+import {
+  shareCourseProgressOnWhatsApp,
+  shareStreakOnWhatsApp,
+} from '../utils/whatsappShare';
 import {
   computeAcademicLoad,
   evaluateLearningReEntry,
@@ -167,6 +175,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     passedJuriesCount: life.passedJuryStageIds.length,
   });
   const totalXp = life.xpPoints ?? life.completedSessionIds.length * 15;
+  const streakData = evaluateWeeklyStreakWithGrace(
+    life.activeDateKeys || [referenceDateKey],
+    referenceDateKey
+  );
 
   const fallbackCoverByCategory =
     currentStage.category === 'maternelle' || currentStage.category === 'primaire'
@@ -250,6 +262,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <ArrowRight className="w-4 h-4" />
               </button>
 
+              <button
+                type="button"
+                onClick={() =>
+                  shareCourseProgressOnWhatsApp({
+                    learnerName: life.learnerName || 'Élève',
+                    courseName: recentCourse.name,
+                    stageTitle: currentStage.title,
+                    stageOrder: currentStage.order,
+                  })
+                }
+                className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                title="Partager sur WhatsApp"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Partager WhatsApp</span>
+              </button>
+
               {!life.initialDiagnosticDone && (
                 <button
                   type="button"
@@ -263,13 +292,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-4 grid grid-cols-3 lg:grid-cols-1 gap-2.5">
+          <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-amber-500" /> Série & Joker
+              </span>
+              <span className="font-mono text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
+                {streakData.streakDays} j consécutifs · {streakData.graceDayRemaining ? '1 Joker dispo' : 'Joker utilisé'}
+              </span>
+            </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
               <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Heures cumulées</span>
               <span className="font-mono text-sm font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">{totalHoursCompleted}h</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Points XP · Semaines actives</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Points XP · Semaine</span>
               <span className="font-mono text-sm font-bold text-[#047857] dark:text-emerald-400 tabular-nums">{totalXp} XP · {activeDaysThisWeek}/7 j</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">

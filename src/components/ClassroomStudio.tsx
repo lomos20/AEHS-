@@ -88,7 +88,9 @@ import {
   ShieldAlert,
   Target,
   X,
+  Share2,
 } from 'lucide-react';
+import { shareCourseProgressOnWhatsApp } from '../utils/whatsappShare';
 
 import {
   ConfidenceLevel,
@@ -3665,6 +3667,22 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           <CheckCircle2 className="w-4 h-4" />
                           <span>Séance validée</span>
                         </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            shareCourseProgressOnWhatsApp({
+                              learnerName: learnerName || 'Élève',
+                              courseName: course.name,
+                              stageTitle: stage.title,
+                              stageOrder: stage.order,
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          title="Partager cette validation sur WhatsApp"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                          <span>Partager</span>
+                        </button>
                         <div className="flex items-center gap-1 text-[10px]">
                           {satisfactionSent ? (
                             <span className="text-[#475467] dark:text-[#94A3B8] px-2">

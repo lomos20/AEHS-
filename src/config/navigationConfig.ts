@@ -95,7 +95,9 @@ export type ServiceActionId =
         | 'diagnostic'
         | 'notifications'
         | 'live_jury'
-        | 'members';
+        | 'members'
+        | 'vision_ia'
+        | 'coworking_study';
     };
 
 export interface FeatureServiceItem {
@@ -328,6 +330,8 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
     case 'audit':
       return 1;
     case 'members':
+    case 'vision_ia':
+    case 'coworking_study':
       return 1;
     case 'memory':
     case 'weekly_quiz':
@@ -572,6 +576,15 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         minStageOrder: 7,
         tone: 'slate',
       },
+      {
+        id: 'ai_vision_scan',
+        title: 'Scanner Visuel IA (Cahiers & Calculs)',
+        subtitle: 'Photos de cahiers, résolutions mathématiques & bilans SYSCOHADA',
+        iconName: 'Camera',
+        action: { kind: 'modal', modal: 'vision_ia' },
+        minStageOrder: 1,
+        tone: 'cyan',
+      },
     ],
   },
   {
@@ -751,6 +764,15 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         action: { kind: 'modal', modal: 'members' },
         minStageOrder: 1,
         tone: 'emerald',
+      },
+      {
+        id: 'com_coworking_pomodoro',
+        title: 'Salons Pomodoro & Forum Modéré',
+        subtitle: 'Minuteur synchronisé 25 min, espaces par palier scolaire et wiki collaboratif',
+        iconName: 'Users',
+        action: { kind: 'modal', modal: 'coworking_study' },
+        minStageOrder: 1,
+        tone: 'indigo',
       },
       {
         id: 'com_clubs_cohort',
