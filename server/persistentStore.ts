@@ -133,6 +133,7 @@ export interface KnowledgeDocumentRecord {
   ownerUid: string;
   ownerEmail: string;
   rightsConfirmed: boolean;
+  publicContributionConfirmed?: boolean;
   sharingWithdrawn: boolean;
   deletedByOwner: boolean;
   fileName: string;

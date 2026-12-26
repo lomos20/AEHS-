@@ -1172,7 +1172,11 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
 
     const visibleDocs = kc.documents
       .filter((d) => !d.deletedByOwner && !d.sharingWithdrawn)
-      .filter((d) => isAdminReviewer || !d.quarantined || (claims && d.ownerUid === claims.uid));
+      .filter((d) =>
+        isAdminReviewer ||
+        d.ownerUid === claims?.uid ||
+        (!d.quarantined && d.publicContributionConfirmed === true && d.indexedForSearch)
+      );
 
     return res.json({
       success: true,
@@ -1205,6 +1209,7 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
     const category = cleanString(req.body?.category, 80, 'Économie & Gestion');
     const declaredAuthor = cleanString(req.body?.declaredAuthor, 100, claims.email.split('@')[0] || 'Auteur');
     const rightsConfirmed = req.body?.rightsConfirmed === true;
+    const publicContributionConfirmed = req.body?.publicContributionConfirmed === true;
     const fileName = cleanString(req.body?.fileName, 160, 'document.txt');
     const mimeType = cleanString(req.body?.mimeType, 120, 'text/plain');
     const fileBase64Raw = typeof req.body?.fileBase64 === 'string' ? req.body.fileBase64.trim() : '';
@@ -1335,6 +1340,7 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
       ownerUid: claims.uid,
       ownerEmail: claims.email,
       rightsConfirmed,
+      publicContributionConfirmed,
       sharingWithdrawn: false,
       deletedByOwner: false,
       fileName,
@@ -1345,7 +1351,7 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
       verdict: evalResult.verdict,
       quarantined: inspection.quarantined,
       quarantineReason: inspection.quarantineReason,
-      indexedForSearch: !inspection.quarantined && evalResult.indexedForSearch,
+      indexedForSearch: publicContributionConfirmed && !inspection.quarantined && evalResult.indexedForSearch,
       linkedCourseIds: [],
       extractedConcepts: evalResult.extractedConcepts,
       detectedIssues: evalResult.detectedIssues,
@@ -1414,6 +1420,7 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
         !d.sharingWithdrawn &&
         !d.quarantined &&
         d.indexedForSearch &&
+        d.publicContributionConfirmed === true &&
         (!q ||
           `${d.title} ${d.description} ${d.category} ${d.extractedConcepts.join(' ')} ${d.extractedTextPreview}`
             .toLowerCase()

@@ -37,6 +37,7 @@ import {
   getLinksForStage,
   getRecommendedNextCompetency,
 } from '../data/interdisciplinaryGraph';
+import { CurriculumProfilePanel } from './CurriculumProfilePanel';
 
 interface StudyHubViewProps {
   life: VirtualLifeState;
@@ -306,6 +307,8 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           </button>
         </div>
       </div>
+
+      <CurriculumProfilePanel stage={viewingStage} />
 
       {/* VIEW 1: MA CLASSE — Classification Niveau -> Matière -> Chapitre */}
       {activeSubView === 'classe' && (

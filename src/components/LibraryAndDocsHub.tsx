@@ -139,6 +139,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
   const [kcMimeType, setKcMimeType] = useState('');
   const [kcFileB64, setKcFileB64] = useState('');
   const [kcRightsConfirmed, setKcRightsConfirmed] = useState(false);
+  const [kcPublicContributionConfirmed, setKcPublicContributionConfirmed] = useState(false);
   const [kcBusy, setKcBusy] = useState(false);
   const [kcMessage, setKcMessage] = useState<string | null>(null);
 
@@ -1327,6 +1328,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                       category: kcCategory,
                       declaredAuthor: kcAuthor.trim(),
                       rightsConfirmed: kcRightsConfirmed,
+                      publicContributionConfirmed: kcPublicContributionConfirmed,
                       fileName: kcFileName || 'contribution.txt',
                       mimeType: kcMimeType || 'text/plain',
                       fileBase64: kcFileB64,
@@ -1345,6 +1347,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                     setKcRawText('');
                     setKcFileName('');
                     setKcFileB64('');
+                    setKcPublicContributionConfirmed(false);
                   }
                   await refreshKnowledgeCenter();
                 } finally {
@@ -1408,6 +1411,17 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                 />
                 <span>
                   Je confirme disposer des droits nécessaires pour déposer et partager ce document (aucun transfert automatique de propriété, sans données confidentielles ou personnelles non autorisées).
+                </span>
+              </label>
+              <label className="md:col-span-2 flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={kcPublicContributionConfirmed}
+                  onChange={(e) => setKcPublicContributionConfirmed(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Proposer ce document à la bibliothèque publique AEHS. Il restera privé jusqu’à une validation humaine et ne modifiera jamais directement un cours.
                 </span>
               </label>
               <button

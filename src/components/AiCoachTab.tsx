@@ -26,6 +26,7 @@ import {
   loadErrorAttemptsLocal,
   TutorModeId,
 } from '../utils/tutorDiagnostics';
+import { AI_SPECIALIST_PROFILES } from '../config/aiSpecialistProfiles';
 
 interface AiCoachTabProps {
   life: VirtualLifeState;
@@ -283,6 +284,9 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           <div>
             <p className="text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8]">
               9 Professeurs Spécialisés · Diagnostic d’Erreurs · Rattrapage Vérifié
+            </p>
+            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1">
+              4 familles spécialisées : {AI_SPECIALIST_PROFILES.map((profile) => profile.label).join(' · ')}
             </p>
             <h1 className="text-2xl font-bold font-display text-[#0F172A] dark:text-[#F1F5F9] mt-1">
               Tuteur IA Diagnostic & Collège des Professeurs

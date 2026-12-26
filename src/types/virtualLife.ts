@@ -26,6 +26,20 @@ export type MasteryStatus =
   | 'maitrise'
   | 'memorie_durable';
 
+export interface CompetencyMasteryRecord {
+  competencyId: string;
+  status: MasteryStatus;
+  successRate: number;
+  averageResolutionSeconds: number;
+  explanationScore: number;
+  applicationScore: number;
+  forgetResistanceScore: number;
+  novelProblemScore: number;
+  lastUpdatedAtIso: string;
+  dueReviewAtIso?: string;
+  attempts: number;
+}
+
 export interface CognitiveProfile {
   memoire: number;
   logique: number;
@@ -187,6 +201,7 @@ export interface VirtualLifeState {
   reputationIndices?: ReputationIndices;
   cognitiveProfile?: CognitiveProfile;
   masteryByCourse?: Record<string, MasteryStatus>;
+  competencyMastery?: Record<string, CompetencyMasteryRecord>;
   accessibilityPrefs?: AccessibilityPrefs;
   notebookNotes?: NotebookNote[];
   curriculumEnrichments?: CurriculumEnrichment[];
