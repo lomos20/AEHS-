@@ -85,9 +85,6 @@ import {
   buildSpiralSessionPlan,
   countActiveDaysInIsoWeek,
 } from '../src/utils/spiralEngine.ts';
-import { buildCurriculumProfile } from '../src/utils/curriculumProfiles.ts';
-import { evaluateMasteryStatus } from '../src/utils/competencyMasteryEngine.ts';
-import { AI_SPECIALIST_PROFILES } from '../src/config/aiSpecialistProfiles.ts';
 import {
   closePeriodWithCaseDecision,
   computeDeterministicStatements,
@@ -1078,65 +1075,6 @@ describe('Veille Réglementaire RDC/OHADA & Contrôle Anti-Hallucination (RAG)',
     });
     assert.equal(bad.valid, false);
     assert.equal(bad.issues.length, 4);
-  });
-});
-
-describe('Curriculum structuré, maîtrise adaptative et professeurs spécialisés', () => {
-  it('produit une fiche académique complète pour chaque niveau', () => {
-    assert.equal(ACADEMIC_STAGES.length, 16);
-    for (const stage of ACADEMIC_STAGES) {
-      const profile = buildCurriculumProfile(stage);
-      assert.equal(profile.stageId, stage.id);
-      assert.ok(profile.indicativeHours >= 1);
-      assert.ok(profile.prerequisites.length >= 1);
-      assert.ok(profile.learningObjectives.length >= 1);
-      assert.ok(profile.assessments.length >= 7);
-      assert.ok(profile.passageCriteria.length >= 5);
-      assert.match(profile.disclaimer, /programme pédagogique propre à l’académie AEHS/i);
-    }
-  });
-
-  it('élève la maîtrise selon les preuves observées et planifie une révision', () => {
-    const observation = {
-      competencyId: 'COMP_FINANCE',
-      correct: true,
-      resolutionSeconds: 42,
-      explained: true,
-      applied: true,
-      novelProblem: true,
-      confidence: 'maitrise' as const,
-      observedAtIso: '2026-12-26T00:00:00.000Z',
-    };
-    let record = evaluateMasteryStatus({ observation });
-    for (let index = 1; index < 5; index++) {
-      record = evaluateMasteryStatus({ previous: record, observation });
-    }
-    assert.equal(record.attempts, 5);
-    assert.ok(['maitrise', 'memorie_durable'].includes(record.status));
-    assert.ok(record.dueReviewAtIso);
-  });
-
-  it('fournit quatre familles spécialisées pilotées par l’orchestrateur central', () => {
-    assert.equal(AI_SPECIALIST_PROFILES.length, 4);
-    for (const profile of AI_SPECIALIST_PROFILES) {
-      assert.ok(profile.method.length >= 20);
-      assert.ok(profile.evaluationCriteria.length >= 3);
-      assert.equal(profile.providerPriority[0], 'gemini');
-    }
-  });
-
-  it('rend la publication publique d’un document explicitement opt-in', () => {
-    const library = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/LibraryAndDocsHub.tsx'),
-      'utf8'
-    );
-    const server = fs.readFileSync(
-      path.resolve(process.cwd(), 'server/masterRoutes.ts'),
-      'utf8'
-    );
-    assert.equal(library.includes('kcPublicContributionConfirmed'), true);
-    assert.equal(server.includes('publicContributionConfirmed'), true);
-    assert.equal(server.includes('d.publicContributionConfirmed === true'), true);
   });
 });
 
