@@ -10,6 +10,8 @@ import {
   Search,
   Send,
   Activity,
+  ShieldCheck,
+  Download,
 } from 'lucide-react';
 import {
   VirtualLifeState,
@@ -36,6 +38,7 @@ interface DirectorAndAnalyticsModalProps {
   onClose: () => void;
   life: VirtualLifeState;
   uid: string;
+  initialTab?: 'director' | 'tutor' | 'presence' | 'support' | 'engines' | 'adaptatif' | 'discipline';
   onApplyDirectorUpdate: (profile: CognitiveProfile, track: LearningTrack) => void;
   onOpenInitialDiagnostic?: () => void;
   onRequestIdToken?: () => Promise<string | null>;
@@ -68,11 +71,12 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
   onClose,
   life,
   uid,
+  initialTab = 'director',
   onApplyDirectorUpdate,
   onOpenInitialDiagnostic,
   onRequestIdToken,
 }) => {
-  const [tab, setTab] = useState<'director' | 'presence' | 'support' | 'engines' | 'adaptatif' | 'discipline'>('director');
+  const [tab, setTab] = useState<'director' | 'tutor' | 'presence' | 'support' | 'engines' | 'adaptatif' | 'discipline'>(initialTab);
   const [myCases, setMyCases] = useState<Array<Record<string, any>>>([]);
   const [discDefenseDrafts, setDiscDefenseDrafts] = useState<Record<string, string>>({});
   const [discAppealDrafts, setDiscAppealDrafts] = useState<Record<string, string>>({});
@@ -92,6 +96,12 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
       }
     } catch {}
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   useEffect(() => {
     if (isOpen && tab === 'discipline') {
@@ -324,6 +334,7 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
         <div className="flex flex-wrap gap-1.5 px-6 py-3 bg-[#EFF3F8] dark:bg-[#0B111B] border-b border-[#D9E1EC] dark:border-[#243146]">
           {[
             { id: 'director', label: 'Directeur IA (7 Axes)', icon: <Brain className="w-3.5 h-3.5" /> },
+            { id: 'tutor', label: 'Parent / Tuteur (< 16 ans)', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
             { id: 'presence', label: 'Utilisateurs & Déconnexion', icon: <Users className="w-3.5 h-3.5" /> },
             { id: 'support', label: 'Service Client & Réclamations', icon: <Headphones className="w-3.5 h-3.5" /> },
             { id: 'engines', label: 'Moteurs IA & Ambassadeur', icon: <Cpu className="w-3.5 h-3.5" /> },
@@ -969,6 +980,149 @@ export const DirectorAndAnalyticsModal: React.FC<DirectorAndAnalyticsModalProps>
               )}
             </div>
           )}
+
+          {tab === 'tutor' && (() => {
+            const activeDays = life.activeDateKeys?.length || 1;
+            const totalFocusMin = Math.round((life.focusStats?.totalFocusSeconds || 0) / 60);
+            const estimatedStudyHours = Math.max(
+              Math.round((life.completedSessionIds.length * 0.5 + totalFocusMin / 60) * 10) / 10,
+              0.5
+            );
+            const reviews = life.memoryReviews || [];
+            const avgRetention =
+              reviews.length > 0
+                ? Math.round(
+                    reviews.reduce((sum, r) => sum + (r.retentionScore ?? Math.min(100, (r.masteryLevel || 1) * 18)), 0) /
+                      reviews.length
+                  )
+                : 75;
+            const skillEntries = [
+              { key: 'Langage & Expression', val: life.skills.langage },
+              { key: 'Logique & Calcul', val: life.skills.logique },
+              { key: 'Économie & Gestion', val: life.skills.economie },
+              { key: 'Social & Citoyenneté', val: life.skills.social },
+            ].sort((a, b) => a.val - b.val);
+            const weakestSkills = skillEntries.slice(0, 2);
+
+            const downloadTutorSummary = () => {
+              const report = {
+                generatedAtIso: new Date().toISOString(),
+                learnerName: life.learnerName,
+                realAgeYears: life.realAgeYears ?? life.age,
+                minorProtected: Boolean(life.isMinorProtected),
+                currentStage: currentStage.title,
+                completedSessions: life.completedSessionIds.length,
+                completedCourses: life.completedCourseIds.length,
+                estimatedStudyHours,
+                activeDaysCount: activeDays,
+                averageSm2RetentionPct: avgRetention,
+                xpPoints: life.xpPoints ?? 0,
+                skills: life.skills,
+                priorityFocusAreas: weakestSkills.map((s) => `${s.key} (${s.val}/100)`),
+              };
+              const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `rapport-tuteur-${(life.learnerName || 'eleve').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            };
+
+            return (
+              <div className="space-y-5 text-xs">
+                <div className="p-4 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Tableau de Bord Parent / Enseignant · {life.learnerName}</span>
+                    </div>
+                    <p className="text-[#475569] dark:text-[#94A3B8] mt-1">
+                      {life.isMinorProtected
+                        ? 'Protection Mineur Active : classements publics, pseudos et contacts sociaux externes bloqués.'
+                        : `Suivi pédagogique transparent · Palier actif : ${currentStage.title}.`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={downloadTutorSummary}
+                    className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Exporter Bilan Tuteur</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Temps d’étude estimé</div>
+                    <div className="font-mono text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
+                      {estimatedStudyHours} h
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Jours actifs</div>
+                    <div className="font-mono text-lg font-bold text-[#047857] dark:text-emerald-400 tabular-nums mt-0.5">
+                      {activeDays} j
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Rétention SM-2</div>
+                    <div className="font-mono text-lg font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums mt-0.5">
+                      {avgRetention}%
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235]">
+                    <div className="text-[#475569] dark:text-[#94A3B8]">Séances / Cours</div>
+                    <div className="font-mono text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums mt-0.5">
+                      {life.completedSessionIds.length} / {life.completedCourseIds.length}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-2.5">
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Progression par domaine de compétence
+                    </div>
+                    {skillEntries.map((sk) => (
+                      <div key={sk.key} className="space-y-1">
+                        <div className="flex justify-between font-mono text-[11px]">
+                          <span>{sk.key}</span>
+                          <span className="font-bold tabular-nums">{sk.val}/100</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[#EFF3F8] dark:bg-[#182235] overflow-hidden">
+                          <div
+                            className="h-full bg-[#0F4C81] dark:bg-[#38BDF8]"
+                            style={{ width: `${Math.max(4, sk.val)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-[#D9E1EC] dark:border-[#243146] space-y-2.5">
+                    <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Points d’attention &amp; Recommandations Tuteur
+                    </div>
+                    <ul className="space-y-1.5 text-[#475569] dark:text-[#94A3B8]">
+                      {weakestSkills.map((w) => (
+                        <li key={w.key}>
+                          • Priorité de consolidation : <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{w.key}</strong> ({w.val}/100).
+                        </li>
+                      ))}
+                      <li>
+                        • Rythme recommandé : {life.studyCadence?.sessionsPerWeek || 4} séances de {life.studyCadence?.minutesPerSession || 30} min/semaine.
+                      </li>
+                      <li>
+                        • Statut économie : 0 AEHS Coin (pré-monétisation sûre sans exposition financière).
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

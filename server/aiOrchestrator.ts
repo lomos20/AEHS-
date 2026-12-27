@@ -551,7 +551,50 @@ export function recordProviderFailure(params: {
   if (adminAlerts.length > MAX_ADMIN_ALERTS) {
     adminAlerts.length = MAX_ADMIN_ALERTS;
   }
+  if (isCritical) {
+    void dispatchWebhookAlert({
+      title: `AEHS Critical AI Alert · ${params.provider}`,
+      severity: "critical",
+      code: params.errorCode,
+      message: params.errorMessage,
+      httpStatus: params.httpStatus,
+    });
+  }
   return alert;
+}
+
+let lastWebhookSentAtMs = 0;
+
+export async function dispatchWebhookAlert(event: {
+  title: string;
+  severity: "warning" | "critical";
+  code: string;
+  message: string;
+  httpStatus?: number | null;
+}): Promise<boolean> {
+  const url = process.env.ALERT_WEBHOOK_URL?.trim();
+  if (!url || !/^https:\/\/.+/i.test(url)) return false;
+  const now = Date.now();
+  if (now - lastWebhookSentAtMs < 60_000) return false;
+  lastWebhookSentAtMs = now;
+  try {
+    const summaryText = `[${event.severity.toUpperCase()}] ${event.title} (${event.code}${
+      event.httpStatus ? ` · HTTP ${event.httpStatus}` : ""
+    }): ${event.message.slice(0, 300)}`;
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content: summaryText,
+        text: summaryText,
+        service: "academie-aehs-api",
+        timestamp: new Date().toISOString(),
+      }),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function recordRoutingTrace(entry: Omit<RoutingTraceEntry, "id" | "atIso">): void {

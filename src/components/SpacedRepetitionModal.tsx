@@ -604,7 +604,9 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                   )}
                   <span className="flex items-center gap-1 text-[#0F4C81] dark:text-[#38BDF8]">
                     <Clock className="w-3.5 h-3.5" />
-                    Boîte {inferInitialLeitnerBox(currentItem)}/5
+                    Boîte {inferInitialLeitnerBox(currentItem)}/5 · SM-2{' '}
+                    {(currentItem.sm2EaseFactor ?? 2.5).toFixed(2)} ·{' '}
+                    {currentItem.retentionScore ?? 65}%
                   </span>
                 </div>
               </div>
@@ -773,7 +775,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                       </h3>
                       <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto leading-relaxed">
                         {passedMandatory
-                          ? 'Vos boîtes de Leitner ajustent chaque notion sur 1, 3, 7, 14 et 30 jours, en donnant la priorité aux erreurs commises avec une forte confiance.'
+                          ? 'Vos boîtes de Leitner et le moteur adaptatif SM-2 ajustent chaque notion sur 1, 3, 7, 14 et 30+ jours, en donnant la priorité aux erreurs commises avec une forte confiance.'
                           : 'Des conséquences progressives ont été appliquées. Vous devez obligatoirement réviser la matière échouée avant de retenter ce défi avec de nouvelles questions.'}
                       </p>
                     </div>

@@ -306,7 +306,7 @@ function recordObservabilityMetric(endpoint: string, latencyMs: number, hadError
 }
 
 app.use("/api", (req, res, next) => {
-  if (req.path === "/observability-summary" || req.path === "/health") {
+  if (req.path === "/observability-summary" || req.path === "/health" || req.path === "/metrics") {
     return next();
   }
   const startedAt = Date.now();
@@ -7228,6 +7228,79 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+app.get("/api/metrics", (_req, res) => {
+  const snapshot = getProviderRuntimeSnapshot(getAiProviderConfig);
+  const avgLatencyMs =
+    aiObservability.totalCalls > 0
+      ? Math.round(aiObservability.totalLatencyMs / aiObservability.totalCalls)
+      : 0;
+  const operationalProviders = snapshot.providers.filter((p) => p.status === "operational").length;
+  const lines = [
+    "# HELP aehs_uptime_seconds Process uptime in seconds",
+    "# TYPE aehs_uptime_seconds gauge",
+    `aehs_uptime_seconds ${Math.round(process.uptime())}`,
+    "# HELP aehs_http_api_requests_total Total tracked API requests",
+    "# TYPE aehs_http_api_requests_total counter",
+    `aehs_http_api_requests_total ${aiObservability.totalCalls}`,
+    "# HELP aehs_http_api_errors_total Total tracked API errors",
+    "# TYPE aehs_http_api_errors_total counter",
+    `aehs_http_api_errors_total ${aiObservability.totalErrors}`,
+    "# HELP aehs_ai_avg_latency_ms Average API response latency in milliseconds",
+    "# TYPE aehs_ai_avg_latency_ms gauge",
+    `aehs_ai_avg_latency_ms ${avgLatencyMs}`,
+    "# HELP aehs_operational_providers_total Currently operational AI providers",
+    "# TYPE aehs_operational_providers_total gauge",
+    `aehs_operational_providers_total ${operationalProviders}`,
+  ];
+  res.setHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.send(lines.join("\n") + "\n");
+});
+
+app.post("/api/feedback", (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const category = cleanString(body.category, 40, "amelioration");
+  const message = cleanString(body.message, 1200, "");
+  const stageId = cleanString(body.stageId, 40, "stage_m1");
+  const ratingRaw = Number(body.rating);
+  const rating = Number.isFinite(ratingRaw) ? Math.max(1, Math.min(5, Math.round(ratingRaw))) : 5;
+
+  if (!message || message.trim().length < 5) {
+    return res.status(400).json({
+      success: false,
+      error: "Merci d’écrire un message d’au moins 5 caractères pour envoyer votre retour.",
+    });
+  }
+
+  const record = {
+    id: `fb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    category,
+    rating,
+    stageId,
+    message: message.trim(),
+    createdAtIso: new Date().toISOString(),
+  };
+
+  try {
+    const dir = path.resolve(__dirname, ".aehs-data");
+    fs.mkdirSync(dir, { recursive: true });
+    const fbFile = path.join(dir, "learner-feedback.json");
+    const existing = fs.existsSync(fbFile)
+      ? (JSON.parse(fs.readFileSync(fbFile, "utf8")) as Array<typeof record>)
+      : [];
+    const next = [record, ...(Array.isArray(existing) ? existing : [])].slice(0, 500);
+    fs.writeFileSync(fbFile, JSON.stringify(next, null, 2), "utf8");
+  } catch {
+    // Graceful even in read-only filesystem mode
+  }
+
+  return res.json({
+    success: true,
+    feedbackId: record.id,
+    receivedAtIso: record.createdAtIso,
+  });
+});
+
 async function startServer() {
   const isProduction = process.env.NODE_ENV === "production";
   const port = process.env.PORT || 3000;
@@ -7254,12 +7327,22 @@ async function startServer() {
             base === "manifest.webmanifest"
           ) {
             res.setHeader("Cache-Control", "no-store, must-revalidate");
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=86400");
           }
         },
       })
     );
-    app.use("/src/assets", express.static(path.resolve(__dirname, "src", "assets")));
-    app.use("/images", express.static(path.resolve(__dirname, "public", "images")));
+    app.use(
+      "/src/assets",
+      express.static(path.resolve(__dirname, "src", "assets"), { maxAge: "7d" })
+    );
+    app.use(
+      "/images",
+      express.static(path.resolve(__dirname, "public", "images"), { maxAge: "7d" })
+    );
     app.get("*", (req, res) => {
       if (
         req.path.startsWith("/assets/") ||

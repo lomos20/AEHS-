@@ -117,6 +117,80 @@ export function inferInitialLeitnerBox(item: MemoryReviewItem): 1 | 2 | 3 | 4 | 
   return 1;
 }
 
+export function computeSm2ReviewSchedule(params: {
+  easeFactor?: number;
+  repetitions?: number;
+  intervalDays?: number;
+  isCorrect: boolean;
+  confidenceLevel: ConfidenceLevel;
+}): {
+  sm2EaseFactor: number;
+  sm2Repetitions: number;
+  sm2IntervalDays: number;
+  retentionScore: number;
+} {
+  const prevEf = typeof params.easeFactor === 'number' && Number.isFinite(params.easeFactor)
+    ? Math.max(1.3, Math.min(3.0, params.easeFactor))
+    : 2.5;
+  const prevReps = Math.max(0, Math.round(params.repetitions || 0));
+  const prevInterval = Math.max(1, Math.round(params.intervalDays || 1));
+
+  // Map AEHS confidence + correctness onto SM-2 quality grade (0..5)
+  const quality = !params.isCorrect
+    ? params.confidenceLevel === 'maitrise'
+      ? 1
+      : 2
+    : params.confidenceLevel === 'maitrise'
+    ? 5
+    : params.confidenceLevel === 'hesite'
+    ? 4
+    : 3;
+
+  const efDelta = 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02);
+  const nextEf = Math.round(Math.max(1.3, Math.min(2.8, prevEf + efDelta)) * 100) / 100;
+
+  let nextReps = 0;
+  let nextInterval = 1;
+  if (quality >= 3) {
+    nextReps = prevReps + 1;
+    if (nextReps === 1) nextInterval = 1;
+    else if (nextReps === 2) nextInterval = 6;
+    else nextInterval = Math.max(1, Math.min(90, Math.round(prevInterval * nextEf)));
+  } else {
+    nextReps = 0;
+    nextInterval = 1;
+  }
+
+  const retentionScore = Math.max(
+    15,
+    Math.min(
+      100,
+      Math.round(
+        (quality / 5) * 55 + Math.min(4, nextReps) * 8 + (nextEf - 1.3) * 8
+      )
+    )
+  );
+
+  return {
+    sm2EaseFactor: nextEf,
+    sm2Repetitions: nextReps,
+    sm2IntervalDays: nextInterval,
+    retentionScore,
+  };
+}
+
+export function computeStreakXpMultiplier(streakDays: number): {
+  multiplier: number;
+  label: string;
+  badgeLabel: string;
+} {
+  const days = Math.max(0, Math.round(streakDays || 0));
+  if (days >= 14) return { multiplier: 1.5, label: '1.5x', badgeLabel: 'Flamme Or · +50% XP' };
+  if (days >= 7) return { multiplier: 1.25, label: '1.25x', badgeLabel: 'Série 7j+ · +25% XP' };
+  if (days >= 3) return { multiplier: 1.15, label: '1.15x', badgeLabel: 'Élan 3j+ · +15% XP' };
+  return { multiplier: 1.0, label: '1.0x', badgeLabel: 'Rythme Standard · 1.0x XP' };
+}
+
 export function scheduleLeitnerReview(
   item: MemoryReviewItem,
   isCorrect: boolean,
@@ -126,7 +200,15 @@ export function scheduleLeitnerReview(
 ): MemoryReviewItem {
   const currentBox = inferInitialLeitnerBox(item);
   const nextBox = (isCorrect ? Math.min(5, currentBox + 1) : 1) as 1 | 2 | 3 | 4 | 5;
-  const intervalDays = getLeitnerBoxIntervalDays(nextBox);
+  const leitnerInterval = getLeitnerBoxIntervalDays(nextBox);
+  const sm2 = computeSm2ReviewSchedule({
+    easeFactor: item.sm2EaseFactor,
+    repetitions: item.sm2Repetitions ?? item.masteryLevel,
+    intervalDays: item.intervalDays,
+    isCorrect,
+    confidenceLevel,
+  });
+  const intervalDays = leitnerInterval;
   const highConfidenceMistake = !isCorrect && confidenceLevel === 'maitrise';
 
   return {
@@ -141,6 +223,9 @@ export function scheduleLeitnerReview(
     highConfidenceMistake,
     lastReviewedDateKey: todayDateKey || item.lastReviewedDateKey,
     lastResult: isCorrect ? 'correct' : 'wrong',
+    sm2EaseFactor: sm2.sm2EaseFactor,
+    sm2Repetitions: sm2.sm2Repetitions,
+    retentionScore: sm2.retentionScore,
   };
 }
 

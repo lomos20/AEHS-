@@ -88,6 +88,16 @@ export interface SyncConflictRecord {
   resolvedAtMs: number;
 }
 
+export interface OfflineAiTask {
+  id: string;
+  personaId: string;
+  mode: string;
+  stageTitle: string;
+  courseName: string;
+  message: string;
+  createdAtMs: number;
+}
+
 export interface OfflineCacheStats {
   available: boolean;
   backend: 'indexeddb' | 'localstorage';
@@ -96,6 +106,7 @@ export interface OfflineCacheStats {
   cachedExercisesCount: number;
   cachedNotesCount: number;
   pendingMutationsCount: number;
+  pendingAiTasksCount: number;
   totalBundleBytes: number;
   lastSyncedAtMs: number;
 }
@@ -129,6 +140,8 @@ function openOfflineDb(): Promise<IDBDatabase | null> {
   });
 }
 
+const MEMORY_FALLBACK_BAG: Record<string, unknown> = {};
+
 async function putRecord(key: string, value: unknown): Promise<void> {
   const db = await openOfflineDb();
   if (db) {
@@ -145,6 +158,7 @@ async function putRecord(key: string, value: unknown): Promise<void> {
     db.close();
     return;
   }
+  MEMORY_FALLBACK_BAG[key] = value;
   try {
     if (typeof localStorage === 'undefined') return;
     const raw = localStorage.getItem(FALLBACK_KEY);
@@ -171,14 +185,15 @@ async function getRecord<T>(key: string): Promise<T | null> {
     return res;
   }
   try {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(FALLBACK_KEY);
-    if (!raw) return null;
-    const bag = JSON.parse(raw) as Record<string, unknown>;
-    return (bag[key] as T) ?? null;
-  } catch {
-    return null;
-  }
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(FALLBACK_KEY);
+      if (raw) {
+        const bag = JSON.parse(raw) as Record<string, unknown>;
+        if (key in bag) return (bag[key] as T) ?? null;
+      }
+    }
+  } catch {}
+  return (MEMORY_FALLBACK_BAG[key] as T) ?? null;
 }
 
 export function buildStageOfflineBundle(stage: AcademicStage): OfflineStageSnapshot {
@@ -281,6 +296,29 @@ export async function listOfflineMutations(): Promise<OfflineSyncMutation[]> {
 export async function clearOfflineMutations(): Promise<void> {
   await putRecord('sync_queue', []);
   await putRecord('last_sync_ms', Date.now());
+}
+
+export async function enqueueOfflineAiTask(task: OfflineAiTask): Promise<OfflineAiTask[]> {
+  const current = (await getRecord<OfflineAiTask[]>('ai_queue')) || [];
+  const filtered = current.filter((t) => t.id !== task.id);
+  const next = [...filtered, task].slice(-40);
+  await putRecord('ai_queue', next);
+  return next;
+}
+
+export async function listOfflineAiTasks(): Promise<OfflineAiTask[]> {
+  return (await getRecord<OfflineAiTask[]>('ai_queue')) || [];
+}
+
+export async function removeOfflineAiTask(taskId: string): Promise<OfflineAiTask[]> {
+  const current = (await getRecord<OfflineAiTask[]>('ai_queue')) || [];
+  const next = current.filter((t) => t.id !== taskId);
+  await putRecord('ai_queue', next);
+  return next;
+}
+
+export async function clearOfflineAiTasks(): Promise<void> {
+  await putRecord('ai_queue', []);
 }
 
 export async function clearAllOfflineCache(): Promise<void> {
@@ -490,6 +528,7 @@ export async function getOfflineCacheStats(): Promise<OfflineCacheStats> {
   const stagesMap = await getRecord<Record<string, OfflineStageSnapshot>>('stages_map');
   const notebook = await readOfflineNotebook();
   const queue = await listOfflineMutations();
+  const aiQueue = await listOfflineAiTasks();
   const lastManualSync = (await getRecord<number>('last_sync_ms')) || 0;
   const stageEntries = stagesMap ? Object.values(stagesMap) : [];
   const latestStageMs = stageEntries.reduce((m, s) => Math.max(m, s.cachedAtMs || 0), 0);
@@ -513,6 +552,7 @@ export async function getOfflineCacheStats(): Promise<OfflineCacheStats> {
     cachedExercisesCount,
     cachedNotesCount: notebook?.notes?.length || 0,
     pendingMutationsCount: queue.length,
+    pendingAiTasksCount: aiQueue.length,
     totalBundleBytes,
     lastSyncedAtMs,
   };

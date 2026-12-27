@@ -41,6 +41,9 @@ interface TopHeaderProps {
   onOpenAdminDashboard?: () => void;
   onOpenVisionModal?: () => void;
   onOpenCoworkingModal?: () => void;
+  onOpenGuidedTour?: () => void;
+  onOpenTutorView?: () => void;
+  onOpenAboutFeedback?: (tab?: 'about' | 'changelog' | 'feedback') => void;
 }
 
 const CENTER_TAB_ICONS: Record<PrimaryTabId, React.ComponentType<{ className?: string }>> = {
@@ -73,6 +76,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenAdminDashboard,
   onOpenVisionModal,
   onOpenCoworkingModal,
+  onOpenGuidedTour,
+  onOpenTutorView,
+  onOpenAboutFeedback,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
@@ -286,6 +292,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   setMenuOpen(false);
                   onOpenAccessibility();
                 }}
+                onOpenGuidedTour={onOpenGuidedTour}
+                onOpenTutorView={onOpenTutorView}
+                onOpenAboutFeedback={onOpenAboutFeedback}
                 onToggleTheme={onToggleTheme}
                 onLinkGoogle={() => {
                   setMenuOpen(false);

@@ -3,7 +3,7 @@ import { Mic, MicOff } from 'lucide-react';
 import { isSpeechRecognitionSupported, startSpeechRecognition } from '../utils/speech';
 
 interface VoiceMicButtonProps {
-  lang?: 'fr' | 'en' | 'ln';
+  lang?: 'fr' | 'en' | 'ln' | 'sw';
   onTranscript: (text: string) => void;
   onError?: (msg: string) => void;
   label?: string;

@@ -107,7 +107,10 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
   onClose,
   onRewardCoins,
 }) => {
-  const [activeTab, setActiveTab] = useState<'pomodoro' | 'forum' | 'wiki'>('pomodoro');
+  const [activeTab, setActiveTab] = useState<'pomodoro' | 'pair' | 'forum' | 'wiki'>('pomodoro');
+  const [selectedPairChallengeIds, setSelectedPairChallengeIds] = useState<string[]>([]);
+  const [pairedMentorName, setPairedMentorName] = useState<string | null>(null);
+  const [previewSheet, setPreviewSheet] = useState<RevisionSheet | null>(null);
   const [selectedForumLevel, setSelectedForumLevel] = useState<'enfants' | 'secondaire' | 'pro'>(
     life.currentStageId.startsWith('stage_m') || life.currentStageId.startsWith('stage_p')
       ? 'enfants'
@@ -258,6 +261,19 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
                 {completedSessionsCount} validée{completedSessionsCount > 1 ? 's' : ''}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('pair')}
+            className={`pb-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+              activeTab === 'pair'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Binôme &amp; Mentorat</span>
           </button>
 
           <button
@@ -588,9 +604,7 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          alert(`Fiche : ${sheet.title}\n\n${sheet.summary}`);
-                        }}
+                        onClick={() => setPreviewSheet(sheet)}
                         className="text-blue-600 hover:underline font-semibold cursor-pointer"
                       >
                         Consulter
@@ -598,6 +612,118 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
                     </div>
                   </div>
                 ))}
+              </div>
+              {previewSheet && (
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-blue-300 dark:border-blue-700 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">
+                      {previewSheet.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewSheet(null)}
+                      className="text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    >
+                      Fermer
+                    </button>
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {previewSheet.summary}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'pair' && (
+            <div className="space-y-5 text-xs">
+              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 space-y-1.5">
+                <div className="font-bold text-sm text-blue-900 dark:text-blue-200 flex items-center gap-2">
+                  <Shield className="w-4 h-4" />
+                  <span>Apprentissage en Binôme &amp; Mentorat Peer-to-Peer</span>
+                </div>
+                <p className="text-slate-700 dark:text-slate-300">
+                  {life.isMinorProtected
+                    ? 'Mode Enfant Protégé : seuls les défis guidés et tuteurs certifiés AEHS sont proposés, sans mise en relation directe externe.'
+                    : 'Travaillez en binôme de même niveau sur des défis chronométrés et partagez vos explications étape par étape.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {[
+                  {
+                    id: 'pair_1',
+                    mentor: life.isMinorProtected ? 'Atelier Guidé AEHS #1' : 'Sarah K. · Mentor L3 Finance',
+                    topic: 'Quiz croisé 5 questions sans notes',
+                    duration: '15 min',
+                  },
+                  {
+                    id: 'pair_2',
+                    mentor: life.isMinorProtected ? 'Atelier Guidé AEHS #2' : 'Jonas M. · Mentor SYSCOHADA',
+                    topic: 'Vérification mutuelle d’un bilan ou exercice',
+                    duration: '20 min',
+                  },
+                ].map((pair) => {
+                  const isJoined = pairedMentorName === pair.mentor;
+                  return (
+                    <div
+                      key={pair.id}
+                      className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">
+                          {pair.mentor}
+                        </span>
+                        <span className="font-mono text-[11px] text-blue-600 dark:text-blue-400">
+                          {pair.duration}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">{pair.topic}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPairedMentorName(pair.mentor);
+                          setActiveTab('pomodoro');
+                        }}
+                        className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
+                      >
+                        {isJoined ? 'Session active' : 'Démarrer le binôme Pomodoro'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div className="font-bold text-sm text-slate-900 dark:text-white">
+                  Défis Collaboratifs du Jour
+                </div>
+                {[
+                  { id: 'c1', label: 'Expliquer une notion à voix haute avec ses propres mots' },
+                  { id: 'c2', label: 'Corriger une erreur type ensemble sans consulter la solution' },
+                  { id: 'c3', label: 'Compléter un cycle Pomodoro de 25 min sans distraction' },
+                ].map((ch) => {
+                  const checked = selectedPairChallengeIds.includes(ch.id);
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedPairChallengeIds((prev) =>
+                          prev.includes(ch.id) ? prev.filter((x) => x !== ch.id) : [...prev, ch.id]
+                        )
+                      }
+                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${
+                        checked
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-200 font-semibold'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{ch.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

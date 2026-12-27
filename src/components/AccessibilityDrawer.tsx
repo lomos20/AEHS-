@@ -9,6 +9,7 @@ import {
 import { AcademicStage } from '../data/curriculumData';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { DeviceLifecycleCard } from './DeviceLifecycleCard';
+import { detectPreferredLanguage, SUPPORTED_LANGUAGES } from '../utils/i18n';
 
 interface AccessibilityDrawerProps {
   isOpen: boolean;
@@ -227,10 +228,10 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             >
               <div className="pr-3">
                 <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <Wifi className="w-4 h-4 text-[#047857] dark:text-emerald-400" /> Mode Data Léger (&lt; 5 Mo)
+                  <Wifi className="w-4 h-4 text-[#047857] dark:text-emerald-400" /> Mode Appareil Léger &amp; Bas Débit (&lt; 5 Mo)
                 </div>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                  Désactive les animations superflues et privilégie les données locales.
+                  Optimisé Android entrée de gamme : coupe les animations, réduit les requêtes IA et favorise le cache local.
                 </p>
               </div>
               <span className="text-xs font-bold text-[#047857] dark:text-emerald-400 shrink-0">
@@ -286,12 +287,26 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label
-              htmlFor="a11y-lang-select"
-              className="block text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5"
-            >
-              <Globe className="w-3.5 h-3.5" /> Langue de Confort
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="a11y-lang-select"
+                className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5"
+              >
+                <Globe className="w-3.5 h-3.5" /> Langue de Confort (RDC &amp; International)
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdatePrefs({
+                    ...prefs,
+                    preferredLanguage: detectPreferredLanguage(),
+                  })
+                }
+                className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer"
+              >
+                Détecter auto
+              </button>
+            </div>
             <select
               id="a11y-lang-select"
               value={prefs.preferredLanguage}
@@ -303,9 +318,11 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
               }
               className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
             >
-              <option value="fr">Français (Principal AEHS)</option>
-              <option value="en">English (Business &amp; Finance)</option>
-              <option value="ln">Lingala (Support pédagogique)</option>
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -330,6 +347,8 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                 {formatFrenchCount(cacheStats.cachedNotesCount, 'fiche de cahier', 'fiches de cahier')} stockés.{' '}
                 {cacheStats.pendingMutationsCount > 0 &&
                   `· ${formatFrenchCount(cacheStats.pendingMutationsCount, 'action en attente de synchro', 'actions en attente de synchro')}`}
+                {(cacheStats.pendingAiTasksCount || 0) > 0 &&
+                  `· ${formatFrenchCount(cacheStats.pendingAiTasksCount || 0, 'question IA en file hors-ligne', 'questions IA en file hors-ligne')}`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {currentStage && (

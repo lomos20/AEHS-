@@ -64,7 +64,7 @@ export interface AccessibilityPrefs {
   lowDataMode: boolean;
   falcMode: boolean;
   fontScale: 'normal' | 'large' | 'xlarge';
-  preferredLanguage: 'fr' | 'en' | 'ln';
+  preferredLanguage: 'fr' | 'en' | 'ln' | 'sw';
 }
 
 export interface NotebookNote {
@@ -117,6 +117,9 @@ export interface MemoryReviewItem {
   highConfidenceMistake?: boolean;
   lastReviewedDateKey?: string;
   lastResult?: 'correct' | 'wrong';
+  sm2EaseFactor?: number;
+  sm2Repetitions?: number;
+  retentionScore?: number;
   skillId?: string;
   misconceptionId?: string;
 }

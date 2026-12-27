@@ -20,13 +20,13 @@ export function stopSpeech(): void {
 
 export function speakText(
   text: string,
-  options?: { lang?: 'fr' | 'en' | 'ln'; rate?: number; onEnd?: () => void }
+  options?: { lang?: 'fr' | 'en' | 'ln' | 'sw'; rate?: number; onEnd?: () => void }
 ): void {
   if (!isSpeechSupported() || !text.trim()) return;
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    const bcp47 = options?.lang === 'en' ? 'en-US' : 'fr-FR';
+    const bcp47 = options?.lang === 'en' ? 'en-US' : options?.lang === 'sw' ? 'sw-CD' : 'fr-FR';
     utterance.lang = bcp47;
     utterance.rate = options?.rate ?? 0.95;
     utterance.pitch = 1.05;
@@ -67,7 +67,7 @@ interface SpeechRecInstance {
 }
 
 export function startSpeechRecognition(params: {
-  lang?: 'fr' | 'en' | 'ln';
+  lang?: 'fr' | 'en' | 'ln' | 'sw';
   onTranscript: (text: string, isFinal: boolean) => void;
   onError?: (msg: string) => void;
   onEnd?: () => void;
@@ -85,7 +85,7 @@ export function startSpeechRecognition(params: {
 
   try {
     const rec = new Ctor();
-    rec.lang = params.lang === 'en' ? 'en-US' : 'fr-FR';
+    rec.lang = params.lang === 'en' ? 'en-US' : params.lang === 'sw' ? 'sw-CD' : 'fr-FR';
     rec.continuous = false;
     rec.interimResults = true;
 

@@ -48,7 +48,9 @@ import {
   getCurrentIsoWeekKey,
   getSkillBadgesForLearner,
   evaluateWeeklyStreakWithGrace,
+  computeStreakXpMultiplier,
 } from '../utils/spiralEngine';
+import { getTranslations } from '../utils/i18n';
 import {
   shareCourseProgressOnWhatsApp,
   shareStreakOnWhatsApp,
@@ -93,6 +95,8 @@ interface HomeDashboardProps {
   isAuthenticated?: boolean;
   currentUid?: string;
   onOpenMembers?: (initialSearch?: string) => void;
+  onOpenGuidedTour?: () => void;
+  onOpenTutorView?: () => void;
   founderUnlimited?: boolean;
 }
 
@@ -117,6 +121,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   isAuthenticated = false,
   currentUid,
   onOpenMembers,
+  onOpenGuidedTour,
+  onOpenTutorView,
   founderUnlimited = false,
 }) => {
   const [catchupExpanded, setCatchupExpanded] = useState(false);
@@ -179,6 +185,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     life.activeDateKeys || [referenceDateKey],
     referenceDateKey
   );
+  const streakMultiplier = computeStreakXpMultiplier(streakData.streakDays);
+  const t = getTranslations(life.accessibilityPrefs?.preferredLanguage);
 
   const fallbackCoverByCategory =
     currentStage.category === 'maternelle' || currentStage.category === 'primaire'
@@ -208,11 +216,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               )}
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
-                  Poste de Pilotage Atelier · Palier {currentStage.order}/16
+                  {t.heroSubtitle} · Palier {currentStage.order}/16
                 </div>
                 <h1 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                   {uiMode === 'maternelle_primaire'
-                    ? `Bonjour ${firstName} · ${currentStage.title}`
+                    ? `${t.greetingPrefix} ${firstName} · ${currentStage.title}`
                     : `${firstName} — ${currentStage.title}`}
                 </h1>
               </div>
@@ -289,16 +297,39 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <span>Test initial (15 Q.)</span>
                 </button>
               )}
+
+              {onOpenTutorView && (
+                <button
+                  type="button"
+                  onClick={onOpenTutorView}
+                  className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
+                  <span>Parent / Tuteur</span>
+                </button>
+              )}
+
+              {onOpenGuidedTour && (
+                <button
+                  type="button"
+                  onClick={onOpenGuidedTour}
+                  className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Compass className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+                  <span>Visite guidée</span>
+                </button>
+              )}
             </div>
           </div>
 
           <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
               <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-amber-500" /> Série & Joker
+                <Flame className="w-3.5 h-3.5 text-amber-500" /> Série · {streakMultiplier.badgeLabel}
               </span>
               <span className="font-mono text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
-                {streakData.streakDays} j consécutifs · {streakData.graceDayRemaining ? '1 Joker dispo' : 'Joker utilisé'}
+                {streakData.streakDays} j ({streakMultiplier.label}) ·{' '}
+                {streakData.graceDayRemaining ? '1 Joker dispo' : 'Joker utilisé'}
               </span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">

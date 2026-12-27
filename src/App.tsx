@@ -68,9 +68,15 @@ import {
   NewlyUnlockedOpportunity,
 } from './utils/competencyGating';
 import {
+  computeStreakXpMultiplier,
+  evaluateWeeklyStreakWithGrace,
   getCurrentIsoWeekKey,
   isLeaderboardAllowedForStage,
 } from './utils/spiralEngine';
+import {
+  buildSmartStudyReminder,
+  dispatchBrowserReminderOncePerDay,
+} from './utils/pushReminders';
 import { syncCompetencyProgress } from './utils/learnerRecordSync';
 import { maskEmailForDisplay } from './utils/safetyGuards';
 import { EloquenceArenaModal, EloquenceMode } from './components/EloquenceArenaModal';
@@ -105,6 +111,8 @@ import { AdminEconomyDashboard } from './components/AdminEconomyDashboard';
 import { AdminCentralPortal } from './components/AdminCentralPortal';
 import { AiVisionUploadModal } from './components/AiVisionUploadModal';
 import { VirtualStudyCoworkingModal } from './components/VirtualStudyCoworkingModal';
+import { InteractiveTourModal } from './components/InteractiveTourModal';
+import { AboutAndFeedbackModal } from './components/AboutAndFeedbackModal';
 import {
   PrimaryTabId,
   StudySubView,
@@ -146,6 +154,7 @@ const STORAGE_KEY_PREFIX = 'aehs_virtual_life_v3_';
 const THEME_STORAGE_KEY = 'aehs_theme_v1';
 const GUEST_STORAGE_KEY = 'aehs_virtual_life_guest_v1';
 const GUEST_MODE_KEY = 'aehs_is_guest_mode_v1';
+const GUIDED_TOUR_DONE_KEY = 'aehs_guided_tour_done_v1';
 
 function createInitialLife(
   name: string,
@@ -390,7 +399,13 @@ export default function App() {
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState(false);
   const [isDirectorModalOpen, setIsDirectorModalOpen] = useState(false);
+  const [directorInitialTab, setDirectorInitialTab] = useState<'director' | 'tutor'>('director');
   const [isAccessibilityOpen, setIsAccessibilityOpen] = useState(false);
+  const [isGuidedTourOpen, setIsGuidedTourOpen] = useState(false);
+  const [aboutModal, setAboutModal] = useState<{
+    open: boolean;
+    tab: 'about' | 'changelog' | 'feedback';
+  }>({ open: false, tab: 'about' });
   const [membersModal, setMembersModal] = useState<{ open: boolean; initialSearch: string }>({
     open: false,
     initialSearch: '',
@@ -884,6 +899,30 @@ export default function App() {
     honorsModal.open,
   ]);
 
+  // Auto-open 5-step interactive guided tour once right after initial diagnostic completion
+  useEffect(() => {
+    if (viewState !== 'app' || !life || !life.initialDiagnosticDone) return;
+    if (isInitialDiagnosticOpen || isMemoryOpen || honorsModal.open) return;
+    try {
+      if (!localStorage.getItem(GUIDED_TOUR_DONE_KEY)) {
+        setIsGuidedTourOpen(true);
+      }
+    } catch {}
+  }, [viewState, life?.initialDiagnosticDone, isInitialDiagnosticOpen, isMemoryOpen, honorsModal.open]);
+
+  // Smart rhythm reminder push dispatcher (respects opt-in + max once/day)
+  useEffect(() => {
+    if (viewState !== 'app' || !life) return;
+    const st = ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
+    const dueCount = (life.memoryReviews || []).filter(
+      (m) => m.highConfidenceMistake || m.nextReviewDay <= life.virtualDay
+    ).length;
+    const reminder = buildSmartStudyReminder(life, st, dueCount);
+    if (reminder) {
+      dispatchBrowserReminderOncePerDay(reminder);
+    }
+  }, [viewState, life?.virtualDay, life?.currentStageId, life?.memoryReviews?.length]);
+
   // Auto-sync active stage syllabus & lessons into IndexedDB for offline / low-data mode
   useEffect(() => {
     if (viewState !== 'app' || !life) return;
@@ -1324,6 +1363,7 @@ export default function App() {
               portfolioUsername: '',
             })
           }
+          onOpenAboutModal={(tab) => setAboutModal({ open: true, tab })}
           authLoading={authLoading}
           authError={authError}
         />
@@ -1334,6 +1374,11 @@ export default function App() {
           initialCertCode={honorsModal.certCode}
           initialPortfolioUsername={honorsModal.portfolioUsername}
           isAuthenticated={false}
+        />
+        <AboutAndFeedbackModal
+          isOpen={aboutModal.open}
+          initialTab={aboutModal.tab}
+          onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
         />
       </>
     );
@@ -1486,11 +1531,16 @@ export default function App() {
     };
 
     const nextCoins = resolvePolicyCoinBalance(life.aehsCoins);
-    const sessionEarnedXp = focusActive
-      ? Math.round((allCourseSessionsDone ? 30 : 18) * 1.25)
-      : allCourseSessionsDone
-      ? 30
-      : 18;
+    const streakRefDate = life.lastRealDateKey || new Date().toISOString().slice(0, 10);
+    const previewDates = (life.activeDateKeys || []).includes(streakRefDate)
+      ? (life.activeDateKeys || [])
+      : [...(life.activeDateKeys || []), streakRefDate];
+    const currentStreak = evaluateWeeklyStreakWithGrace(previewDates, streakRefDate);
+    const streakMult = computeStreakXpMultiplier(currentStreak.streakDays);
+    const baseSessionXp = allCourseSessionsDone ? 30 : 18;
+    const sessionEarnedXp = Math.round(
+      baseSessionXp * (focusActive ? 1.25 : 1) * streakMult.multiplier
+    );
 
     const updatedSkills = {
       langage: Math.min(100, Math.round(life.skills.langage + (course.skillDomain === 'langage' ? 4 : 0))),
@@ -1507,7 +1557,9 @@ export default function App() {
       age: life.age,
       day: life.virtualDay,
       stageTitle: currentStage.title,
-      text: `Séance validée (${durationHours}h${focusActive ? ' · Mode Focus +bonus XP' : ''}) : "${sessionObj?.title}" dans ${course.name} (+${sessionEarnedXp} XP).`,
+      text: `Séance validée (${durationHours}h${focusActive ? ' · Mode Focus' : ''}${
+        streakMult.multiplier > 1 ? ` · Série ${streakMult.label}` : ''
+      }) : "${sessionObj?.title}" dans ${course.name} (+${sessionEarnedXp} XP).`,
     };
 
     const existingMemory = Array.isArray(life.memoryReviews) ? life.memoryReviews : [];
@@ -1571,8 +1623,7 @@ export default function App() {
         ? prevSkillDates
         : [...prevSkillDates, todayKey].slice(-30),
     };
-    const baseXp = allCourseSessionsDone ? 30 : 18;
-    const earnedXp = focusActive ? Math.round(baseXp * 1.25) : baseXp;
+    const earnedXp = sessionEarnedXp;
     const nextXpPoints = Math.min(1000000, (life.xpPoints ?? 0) + earnedXp);
 
     setLife({
@@ -3107,6 +3158,7 @@ export default function App() {
         setIsAccessibilityOpen(true);
         break;
       case 'director':
+        setDirectorInitialTab('director');
         setIsDirectorModalOpen(true);
         break;
       case 'audit':
@@ -3223,6 +3275,23 @@ export default function App() {
       summary: 'Vos rappels actifs programmés sont prêts pour ancrer vos notions.',
       actionLabel: 'Réviser maintenant',
       onAction: () => executeServiceAction({ kind: 'modal', modal: 'memory' }),
+    });
+  }
+  const smartReminder = buildSmartStudyReminder(life, currentStage, dueMemoryCount);
+  if (smartReminder) {
+    notifications.unshift({
+      id: smartReminder.id,
+      level: smartReminder.level,
+      title: smartReminder.title,
+      summary: smartReminder.summary,
+      actionLabel: smartReminder.actionLabel,
+      onAction: () => {
+        if (dueMemoryCount > 0 && memoryFeatureAllowed) {
+          executeServiceAction({ kind: 'modal', modal: 'memory' });
+        } else {
+          handleOpenCourseSafely(currentStage.id, recentCourse, 'cours', recentSessionIdx);
+        }
+      },
     });
   }
   if (!life.initialDiagnosticDone) {
@@ -3506,6 +3575,12 @@ export default function App() {
         }}
         onOpenVisionModal={() => setIsVisionModalOpen(true)}
         onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
+        onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
+        onOpenTutorView={() => {
+          setDirectorInitialTab('tutor');
+          setIsDirectorModalOpen(true);
+        }}
+        onOpenAboutFeedback={(tab = 'feedback') => setAboutModal({ open: true, tab })}
       />
 
       <div className="flex-1 flex min-w-0">
@@ -3695,6 +3770,11 @@ export default function App() {
               onOpenMembers={(initialSearch = '') =>
                 setMembersModal({ open: true, initialSearch })
               }
+              onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
+              onOpenTutorView={() => {
+                setDirectorInitialTab('tutor');
+                setIsDirectorModalOpen(true);
+              }}
               founderUnlimited={founderUnlimited}
             />
           ) : primaryTab === 'etudier' ? (
@@ -3956,12 +4036,13 @@ export default function App() {
         onPortfolioOptInChange={handlePortfolioOptInChange}
       />
 
-      {/* Director AI, Real-Time User Telemetry & Claims Modal */}
+      {/* Director AI, Parent/Tutor Analytics, Telemetry & Claims Modal */}
       <DirectorAndAnalyticsModal
         isOpen={isDirectorModalOpen}
         onClose={() => setIsDirectorModalOpen(false)}
         life={life}
         uid={firebaseUser?.uid || 'guest'}
+        initialTab={directorInitialTab}
         onApplyDirectorUpdate={handleApplyDirectorUpdate}
         onOpenInitialDiagnostic={() => setIsInitialDiagnosticOpen(true)}
         onRequestIdToken={requestFreshIdToken}
@@ -4120,7 +4201,7 @@ export default function App() {
         />
       )}
 
-      {/* Synchronized Coworking Pomodoro Study Rooms, Level-Moderated Forum & Wiki */}
+      {/* Synchronized Coworking Pomodoro Study Rooms, Peer Learning & Wiki */}
       {isCoworkingModalOpen && (
         <VirtualStudyCoworkingModal
           life={life}
@@ -4128,6 +4209,33 @@ export default function App() {
           onRewardCoins={(amount, reason) => void handleRewardCoins(amount, reason)}
         />
       )}
+
+      {/* 5-Step Interactive Guided Tour Modal */}
+      <InteractiveTourModal
+        isOpen={isGuidedTourOpen}
+        learnerName={life.learnerName}
+        onClose={() => {
+          setIsGuidedTourOpen(false);
+          try {
+            localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
+          } catch {}
+        }}
+        onNavigateAction={(action) => {
+          setIsGuidedTourOpen(false);
+          try {
+            localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
+          } catch {}
+          executeServiceAction(action);
+        }}
+      />
+
+      {/* About, Public Changelog & In-App Feedback Modal */}
+      <AboutAndFeedbackModal
+        isOpen={aboutModal.open}
+        initialTab={aboutModal.tab}
+        currentStageId={currentStage.id}
+        onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

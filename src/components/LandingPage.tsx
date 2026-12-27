@@ -4,6 +4,7 @@ import { ACADEMIC_STAGES } from '../data/curriculumData';
 import { ThemePreference } from '../types/virtualLife';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
+import { AEHS_MONETIZATION_PLANS } from '../config/aehsEconomy';
 import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.jpg';
 import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.jpg';
 import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.jpg';
@@ -35,6 +36,7 @@ interface LandingPageProps {
   onRegister: () => void;
   onStartGuest: () => void;
   onOpenVerifyCert: () => void;
+  onOpenAboutModal?: (tab: 'about' | 'changelog' | 'feedback') => void;
   authLoading: boolean;
   authError: string | null;
 }
@@ -46,6 +48,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onRegister,
   onStartGuest,
   onOpenVerifyCert,
+  onOpenAboutModal,
   authLoading,
   authError,
 }) => {
@@ -425,6 +428,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <img
               src={selectedCycle.image}
               alt={selectedCycle.alt}
+              loading="lazy"
               className="w-full h-56 lg:h-64 object-cover"
             />
             <div className="p-5 space-y-2">
@@ -548,6 +552,57 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
+      {/* Transparent Freemium & Pre-Monetization Plans */}
+      <section className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 space-y-5">
+        <div className="space-y-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#10B981]">
+            Accès Universel &amp; Pré-Monétisation Active
+          </div>
+          <h2 className="text-2xl font-extrabold text-[#101828] dark:text-[#F1F5F9] tracking-tight">
+            100 % gratuit pendant le lancement (Gratuit · Vérifié · Premium)
+          </h2>
+          <p className="text-xs sm:text-sm text-[#475467] dark:text-[#94A3B8] max-w-3xl">
+            Les 16 paliers, 168 cours et examens restent intégralement gratuits. Aucun paiement ni retrait n’est activé tant que le mode pré-monétisation est en place (0 AC).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {AEHS_MONETIZATION_PLANS.map((plan) => (
+            <div
+              key={plan.id}
+              className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl p-5 flex flex-col justify-between space-y-3"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-[#101828] dark:text-[#F1F5F9]">
+                    {plan.name}
+                  </h3>
+                  <span className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                    {plan.billingLabel}
+                  </span>
+                </div>
+                <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
+                  {plan.summary}
+                </p>
+                <ul className="space-y-1.5 pt-1 text-[11px] text-[#101828] dark:text-[#F1F5F9]">
+                  {plan.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-[#10B981] shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] text-[10px] text-[#475467] dark:text-[#94A3B8]">
+                {plan.id === 'gratuit'
+                  ? 'Actif par défaut pour tous les apprenants.'
+                  : 'Aperçu transparent — facturation désactivée en mode gelé.'}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* FAQ */}
       <section id="faq" className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 space-y-6">
         <div className="space-y-1.5">
@@ -592,6 +647,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-5 font-medium">
+            {onOpenAboutModal && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAboutModal('about')}
+                  className="hover:text-[#0F4C81] dark:hover:text-[#38BDF8] transition-colors cursor-pointer"
+                >
+                  À propos &amp; Mission
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAboutModal('changelog')}
+                  className="hover:text-[#0F4C81] dark:hover:text-[#38BDF8] transition-colors cursor-pointer"
+                >
+                  Changelog
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAboutModal('feedback')}
+                  className="hover:text-[#0F4C81] dark:hover:text-[#38BDF8] transition-colors cursor-pointer"
+                >
+                  Feedback
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => setLegalModal('mentions')}

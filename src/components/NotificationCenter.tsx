@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Bell,
+  BellRing,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -10,6 +11,11 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import {
+  isSmartPushEnabled,
+  requestBrowserNotificationPermission,
+  setSmartPushEnabled,
+} from '../utils/pushReminders';
 
 export interface AcademicNotificationItem {
   id: string;
@@ -73,6 +79,25 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   notifications,
 }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pushEnabled, setPushEnabled] = useState<boolean>(() => isSmartPushEnabled());
+  const [pushNotice, setPushNotice] = useState<string>('');
+
+  const handleToggleSmartPush = async () => {
+    if (pushEnabled) {
+      setSmartPushEnabled(false);
+      setPushEnabled(false);
+      setPushNotice('Rappels navigateur désactivés.');
+      return;
+    }
+    const perm = await requestBrowserNotificationPermission();
+    setSmartPushEnabled(true);
+    setPushEnabled(true);
+    setPushNotice(
+      perm === 'granted'
+        ? 'Rappels intelligents activés (notifications navigateur autorisées).'
+        : 'Rappels intelligents actifs dans votre centre AEHS (autorisation système facultative).'
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -108,6 +133,32 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+          <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                <BellRing className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
+                <span>Rappels d’étude intelligents</span>
+              </div>
+              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                {pushNotice ||
+                  (pushEnabled
+                    ? 'Alerte douce si vous n’avez pas pratiqué depuis 2 jours ou si une fiche SM-2 est due.'
+                    : 'Activez les rappels intelligents selon votre rythme d’étude.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleSmartPush}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer transition-colors ${
+                pushEnabled
+                  ? 'bg-[#047857] text-white'
+                  : 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+              }`}
+            >
+              {pushEnabled ? 'Actifs' : 'Activer'}
+            </button>
+          </div>
+
           {notifications.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <ShieldCheck className="w-9 h-9 text-[#047857] dark:text-emerald-400 mx-auto" />

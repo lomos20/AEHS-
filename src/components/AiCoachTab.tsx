@@ -32,6 +32,12 @@ import {
   saveChatHistoryTurn,
 } from '../utils/learnerRecordSync';
 import { AI_SPECIALIST_PROFILES } from '../config/aiSpecialistProfiles';
+import {
+  enqueueOfflineAiTask,
+  listOfflineAiTasks,
+  OfflineAiTask,
+  removeOfflineAiTask,
+} from '../utils/offlineCache';
 
 interface AiCoachTabProps {
   life: VirtualLifeState;
@@ -120,6 +126,8 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
   const [inputQuery, setInputQuery] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingAiQueue, setPendingAiQueue] = useState<OfflineAiTask[]>([]);
+  const [replayingQueue, setReplayingQueue] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -147,6 +155,78 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
     return () => {
       active = false;
     };
+  }, []);
+
+  const refreshPendingAiQueue = async () => {
+    const items = await listOfflineAiTasks();
+    setPendingAiQueue(items);
+    return items;
+  };
+
+  const replayOfflineAiQueue = async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    const queued = await listOfflineAiTasks();
+    if (queued.length === 0) {
+      setPendingAiQueue([]);
+      return;
+    }
+    setReplayingQueue(true);
+    try {
+      for (const task of queued) {
+        try {
+          const res = await fetch('/api/professor-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              personaId: task.personaId,
+              mode: task.mode,
+              learnerName: life.learnerName,
+              age: life.age,
+              stageTitle: task.stageTitle,
+              courseName: task.courseName,
+              message: task.message,
+              history: [],
+              socraticStrict: true,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success && data.reply) {
+            await removeOfflineAiTask(task.id);
+            setMessages((prev) => [
+              ...prev,
+              {
+                sender: 'ai',
+                personaLabel: `${data.personaLabel || 'Professeur IA AEHS'} · File hors-ligne traitée`,
+                text: `Question différée (${task.courseName}) : « ${task.message.slice(0, 80)} »\n\n${data.reply}`,
+                reasoning: data.reasoning,
+                sources: data.sources || [],
+                transmettreScore: data.transmettreScore,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              },
+            ]);
+          }
+        } catch {
+          break;
+        }
+      }
+      await refreshPendingAiQueue();
+    } finally {
+      setReplayingQueue(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshPendingAiQueue().then((items) => {
+      if (items.length > 0 && (typeof navigator === 'undefined' || navigator.onLine)) {
+        void replayOfflineAiQueue();
+      }
+    });
+    const onOnline = () => {
+      void replayOfflineAiQueue();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [examDateIso, setExamDateIso] = useState<string>(() =>
@@ -256,6 +336,30 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
       modality: 'text',
     });
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await enqueueOfflineAiTask({
+        id: `aiq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        personaId,
+        mode,
+        stageTitle: currentStage.title,
+        courseName: selectedCourseName,
+        message: cleanMessage,
+        createdAtMs: Date.now(),
+      });
+      await refreshPendingAiQueue();
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: 'ai',
+          personaLabel: 'File d’attente Hors-Ligne AEHS',
+          text: `Vous êtes hors connexion : votre question sur « ${selectedCourseName} » est enregistrée dans la file d’attente IA. Elle sera traitée automatiquement dès le retour du réseau.`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      setLoading(false);
+      return;
+    }
+
     try {
       const relevantPast = retrieveRelevantChatContext(cleanMessage, 4).map((t) => ({
         role: t.role === 'user' ? 'user' : 'model',
@@ -320,12 +424,22 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
         ]);
       }
     } catch {
+      await enqueueOfflineAiTask({
+        id: `aiq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        personaId,
+        mode,
+        stageTitle: currentStage.title,
+        courseName: selectedCourseName,
+        message: cleanMessage,
+        createdAtMs: Date.now(),
+      });
+      await refreshPendingAiQueue();
       setMessages((prev) => [
         ...prev,
         {
           sender: 'ai',
-          personaLabel: 'Professeur IA AEHS',
-          text: 'Connexion réseau interrompue avec le serveur IA. Vérifiez votre connexion puis réessayez.',
+          personaLabel: 'File d’attente Hors-Ligne AEHS',
+          text: `Réseau instable : votre question sur « ${selectedCourseName} » a été ajoutée à la file hors-ligne pour envoi automatique dès reconnexion.`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -378,6 +492,22 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
             </button>
           </div>
         </div>
+
+        {pendingAiQueue.length > 0 && (
+          <div className="p-3.5 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+              <strong>{pendingAiQueue.length}</strong> question{pendingAiQueue.length > 1 ? 's' : ''} IA en attente de réseau dans la file hors-ligne.
+            </div>
+            <button
+              type="button"
+              disabled={replayingQueue}
+              onClick={() => void replayOfflineAiQueue()}
+              className="px-3 py-1.5 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {replayingQueue ? 'Synchronisation...' : 'Envoyer maintenant'}
+            </button>
+          </div>
+        )}
 
         {/* 14-day misconception alert banner (>= 3 errors) */}
         {remediationAlerts.length > 0 && (
