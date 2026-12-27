@@ -684,4 +684,90 @@ describe('Cahier des charges maître AEHS — Suite obligatoire 19.3 & Non-régr
     assert.equal(preserved.status, 'Révoqué');
     assert.equal(preserved.historicalAcquis.length, 1);
   });
+
+  it('17. Explications pédagogiques complètes, équilibrage PositionBag, droits admin et persistance élève alignés', () => {
+    // 1. Aucun QCM de stage_p2 avec explication manquante ou < 12 caractères
+    const stageP2 = ACADEMIC_STAGES.find((s) => s.id === 'stage_p2');
+    assert.ok(stageP2, 'stage_p2 doit exister');
+    for (const c of stageP2.courses) {
+      for (const sess of c.sessions) {
+        assert.ok(
+          (sess.checkExplanation || '').trim().length >= 12,
+          `Explication trop courte sur séance ${sess.id}`
+        );
+      }
+      for (const q of c.quizQuestions) {
+        assert.ok(
+          (q.explanation || '').trim().length >= 12,
+          `Explication trop courte sur quiz ${c.id}`
+        );
+      }
+    }
+    for (const examQ of stageP2.passageExamQuestions) {
+      assert.ok(
+        (examQ.explanation || '').trim().length >= 12,
+        `Explication trop courte sur examen stage_p2: ${examQ.question}`
+      );
+    }
+
+    // 2. Équilibrage déterministe PositionBag dans les 5 composants QCM restants
+    const bagComponents = [
+      'src/components/InitialDiagnosticModal.tsx',
+      'src/components/WealthAndPrepTrainingPanel.tsx',
+      'src/components/TutorialProjectHub.tsx',
+      'src/components/StageTransitionExam.tsx',
+      'src/components/WeeklyBrainQuizModal.tsx',
+    ];
+    for (const relPath of bagComponents) {
+      const code = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+      assert.match(code, /PositionBag/, `${relPath} doit utiliser PositionBag`);
+      assert.match(code, /placeCorrect/, `${relPath} doit utiliser placeCorrect`);
+    }
+
+    // 3. Droits admin strictement propagés sans affaiblissement client
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    assert.match(appSrc, /canAccessAdminDashboard=\{serverEntitlements\.canAccessAdminDashboard\}/);
+    assert.match(appSrc, /serverAdminVerified:\s*serverEntitlements\.canAccessAdminDashboard/);
+    const exploreSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ExploreServicesHub.tsx'), 'utf8');
+    const searchSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/GlobalSearch.tsx'), 'utf8');
+    assert.match(exploreSrc, /canAccessAdminCategory\(life,\s*currentStage,\s*canAccessAdminDashboard\)/);
+    assert.match(searchSrc, /canAccessAdminCategory\(life,\s*currentStage,\s*canAccessAdminDashboard\)/);
+
+    const learnerLife = makeLearnerLife({ currentStageId: 'stage_u3' });
+    const stageU3 = ACADEMIC_STAGES.find((s) => s.id === 'stage_u3')!;
+    assert.equal(canAccessAdminCategory(learnerLife, stageU3, false), false);
+
+    // 4. Persistance maîtrise & historique professeur + schéma Firebase aligné
+    const classroomSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ClassroomStudio.tsx'), 'utf8');
+    assert.match(classroomSrc, /recordLearnerAttempt/);
+    assert.match(classroomSrc, /syncCompetencyProgress/);
+    assert.match(classroomSrc, /syncLearnerSubmission/);
+
+    const aiCoachSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/AiCoachTab.tsx'), 'utf8');
+    assert.match(aiCoachSrc, /fetchRecentChatHistory/);
+    assert.match(aiCoachSrc, /retrieveRelevantChatContext/);
+    assert.match(aiCoachSrc, /saveChatHistoryTurn/);
+
+    const blueprint = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'firebase-blueprint.json'), 'utf8')
+    );
+    const profileProps = Object.keys(blueprint.entities.VirtualLifeProfile.properties);
+    for (const key of [
+      'timeZone',
+      'lastRealDateKey',
+      'activeDateKeys',
+      'skillSuccessDates',
+      'weeklyQuestStats',
+      'progressionRecords',
+    ]) {
+      assert.ok(profileProps.includes(key), `Champ manquant dans firebase-blueprint.json: ${key}`);
+    }
+
+    // 5. Cloisonnement anti-injection et profil niveau dans jobs-search & businessAcademyRoutes
+    const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+    assert.match(serverSrc, /\/api\/jobs-search[\s\S]*getLevelProfile[\s\S]*wrapUntrustedLearnerInput/);
+    const bizSrc = fs.readFileSync(path.resolve(process.cwd(), 'server/businessAcademyRoutes.ts'), 'utf8');
+    assert.match(bizSrc, /wrapUntrustedDocumentData/);
+  });
 });
+

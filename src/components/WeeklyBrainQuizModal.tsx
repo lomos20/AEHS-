@@ -4,6 +4,7 @@ import { WeeklyQuizResultItem } from '../types/virtualLife';
 import { ProtectedTextCanvas } from './ProtectedTextCanvas';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { saveQuizHistoryRecord } from '../utils/learnerRecordSync';
+import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
 import {
   VisualMatrixQuestion,
   TrappedAuditQuestion,
@@ -42,16 +43,16 @@ type WeeklyItem =
   | VisualMatrixQuestion
   | TrappedAuditQuestion;
 
-function shuffleQuestion(q: QuizQuestion): QuizQuestion {
-  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
-  for (let i = indexed.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
-  }
+function shuffleQuestion(q: QuizQuestion, bag: PositionBag, seed: number): QuizQuestion {
+  const safeIdx = Math.max(0, Math.min(q.correctIndex, q.options.length - 1));
+  const correct = q.options[safeIdx];
+  const distractors = q.options.filter((_, idx) => idx !== safeIdx);
+  const pos = bag.next(q.options.length, seed);
+  const placed = placeCorrect(correct, distractors, pos, seed + 13);
   return {
     ...q,
-    options: indexed.map((item) => item.text),
-    correctIndex: indexed.findIndex((item) => item.isCorrect),
+    options: placed.options,
+    correctIndex: placed.correctIndex,
   };
 }
 
@@ -97,15 +98,27 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
     const pastPool: { sourceStage: string; q: QuizQuestion }[] = [];
     const currentPool: { sourceStage: string; q: QuizQuestion }[] = [];
 
+    const bag = new PositionBag();
+    const quizSeedBase = hashSeed(`${currentStage.id}_${attemptSeed}_${weeklyQuizzesCompleted}`);
+    let qCounter = 0;
+
     coveredStages.forEach((st) => {
       const targetPool = st.id === currentStage.id ? currentPool : pastPool;
       st.courses.forEach((c) => {
         c.quizQuestions.forEach((q) => {
-          targetPool.push({ sourceStage: `${st.title} · ${c.name}`, q: shuffleQuestion(q) });
+          qCounter += 1;
+          targetPool.push({
+            sourceStage: `${st.title} · ${c.name}`,
+            q: shuffleQuestion(q, bag, quizSeedBase + qCounter * 31),
+          });
         });
       });
       st.passageExamQuestions.forEach((q) => {
-        targetPool.push({ sourceStage: `${st.title} · Synthèse`, q: shuffleQuestion(q) });
+        qCounter += 1;
+        targetPool.push({
+          sourceStage: `${st.title} · Synthèse`,
+          q: shuffleQuestion(q, bag, quizSeedBase + qCounter * 31),
+        });
       });
     });
 

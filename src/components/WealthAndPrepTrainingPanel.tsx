@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -15,6 +15,7 @@ import {
   WEALTH_MASTERY_TRACK,
   getStageWealthAndPrep,
 } from '../data/wealthMasteryTrack';
+import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
 
 interface WealthAndPrepTrainingPanelProps {
   stageId: string;
@@ -53,8 +54,25 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
   const [anomalyFound, setAnomalyFound] = useState(false);
   const [showAll16Paliers, setShowAll16Paliers] = useState(false);
 
-  const currentDrill = prepTraining.drills[drillIdx];
-  const allDrillsSolved = prepTraining.drills.every(
+  const shuffledDrills = useMemo(() => {
+    const bag = new PositionBag();
+    return prepTraining.drills.map((d) => {
+      const seed = hashSeed(`${stageId}_${prepTraining.id}_${d.id}`);
+      const safeIdx = Math.max(0, Math.min(d.correctIndex, d.options.length - 1));
+      const correct = d.options[safeIdx];
+      const distractors = d.options.filter((_, i) => i !== safeIdx);
+      const pos = bag.next(d.options.length, seed);
+      const placed = placeCorrect(correct, distractors, pos, seed + 17);
+      return {
+        ...d,
+        options: placed.options,
+        correctIndex: placed.correctIndex,
+      };
+    });
+  }, [stageId, prepTraining]);
+
+  const currentDrill = shuffledDrills[drillIdx] || shuffledDrills[0];
+  const allDrillsSolved = shuffledDrills.every(
     (d) => solvedDrills[d.id] === d.correctIndex
   );
   const canConfirmPrep = !isPrepDone && allDrillsSolved && anomalyFound;
@@ -278,7 +296,7 @@ export const WealthAndPrepTrainingPanel: React.FC<WealthAndPrepTrainingPanelProp
                   Atelier {drillIdx + 1}/3 · {currentDrill.phaseLabel}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  {prepTraining.drills.map((d, i) => {
+                  {shuffledDrills.map((d, i) => {
                     const solved = solvedDrills[d.id] === d.correctIndex;
                     return (
                       <button

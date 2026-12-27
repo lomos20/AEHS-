@@ -18,6 +18,8 @@ export type PlusServiceRoute =
   | 'tools_syscohada'
   | 'tools_calc'
   | 'tools_paie'
+  | 'tools_fiscalite_rdc'
+  | 'tools_business_academy'
   | 'tools_rapprochement'
   | 'tools_juridique'
   | 'tools_metiers'
@@ -308,6 +310,8 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
       case 'tools_rapprochement':
         return 10;
       case 'tools_paie':
+      case 'tools_fiscalite_rdc':
+      case 'tools_business_academy':
       case 'tools_juridique':
       case 'tools_metiers':
         return 11;
@@ -704,6 +708,24 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         action: { kind: 'route', service: 'tools_juridique' },
         minStageOrder: 11,
         tone: 'indigo',
+      },
+      {
+        id: 'pro_fiscalite_rdc',
+        title: 'Simulateur Fiscal & Social RDC (80)',
+        subtitle: 'TVA, IBP, IPR progressif, CNSS, ONEM, INPP, calendrier et lois versionnées',
+        iconName: 'DollarSign',
+        action: { kind: 'route', service: 'tools_fiscalite_rdc' },
+        minStageOrder: 11,
+        tone: 'amber',
+      },
+      {
+        id: 'pro_business_academy',
+        title: 'Pôle Économique, Commerce & Pro (76–90)',
+        subtitle: 'Formation continue IA, commerce, audit, supply chain, marketing RDC, conseil, projets & veille',
+        iconName: 'Building2',
+        action: { kind: 'route', service: 'tools_business_academy' },
+        minStageOrder: 11,
+        tone: 'cyan',
       },
     ],
   },

@@ -19,6 +19,7 @@ interface ExploreServicesHubProps {
   onSelectAction: (action: ServiceActionId) => void;
   renderActiveService: () => React.ReactNode;
   founderUnlimited?: boolean;
+  canAccessAdminDashboard?: boolean;
 }
 
 const ROUTE_TITLES: Record<PlusServiceRoute, string> = {
@@ -32,6 +33,8 @@ const ROUTE_TITLES: Record<PlusServiceRoute, string> = {
   tools_syscohada: 'Comptabilité SYSCOHADA & Audit',
   tools_calc: 'Calculatrice Financière & Gestion',
   tools_paie: 'Simulateur de Paie & Fiscalité RDC',
+  tools_fiscalite_rdc: 'Simulateur Fiscal & Social Versionné RDC (80)',
+  tools_business_academy: 'Pôle Économique, Commerce & Pro (76–90)',
   tools_rapprochement: 'Rapprochement Bancaire & Trésorerie',
   tools_juridique: 'Outils Juridiques OHADA',
   tools_metiers: 'Répertoire des Métiers & Orientation',
@@ -52,9 +55,10 @@ export const ExploreServicesHub: React.FC<ExploreServicesHubProps> = ({
   onSelectAction,
   renderActiveService,
   founderUnlimited = false,
+  canAccessAdminDashboard = false,
 }) => {
   const [filterText, setFilterText] = useState('');
-  const adminAllowed = canAccessAdminCategory(life, currentStage, false);
+  const adminAllowed = canAccessAdminCategory(life, currentStage, canAccessAdminDashboard);
   const realAge = life.realAgeYears ?? life.age;
 
   const filteredCategories = useMemo(() => {
@@ -83,6 +87,7 @@ export const ExploreServicesHub: React.FC<ExploreServicesHubProps> = ({
             minAge: item.minAge,
             adminOnly: item.adminOnly,
             founderUnlimited,
+            serverAdminVerified: canAccessAdminDashboard,
           }).allowed
         ) {
           unlocked += 1;

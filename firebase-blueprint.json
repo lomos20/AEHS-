@@ -127,6 +127,32 @@
           "type": "object",
           "description": "Learner justified absence/pause record without automatic financial/academic penalty."
         },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA timezone identifier for calendar-aligned daily streaks and weekly quests.",
+          "maxLength": 64
+        },
+        "lastRealDateKey": {
+          "type": "string",
+          "description": "Last recorded calendar date key (YYYY-MM-DD).",
+          "maxLength": 16
+        },
+        "activeDateKeys": {
+          "type": "array",
+          "description": "Recent active calendar dates used for continuity and gentle streak tracking."
+        },
+        "skillSuccessDates": {
+          "type": "object",
+          "description": "Per-competency dates of validated successes."
+        },
+        "weeklyQuestStats": {
+          "type": "object",
+          "description": "Weekly non-punitive learning quest counters."
+        },
+        "progressionRecords": {
+          "type": "object",
+          "description": "Stage-by-stage progression metadata, jury attempts, and pending entry diagnostic flags."
+        },
         "reputationIndices": {
           "type": "object"
         },

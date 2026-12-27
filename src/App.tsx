@@ -71,6 +71,7 @@ import {
   getCurrentIsoWeekKey,
   isLeaderboardAllowedForStage,
 } from './utils/spiralEngine';
+import { syncCompetencyProgress } from './utils/learnerRecordSync';
 import { maskEmailForDisplay } from './utils/safetyGuards';
 import { EloquenceArenaModal, EloquenceMode } from './components/EloquenceArenaModal';
 import { HonorsAndVerifyModal } from './components/HonorsAndVerifyModal';
@@ -1594,6 +1595,10 @@ export default function App() {
       {
         dailyEnergy: nextEnergy,
         aehsCoins: nextCoins,
+        xpPoints: nextXpPoints,
+        activeDateKeys: nextActiveDateKeys,
+        skillSuccessDates: nextSkillSuccessDates,
+        weeklyQuestStats: nextWeeklyQuestStats,
         masteryByCourse: nextMasteryMap,
         completedSessionIds: updatedSessionIds,
         completedCourseIds: updatedCourseIds,
@@ -1603,6 +1608,21 @@ export default function App() {
       },
       journalEntry
     );
+    const doneInCourse = course.sessions.filter((s) => updatedSessionIds.includes(s.id)).length;
+    const totalInCourse = Math.max(1, course.sessions.length);
+    const courseMasteryPct = Math.round((doneInCourse / totalInCourse) * 100);
+    void syncCompetencyProgress({
+      competencyId: `course_${course.id}`,
+      attempts: doneInCourse,
+      successfulAttempts: doneInCourse,
+      masteryLevel: courseMasteryPct,
+      retentionScore: allCourseSessionsDone ? 85 : 65,
+      status: allCourseSessionsDone
+        ? life.completedPracticeIds.includes(course.id)
+          ? 'mastered'
+          : 'provisional'
+        : 'learning',
+    });
     if (!synced) {
       enqueueOfflineMutation({
         id: `mut_ses_${sessionId}`,
@@ -1666,6 +1686,14 @@ export default function App() {
       },
       journalEntry
     );
+    void syncCompetencyProgress({
+      competencyId: `practice_${courseId}`,
+      attempts: 1,
+      successfulAttempts: 1,
+      masteryLevel: 100,
+      retentionScore: 90,
+      status: 'mastered',
+    });
     if (!synced) {
       enqueueOfflineMutation({
         id: `mut_prac_${courseId}`,
@@ -3037,7 +3065,10 @@ export default function App() {
   };
 
   const executeServiceAction = (action: ServiceActionId) => {
-    const access = checkServiceAccess(action, life, currentStage, { founderUnlimited });
+    const access = checkServiceAccess(action, life, currentStage, {
+      founderUnlimited,
+      serverAdminVerified: serverEntitlements.canAccessAdminDashboard,
+    });
     if (!access.allowed) {
       setSyncNotice(
         access.reason ||
@@ -3289,6 +3320,8 @@ export default function App() {
       case 'tools_syscohada':
       case 'tools_calc':
       case 'tools_paie':
+      case 'tools_fiscalite_rdc':
+      case 'tools_business_academy':
       case 'tools_rapprochement':
       case 'tools_juridique':
       case 'tools_metiers': {
@@ -3296,6 +3329,8 @@ export default function App() {
           | 'tools_syscohada'
           | 'tools_calc'
           | 'tools_paie'
+          | 'tools_fiscalite_rdc'
+          | 'tools_business_academy'
           | 'tools_rapprochement'
           | 'tools_juridique'
           | 'tools_metiers',
@@ -3304,6 +3339,8 @@ export default function App() {
           tools_syscohada: 'plan_comptable',
           tools_calc: 'calc_financiere',
           tools_paie: 'paie',
+          tools_fiscalite_rdc: 'fiscalite_rdc',
+          tools_business_academy: 'business_academy',
           tools_rapprochement: 'rapprochement',
           tools_juridique: 'modeles_juridiques',
           tools_metiers: 'metiers',
@@ -3461,7 +3498,12 @@ export default function App() {
         onSignOut={handleSignOut}
         onNavigateHome={() => handleSelectPrimaryTab('accueil')}
         isFounder={founderUnlimited}
-        canAccessAdminDashboard={false}
+        canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
+        onOpenAdminDashboard={() => {
+          if (!serverEntitlements.canAccessAdminDashboard) return;
+          setIsAdminPortalRoute(true);
+          setIsAdminDashboardOpen(true);
+        }}
         onOpenVisionModal={() => setIsVisionModalOpen(true)}
         onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
       />
@@ -3769,6 +3811,7 @@ export default function App() {
               onSelectAction={executeServiceAction}
               renderActiveService={renderPlusServiceContent}
               founderUnlimited={founderUnlimited}
+              canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
             />
           )}
         </main>
@@ -3801,6 +3844,7 @@ export default function App() {
         onOpenMembers={(initialSearch = '') =>
           setMembersModal({ open: true, initialSearch })
         }
+        canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
       />
 
       {/* Academic Notifications Drawer */}

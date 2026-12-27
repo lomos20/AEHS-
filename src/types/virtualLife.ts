@@ -251,19 +251,23 @@ export interface VirtualLifeState {
 export interface JuryMemberScores {
   president: number;
   rapporteur: number;
-  examinateur: number;
+  specialiste?: number;
+  critique?: number;
+  examinateur?: number;
 }
 
 export interface JuryMemberReactions {
   president: string;
   rapporteur: string;
-  examinateur: string;
+  specialiste?: string;
+  critique?: string;
+  examinateur?: string;
 }
 
 export interface JuryTranscriptTurn {
   speaker: string;
   role: 'jury' | 'candidate';
-  memberKey?: 'president' | 'rapporteur' | 'examinateur';
+  memberKey?: 'president' | 'rapporteur' | 'specialiste' | 'critique' | 'examinateur';
   text: string;
   scoreOn20?: number | null;
   reactions?: JuryMemberReactions;

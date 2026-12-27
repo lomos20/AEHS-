@@ -28,6 +28,7 @@ interface GlobalSearchProps {
   members?: UserPresenceRecord[];
   currentUid?: string;
   onOpenMembers?: (initialSearch?: string) => void;
+  canAccessAdminDashboard?: boolean;
 }
 
 interface SearchHit {
@@ -53,6 +54,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   members = [],
   currentUid,
   onOpenMembers,
+  canAccessAdminDashboard = false,
 }) => {
   const [queryText, setQueryText] = useState('');
   const [filterKind, setFilterKind] = useState<'all' | 'members' | 'courses' | 'services' | 'notes'>('all');
@@ -64,7 +66,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
     }
   }, [isOpen]);
 
-  const adminAllowed = canAccessAdminCategory(life, currentStage, false);
+  const adminAllowed = canAccessAdminCategory(life, currentStage, canAccessAdminDashboard);
   const realAge = life.realAgeYears ?? life.age;
 
   const hits = useMemo<SearchHit[]>(() => {
@@ -110,6 +112,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             const access = checkServiceAccess(item.action, life, currentStage, {
               minAge: item.minAge,
               adminOnly: item.adminOnly,
+              serverAdminVerified: canAccessAdminDashboard,
             });
             results.push({
               id: `svc_${item.id}`,

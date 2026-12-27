@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { TUTORIAL_PROJECTS, TutorialProject } from '../data/tutorialProjectsData';
 import {
   BookOpen,
@@ -42,6 +42,8 @@ import {
   getSubmissionRecord,
   saveSubmissionRecord,
 } from '../utils/submissionArchive';
+import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
+import { recordLearnerAttempt, syncLearnerSubmission } from '../utils/learnerRecordSync';
 
 interface TutorialProjectHubProps {
   life?: VirtualLifeState;
@@ -152,10 +154,27 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
   );
   const globalPct = Math.round((completedTotalCount / Math.max(1, totalStepsCount)) * 100);
 
-  const stageCompletedSteps = project.steps.filter((s) =>
+  const shuffledSteps = useMemo(() => {
+    const bag = new PositionBag();
+    return project.steps.map((step) => {
+      const safeIdx = Math.max(0, Math.min(step.correctIndex, step.checkOptions.length - 1));
+      const correct = step.checkOptions[safeIdx];
+      const distractors = step.checkOptions.filter((_, idx) => idx !== safeIdx);
+      const seed = hashSeed(`${project.stageId}_${step.id}`);
+      const pos = bag.next(step.checkOptions.length, seed);
+      const placed = placeCorrect(correct, distractors, pos, seed + 29);
+      return {
+        ...step,
+        checkOptions: placed.options,
+        correctIndex: placed.correctIndex,
+      };
+    });
+  }, [project]);
+
+  const stageCompletedSteps = shuffledSteps.filter((s) =>
     completedTutorialStepIds.includes(s.id)
   ).length;
-  const activeStep = project.steps[activeStepIdx] || project.steps[0];
+  const activeStep = shuffledSteps[activeStepIdx] || shuffledSteps[0];
   const chosenIdx = selectedChoices[activeStep.id];
   const isStepSubmitted = Boolean(submittedSteps[activeStep.id]);
   const isStepAlreadyDone = completedTutorialStepIds.includes(activeStep.id);
@@ -167,7 +186,17 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
     if (!isCompatible || isStepAlreadyDone || chosenIdx === undefined) return;
     if (!canInteractWithSteps) return;
     setSubmittedSteps((prev) => ({ ...prev, [activeStep.id]: true }));
-    if (chosenIdx === activeStep.correctIndex && !isStepAlreadyDone) {
+    const ok = chosenIdx === activeStep.correctIndex;
+    void recordLearnerAttempt({
+      kind: 'exercise',
+      refId: activeStep.id,
+      stageId: project.stageId,
+      competencyId: `tutorial_${project.stageId}_step_${activeStep.stepNumber}`,
+      scorePct: ok ? 100 : 25,
+      assisted: false,
+      rubricVersion: 'tutorial_step_v2',
+    });
+    if (ok && !isStepAlreadyDone) {
       onCompleteTutorialStep(activeStep.id, project.stageTitle, activeStep.title);
     }
   };
@@ -269,6 +298,25 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
         feedback: finalFeedback,
         rubric: finalRubric,
       });
+      void syncLearnerSubmission({
+        kind: 'tutorial_project',
+        refId: project.stageId,
+        title: `Projet Tutoriel — ${project.projectTitle}`,
+        excerpt: deliverableText,
+        scorePct: finalRubric.scorePct,
+        wordCount: finalRubric.wordCount ?? deliverableText.trim().split(/\s+/).filter(Boolean).length,
+        version: 1,
+        gradingSource: finalRubric.gradingSource || 'hybrid',
+        rubricSummary: finalFeedback,
+      });
+      void recordLearnerAttempt({
+        kind: 'capstone',
+        refId: `tut_deliverable_${project.stageId}`,
+        stageId: project.stageId,
+        scorePct: finalRubric.scorePct,
+        assisted: false,
+        rubricVersion: 'tutorial_deliverable_v2',
+      });
       if (passed) {
         setValidatedDeliverables((prev) => ({ ...prev, [project.stageId]: true }));
       }
@@ -319,6 +367,25 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
         submittedAt: nowIso,
         feedback: localEval.feedback,
         rubric: localRubricData,
+      });
+      void syncLearnerSubmission({
+        kind: 'tutorial_project',
+        refId: project.stageId,
+        title: `Projet Tutoriel — ${project.projectTitle}`,
+        excerpt: deliverableText,
+        scorePct: localRubricData.scorePct,
+        wordCount: localRubricData.wordCount ?? deliverableText.trim().split(/\s+/).filter(Boolean).length,
+        version: 1,
+        gradingSource: localRubricData.gradingSource || 'local',
+        rubricSummary: localEval.feedback,
+      });
+      void recordLearnerAttempt({
+        kind: 'capstone',
+        refId: `tut_deliverable_${project.stageId}`,
+        stageId: project.stageId,
+        scorePct: localRubricData.scorePct,
+        assisted: false,
+        rubricVersion: 'tutorial_deliverable_v2',
       });
       if (localEval.passed) {
         setValidatedDeliverables((prev) => ({ ...prev, [project.stageId]: true }));

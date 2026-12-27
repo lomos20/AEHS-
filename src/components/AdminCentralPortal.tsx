@@ -39,6 +39,7 @@ import {
   type ServerEntitlements,
 } from '../config/aehsEconomy';
 import { AiDiagnosticsPanel } from './AiDiagnosticsPanel';
+import { AdminHrLabPanel } from './AdminHrLabPanel';
 
 interface AdminCentralPortalProps {
   isAuthenticated: boolean;
@@ -57,6 +58,7 @@ type PortalTab =
   | 'discipline'
   | 'evolution'
   | 'careers_partners'
+  | 'hr_lab'
   | 'audit_ops'
   | 'ai_diagnostics';
 
@@ -495,34 +497,47 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
                 <button
                   type="button"
+                  onClick={() => setTab('ai_diagnostics')}
+                  className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer shadow-lg ${
+                    tab === 'ai_diagnostics'
+                      ? 'bg-cyan-500 text-slate-950 shadow-cyan-500/25'
+                      : 'bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300'
+                  }`}
+                >
+                  <Cpu className="w-4 h-4" /> Diagnostic IA &amp; Tests
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => void loadAllPortalData()}
                   className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-2 text-slate-200 transition-all cursor-pointer shadow-lg"
                 >
-                  <RefreshCw className={`w-4 h-4 text-cyan-400 ${loading ? 'animate-spin' : ''}`} /> Sychroniser
+                  <RefreshCw className={`w-4 h-4 text-cyan-400 ${loading ? 'animate-spin' : ''}`} /> Synchroniser
                 </button>
               </div>
             </div>
 
-            {/* Gorgeous Modern Tab Bar */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            {/* Responsive Wrapped Tab Bar — all admin tabs immediately visible on mobile and desktop */}
+            <div className="flex flex-wrap items-center gap-2 pb-1">
               {(
                 [
                   { id: 'responsibilities', label: '10 Responsabilités & Équipe', Icon: Users },
+                  { id: 'ai_diagnostics', label: 'Diagnostic IA (6 moteurs)', Icon: Cpu },
                   { id: 'approvals', label: 'Double Validation', Icon: ShieldCheck },
                   { id: 'discipline', label: 'Discipline & Recours', Icon: Gavel },
                   { id: 'evolution', label: 'Évolution Cours & Knowledge', Icon: BookOpen },
                   { id: 'careers_partners', label: 'Carrières & Partenaires', Icon: Briefcase },
+                  { id: 'hr_lab', label: 'Labo RH (81)', Icon: Users },
                   { id: 'audit_ops', label: 'Audit, Observabilité & Migrations', Icon: Database },
-                  { id: 'ai_diagnostics', label: 'Diagnostic IA (4 moteurs)', Icon: Cpu },
                 ] as const
               ).map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`px-5 py-3 rounded-2xl text-xs font-black tracking-wide flex items-center gap-2.5 whitespace-nowrap transition-all cursor-pointer border ${
+                  className={`px-4 py-2.5 rounded-2xl text-xs font-black tracking-wide flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer border ${
                     tab === id
-                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-slate-950 border-cyan-400 shadow-xl shadow-cyan-500/25 scale-[1.02]'
+                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-slate-950 border-cyan-400 shadow-xl shadow-cyan-500/25'
                       : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border-slate-800/80'
                   }`}
                 >
@@ -1281,6 +1296,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             {/* TAB 7: AI PROVIDER DIAGNOSTICS */}
             {tab === 'ai_diagnostics' && (
               <AiDiagnosticsPanel authHeaders={authHeaders} />
+            )}
+
+            {/* TAB 8: ADMIN HR LABORATORY (81) */}
+            {tab === 'hr_lab' && (
+              <AdminHrLabPanel authHeaders={authHeaders} />
             )}
           </>
         )}

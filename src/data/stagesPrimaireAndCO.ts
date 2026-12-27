@@ -736,7 +736,7 @@ export const STAGES_PRIMAIRE_AND_CO: AcademicStage[] = [
             question: 'Combien font 8 × 9 ?',
             options: ['64', '72', '81', '63'],
             correctIndex: 1,
-            explanation: '8 × 9 = 72.',
+            explanation: '8 paquets de 9 font 72 (car 8 × 10 = 80, puis 80 − 8 = 72).',
           },
           {
             question: 'On range 45 cahiers par piles de 5. Combien de piles obtient-on ?',
@@ -1307,13 +1307,13 @@ export const STAGES_PRIMAIRE_AND_CO: AcademicStage[] = [
         question: 'Quel est le résultat de 7 × 8 ?',
         options: ['54', '56', '64', '49'],
         correctIndex: 1,
-        explanation: '7 × 8 = 56.',
+        explanation: '7 × 8 = 56 : on additionne 8 sept fois (ou 7 × 7 = 49 + 7 = 56).',
       },
       {
         question: '63 billes partagées entre 9 enfants donnent combien par enfant ?',
         options: ['6', '8', '7', '9'],
         correctIndex: 2,
-        explanation: '63 ÷ 9 = 7.',
+        explanation: '63 ÷ 9 = 7 billes par enfant, car la table de 9 donne 9 × 7 = 63.',
       },
       {
         question: 'Un terrain carré mesure 12 m de côté. Quel est son périmètre ?',

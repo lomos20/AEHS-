@@ -1,367 +1,406 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  DollarSign,
-  ShieldAlert,
-  Building2,
-  TrendingUp,
-  Sparkles,
-  CheckCircle2,
-  Bell,
-  Scale,
-  ArrowRight,
-  RefreshCw,
-  Landmark,
-  FileText,
   AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Scale,
+  ShieldCheck,
+  TrendingUp,
 } from 'lucide-react';
 
-interface RegulatoryAlert {
-  id: string;
-  source: 'DGI' | 'BCC' | 'CNSS' | 'ZLECAf' | 'OHADA';
-  title: string;
-  date: string;
-  impactSummary: string;
-  appliedSettings: {
-    caAnnuel?: number;
-    tauxIbp?: number;
-    tauxCnssPatronal?: number;
-    secteur?: 'commerce' | 'industrie' | 'services';
-  };
+interface FiscalVersion {
+  id: 'lf_2024' | 'lf_2025' | 'lf_2026';
+  label: string;
+  effectiveDate: string;
+  tvaPct: number;
+  ibpPct: number;
+  minIbpTurnoverPct: number;
+  cnssEmployeePct: number;
+  cnssEmployerPct: number;
+  onemEmployerPct: number;
+  iprExemptionMonthlyCdf: number;
+  latePenaltyPct: number;
+  note: string;
 }
 
-const REGULATORY_ALERTS: RegulatoryAlert[] = [
+const FISCAL_VERSIONS: FiscalVersion[] = [
   {
-    id: 'reg_dgi_1',
-    source: 'DGI',
-    title: 'Circulaire DGI 2026 : Télédéclaration IBP & TVA pour PME',
-    date: 'Mise à jour récente',
-    impactSummary: 'Taux IBP maintenu à 30% sur bénéfices réels. Déclaration obligatoire avant le 30 avril avec acompte de 20%.',
-    appliedSettings: { tauxIbp: 0.30, secteur: 'services' },
+    id: 'lf_2026',
+    label: 'Loi de Finances 2026 (Pédagogique)',
+    effectiveDate: '01/01/2026',
+    tvaPct: 16,
+    ibpPct: 30,
+    minIbpTurnoverPct: 1,
+    cnssEmployeePct: 5,
+    cnssEmployerPct: 13,
+    onemEmployerPct: 0.2,
+    iprExemptionMonthlyCdf: 162000,
+    latePenaltyPct: 10,
+    note: 'Télédéclaration DGI/CNSS généralisée ; barème pédagogique aligné sur les taux standards en vigueur à confirmer au Journal Officiel.',
   },
   {
-    id: 'reg_bcc_1',
-    source: 'BCC',
-    title: 'Banque Centrale du Congo : Taux Directeur fixé à 25%',
-    date: 'Comité de Politique Monétaire',
-    impactSummary: 'Maintien de la stabilité du Franc Congolais. Resserrement de liquidité bancaire : privilégier l’autofinancement.',
-    appliedSettings: { caAnnuel: 65000000 },
+    id: 'lf_2025',
+    label: 'Loi de Finances 2025',
+    effectiveDate: '01/01/2025',
+    tvaPct: 16,
+    ibpPct: 30,
+    minIbpTurnoverPct: 1,
+    cnssEmployeePct: 5,
+    cnssEmployerPct: 13,
+    onemEmployerPct: 0.2,
+    iprExemptionMonthlyCdf: 162000,
+    latePenaltyPct: 10,
+    note: 'Référentiel antérieur conservé pour les exercices clos en 2025 et les contrôles comparatifs.',
   },
   {
-    id: 'reg_cnss_1',
-    source: 'CNSS',
-    title: 'CNSS RDC : Contrôle de conformité sociale & SMIG',
-    date: 'Réglementation Travail',
-    impactSummary: 'Cotisation patronale 13% et salariale 5%. Affiliation de l’ensemble des contractuels sous peine de pénalités de 10%.',
-    appliedSettings: { tauxCnssPatronal: 0.13 },
-  },
-  {
-    id: 'reg_zlecaf_1',
-    source: 'ZLECAf',
-    title: 'ZLECAf : Accord Commercial Préférentiel pour l’Industrie',
-    date: 'Droit des Affaires Africain',
-    impactSummary: 'Droits de douane abaissés à 0% sur produits transformés d’origine congolaise exportés vers la SADC et la CEMAC.',
-    appliedSettings: { secteur: 'industrie', caAnnuel: 120000000 },
+    id: 'lf_2024',
+    label: 'Loi de Finances 2024',
+    effectiveDate: '01/01/2024',
+    tvaPct: 16,
+    ibpPct: 30,
+    minIbpTurnoverPct: 1,
+    cnssEmployeePct: 5,
+    cnssEmployerPct: 13,
+    onemEmployerPct: 0.2,
+    iprExemptionMonthlyCdf: 162000,
+    latePenaltyPct: 10,
+    note: 'Référentiel historique 2024 utile pour la révision comptable et la régularisation d’exercices antérieurs.',
   },
 ];
 
+const DECLARATION_CALENDAR = [
+  { deadline: 'Le 10 de chaque mois', obligation: 'CNSS (cotisations sociales 5 % + 13 %)', authority: 'CNSS' },
+  { deadline: 'Le 15 de chaque mois', obligation: 'TVA mensuelle, IPR retenu à la source, ONEM & INPP', authority: 'DGI / ONEM / INPP' },
+  { deadline: 'Avant le 30 avril', obligation: 'Déclaration annuelle IBP & dépôt des états financiers SYSCOHADA', authority: 'DGI / Guichet Unique' },
+  { deadline: 'Acomptes provisionnels', obligation: 'Versement des acomptes IBP selon le régime fiscal applicable', authority: 'DGI' },
+];
+
+// Calcul pédagogique progressif mensuel de l'IPR (CDF)
+function computeMonthlyIprCdf(taxableMonthlyCdf: number): number {
+  const b1 = 162000;
+  const b2 = 1800000;
+  const b3 = 3600000;
+  let tax = 0;
+  if (taxableMonthlyCdf > b1) {
+    tax += (Math.min(taxableMonthlyCdf, b2) - b1) * 0.03;
+  }
+  if (taxableMonthlyCdf > b2) {
+    tax += (Math.min(taxableMonthlyCdf, b3) - b2) * 0.15;
+  }
+  if (taxableMonthlyCdf > b3) {
+    tax += (taxableMonthlyCdf - b3) * 0.30;
+  }
+  // Plafonnement pédagogique à 30% du brut imposable
+  return Math.round(Math.min(tax, taxableMonthlyCdf * 0.3));
+}
+
 export const RdcTaxAndZlecafSimulator: React.FC = () => {
-  const [caAnnuel, setCaAnnuel] = useState<number>(50000000); // 50 millions CDF
-  const [secteur, setSecteur] = useState<'commerce' | 'industrie' | 'services'>('commerce');
-  const [effectif, setEffectif] = useState<number>(12);
-  const [tauxIbp, setTauxIbp] = useState<number>(0.30);
-  const [tauxCnssPatronal, setTauxCnssPatronal] = useState<number>(0.13);
-  const [activeAlertId, setActiveAlertId] = useState<string | null>(null);
+  const [versionId, setVersionId] = useState<FiscalVersion['id']>('lf_2026');
+  const [annualTurnoverCdf, setAnnualTurnoverCdf] = useState<number>(80_000_000);
+  const [deductiblePurchasesCdf, setDeductiblePurchasesCdf] = useState<number>(42_000_000);
+  const [operatingExpensesCdf, setOperatingExpensesCdf] = useState<number>(18_000_000);
+  const [headcount, setHeadcount] = useState<number>(8);
+  const [avgMonthlyGrossCdf, setAvgMonthlyGrossCdf] = useState<number>(650_000);
+  const [includeExpatIere, setIncludeExpatIere] = useState<boolean>(false);
+  const [monthsLate, setMonthsLate] = useState<number>(0);
 
-  const [simulationResult, setSimulationResult] = useState<{
-    tva: number;
-    ibp: number;
-    cnssEmployeur: number;
-    cnssSalarie: number;
-    patente: number;
-    netRestant: number;
-    pourcentagePrelevement: number;
-  } | null>(null);
+  const version = useMemo(
+    () => FISCAL_VERSIONS.find((v) => v.id === versionId) || FISCAL_VERSIONS[0],
+    [versionId]
+  );
 
-  const handleCalculate = (
-    ca = caAnnuel,
-    sec = secteur,
-    eff = effectif,
-    ibpTaux = tauxIbp,
-    cnssTaux = tauxCnssPatronal
-  ) => {
-    const tva = ca * 0.16;
-    const ibp = ca * ibpTaux;
-    const salaireMoyenAnnuel = 150000 * 12; // 150 000 CDF / mois
-    const cnssEmployeur = eff * salaireMoyenAnnuel * cnssTaux;
-    const cnssSalarie = eff * salaireMoyenAnnuel * 0.05;
-    const patente = ca > 100000000 ? 500000 : 200000;
-    const totalImpots = ibp + patente + cnssEmployeur;
-    const netRestant = Math.max(0, ca - totalImpots);
-    const pourcentagePrelevement = Math.round((totalImpots / ca) * 100);
+  // INPP taux pédagogique selon taille de l'effectif (3% <= 50, 2% 51-300, 1% > 300)
+  const inppPct = headcount > 300 ? 1 : headcount > 50 ? 2 : 3;
 
-    setSimulationResult({
-      tva,
-      ibp,
-      cnssEmployeur,
-      cnssSalarie,
-      patente,
-      netRestant,
-      pourcentagePrelevement,
-    });
-  };
+  const calc = useMemo(() => {
+    const tvaCollected = annualTurnoverCdf * (version.tvaPct / 100);
+    const tvaDeductible = deductiblePurchasesCdf * (version.tvaPct / 100);
+    const tvaNetPayable = Math.max(0, tvaCollected - tvaDeductible);
+    const tvaCredit = Math.max(0, tvaDeductible - tvaCollected);
 
-  const applyRegulatoryAlert = (alert: RegulatoryAlert) => {
-    setActiveAlertId(alert.id);
-    let nextCa = caAnnuel;
-    let nextSec = secteur;
-    let nextIbp = tauxIbp;
-    let nextCnss = tauxCnssPatronal;
+    const monthlyPayrollGross = headcount * avgMonthlyGrossCdf;
+    const annualPayrollGross = monthlyPayrollGross * 12;
 
-    if (alert.appliedSettings.caAnnuel) {
-      nextCa = alert.appliedSettings.caAnnuel;
-      setCaAnnuel(nextCa);
-    }
-    if (alert.appliedSettings.secteur) {
-      nextSec = alert.appliedSettings.secteur;
-      setSecteur(nextSec);
-    }
-    if (alert.appliedSettings.tauxIbp !== undefined) {
-      nextIbp = alert.appliedSettings.tauxIbp;
-      setTauxIbp(nextIbp);
-    }
-    if (alert.appliedSettings.tauxCnssPatronal !== undefined) {
-      nextCnss = alert.appliedSettings.tauxCnssPatronal;
-      setTauxCnssPatronal(nextCnss);
-    }
+    const cnssEmployeeAnnual = annualPayrollGross * (version.cnssEmployeePct / 100);
+    const cnssEmployerAnnual = annualPayrollGross * (version.cnssEmployerPct / 100);
+    const onemAnnual = annualPayrollGross * (version.onemEmployerPct / 100);
+    const inppAnnual = annualPayrollGross * (inppPct / 100);
 
-    handleCalculate(nextCa, nextSec, effectif, nextIbp, nextCnss);
-  };
+    const monthlyTaxablePerWorker = Math.max(
+      0,
+      avgMonthlyGrossCdf * (1 - version.cnssEmployeePct / 100)
+    );
+    const iprPerWorkerMonthly = computeMonthlyIprCdf(monthlyTaxablePerWorker);
+    const iprAnnualTotal = iprPerWorkerMonthly * headcount * 12;
+    const iereAnnual = includeExpatIere ? annualPayrollGross * 0.0625 : 0; // estimation pédagogique 25% sur part expat (25% masse)
+
+    const accountingProfit = Math.max(
+      0,
+      annualTurnoverCdf -
+        deductiblePurchasesCdf -
+        operatingExpensesCdf -
+        annualPayrollGross -
+        cnssEmployerAnnual -
+        onemAnnual -
+        inppAnnual
+    );
+    const ibpTheoretical = accountingProfit * (version.ibpPct / 100);
+    const ibpMinimum = annualTurnoverCdf * (version.minIbpTurnoverPct / 100);
+    const ibpDue = Math.max(ibpTheoretical, ibpMinimum);
+
+    const baseFiscalSocial =
+      tvaNetPayable +
+      ibpDue +
+      cnssEmployerAnnual +
+      onemAnnual +
+      inppAnnual +
+      iereAnnual;
+    const latePenalty =
+      monthsLate > 0 ? baseFiscalSocial * ((version.latePenaltyPct / 100) + 0.01 * monthsLate) : 0;
+
+    return {
+      tvaCollected,
+      tvaDeductible,
+      tvaNetPayable,
+      tvaCredit,
+      annualPayrollGross,
+      cnssEmployeeAnnual,
+      cnssEmployerAnnual,
+      onemAnnual,
+      inppAnnual,
+      iprPerWorkerMonthly,
+      iprAnnualTotal,
+      iereAnnual,
+      accountingProfit,
+      ibpTheoretical,
+      ibpMinimum,
+      ibpDue,
+      latePenalty,
+      totalEmployerCharge: baseFiscalSocial + latePenalty,
+      netWorkerMonthly: Math.max(
+        0,
+        avgMonthlyGrossCdf - avgMonthlyGrossCdf * (version.cnssEmployeePct / 100) - iprPerWorkerMonthly
+      ),
+    };
+  }, [
+    annualTurnoverCdf,
+    deductiblePurchasesCdf,
+    operatingExpensesCdf,
+    headcount,
+    avgMonthlyGrossCdf,
+    includeExpatIere,
+    monthsLate,
+    version,
+    inppPct,
+  ]);
+
+  const fmt = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} CDF`;
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-amber-900 via-orange-900 to-slate-900 text-white p-6 rounded-3xl shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 opacity-10 p-8 pointer-events-none">
-          <Building2 className="w-64 h-64" />
-        </div>
-        <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 bg-amber-800/80 text-amber-200 px-3 py-1 rounded-full text-xs font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5" /> Veille Réglementaire Active & Simulateur RDC
+    <div className="space-y-5">
+      {/* Header + Version Selector */}
+      <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 sm:p-6 space-y-4 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+              Module 80 · Simulateur fiscal et social versionné (RDC)
+            </div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              TVA, IBP, IPR, CNSS, ONEM, INPP, Échéances & Régularisations
+            </h2>
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Modélisation complète selon la version réglementaire choisie · {version.effectiveDate} · {version.note}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Simulateur Fiscal & Social Exhaustif RDC (DGI, DGRAD, IBP, CNSS & ZLECAf)
-          </h2>
-          <p className="text-amber-200 text-xs sm:text-sm mt-2 leading-relaxed">
-            Actualisé selon la Loi de Finances congolaise, les directives de la Banque Centrale du Congo (BCC) et l'Acte Uniforme OHADA révisé.
-          </p>
+          <select
+            value={versionId}
+            onChange={(e) => setVersionId(e.target.value as FiscalVersion['id'])}
+            className="min-h-[42px] px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
+          >
+            {FISCAL_VERSIONS.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Mandatory distinction: pedagogical simulation vs real tax filing */}
+        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" />
+          <div>
+            <strong>Distinction obligatoire : calcul pédagogique ≠ déclaration fiscale réelle.</strong>{' '}
+            Cet outil permet de s’entraîner et de comprendre les mécanismes fiscaux et sociaux congolais. Avant tout dépôt officiel auprès de la DGI, de la CNSS, de l’ONEM ou de l’INPP, faites valider les taux, exonérations sectorielles et formulaires actualisés par un expert-comptable agréé.
+          </div>
         </div>
       </div>
 
-      {/* Live Regulatory Watch Ticker */}
-      <div className="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/60 rounded-3xl p-5 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold">
-              <Bell className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                Fil de Veille Réglementaire & Fiscale en Direct
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                Alertes automatiques actualisées (DGI, BCC, CNSS, ZLECAf) — Cliquez pour simuler l'impact immédiat
-              </p>
-            </div>
-          </div>
-          <span className="hidden sm:inline-block text-[10px] uppercase font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-md">
-            ● Veille Active
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {REGULATORY_ALERTS.map((alert) => (
-            <div
-              key={alert.id}
-              className={`p-4 rounded-2xl border transition-all text-xs flex flex-col justify-between space-y-2.5 ${
-                activeAlertId === alert.id
-                  ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/40 shadow-sm ring-2 ring-amber-500/20'
-                  : 'border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
-                  <span className="text-amber-700 dark:text-amber-400 font-mono">
-                    [{alert.source}] {alert.date}
-                  </span>
-                  {activeAlertId === alert.id && (
-                    <span className="text-amber-600 font-bold">Scénario actif</span>
-                  )}
-                </div>
-                <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
-                  {alert.title}
-                </h4>
-                <p className="text-slate-600 dark:text-slate-300 mt-1 text-[11px] leading-relaxed">
-                  {alert.impactSummary}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => applyRegulatoryAlert(alert)}
-                className="w-full py-1.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <span>Appliquer ce scénario réglementaire</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Simulator Inputs & Results Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Input Parameters */}
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm space-y-4 lg:col-span-1">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-amber-600" /> Paramètres Entreprise
+      {/* Interactive Inputs & Live Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Controls */}
+        <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-4 shadow-xs">
+          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <Scale className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+            <span>Hypothèses d’exploitation</span>
           </h3>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Chiffre d'Affaires Annuel (CDF)
-            </label>
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Chiffre d’affaires HT annuel (CDF)</span>
             <input
               type="number"
-              value={caAnnuel}
-              onChange={(e) => setCaAnnuel(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              min={0}
+              value={annualTurnoverCdf}
+              onChange={(e) => setAnnualTurnoverCdf(Math.max(0, Number(e.target.value) || 0))}
+              className="w-full px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Secteur d'Activité
-            </label>
-            <select
-              value={secteur}
-              onChange={(e) => setSecteur(e.target.value as any)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-            >
-              <option value="commerce">Commerce Général & Distribution</option>
-              <option value="industrie">Industrie & Transformation (ZLECAf)</option>
-              <option value="services">Services, Audit & Conseil Informatique</option>
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Effectif Salariés Déclarés
-            </label>
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Achats HT avec TVA déductible (CDF)</span>
             <input
               type="number"
-              value={effectif}
-              onChange={(e) => setEffectif(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              min={0}
+              value={deductiblePurchasesCdf}
+              onChange={(e) => setDeductiblePurchasesCdf(Math.max(0, Number(e.target.value) || 0))}
+              className="w-full px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]"
             />
+          </label>
+
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Autres charges d’exploitation (CDF)</span>
+            <input
+              type="number"
+              min={0}
+              value={operatingExpensesCdf}
+              onChange={(e) => setOperatingExpensesCdf(Math.max(0, Number(e.target.value) || 0))}
+              className="w-full px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1 text-xs">
+              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Effectif</span>
+              <input
+                type="number"
+                min={0}
+                max={2000}
+                value={headcount}
+                onChange={(e) => setHeadcount(Math.max(0, Math.min(2000, Number(e.target.value) || 0)))}
+                className="w-full px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Salaire brut/mois</span>
+              <input
+                type="number"
+                min={0}
+                value={avgMonthlyGrossCdf}
+                onChange={(e) => setAvgMonthlyGrossCdf(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-3 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </label>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Taux IBP Légale ({tauxIbp * 100}%)
-            </label>
+          <label className="block space-y-1 text-xs">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              Simulation de régularisation (mois de retard : {monthsLate})
+            </span>
             <input
               type="range"
-              min="0.10"
-              max="0.40"
-              step="0.05"
-              value={tauxIbp}
-              onChange={(e) => setTauxIbp(Number(e.target.value))}
+              min={0}
+              max={12}
+              value={monthsLate}
+              onChange={(e) => setMonthsLate(Number(e.target.value))}
               className="w-full"
             />
-          </div>
+          </label>
 
-          <button
-            type="button"
-            onClick={() => handleCalculate()}
-            className="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-xs font-semibold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <DollarSign className="w-4 h-4" /> Recalculer l’impact financier
-          </button>
+          <label className="flex items-center gap-2 text-xs text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeExpatIere}
+              onChange={(e) => setIncludeExpatIere(e.target.checked)}
+            />
+            <span>Inclure simulation IERE (part personnel expatrié)</span>
+          </label>
         </div>
 
-        {/* Results Panel */}
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm space-y-4 lg:col-span-2">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-emerald-600" /> Bilan Prévisionnel Fiscal & Social
-          </h3>
+        {/* Results */}
+        <div className="lg:col-span-2 space-y-5">
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-4 shadow-xs">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Synthèse fiscale & sociale annuelle ({version.id.toUpperCase()})</span>
+            </h3>
 
-          {simulationResult ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                  <div className="text-[10px] text-slate-500 uppercase font-bold">IBP (Bénéfices RDC)</div>
-                  <div className="text-base font-bold text-red-600 mt-1">
-                    {simulationResult.ibp.toLocaleString()} CDF
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">Taux : {tauxIbp * 100}%</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {[
+                { label: `TVA nette à reverser (${version.tvaPct} %)`, value: fmt(calc.tvaNetPayable), sub: calc.tvaCredit > 0 ? `Crédit TVA : ${fmt(calc.tvaCredit)}` : `Collectée ${fmt(calc.tvaCollected)}` },
+                { label: `IBP estimé (${version.ibpPct} % / min ${version.minIbpTurnoverPct} % CA)`, value: fmt(calc.ibpDue), sub: `Résultat av. impôt : ${fmt(calc.accountingProfit)}` },
+                { label: `CNSS employeur (${version.cnssEmployerPct} %)`, value: fmt(calc.cnssEmployerAnnual), sub: `Salariés (${version.cnssEmployeePct} %) : ${fmt(calc.cnssEmployeeAnnual)}` },
+                { label: `INPP (${inppPct} %) & ONEM (${version.onemEmployerPct} %)`, value: fmt(calc.inppAnnual + calc.onemAnnual), sub: `INPP ${inppPct} % selon effectif (${headcount})` },
+                { label: 'IPR retenu à la source (salariés)', value: fmt(calc.iprAnnualTotal), sub: `${fmt(calc.iprPerWorkerMonthly)} / salarié / mois` },
+                { label: 'Salaire net moyen mensuel', value: fmt(calc.netWorkerMonthly), sub: `Sur brut : ${fmt(avgMonthlyGrossCdf)}` },
+              ].map((row) => (
+                <div key={row.label} className="rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-3.5 space-y-1">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">{row.label}</div>
+                  <div className="text-sm font-bold font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">{row.value}</div>
+                  <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">{row.sub}</div>
                 </div>
-
-                <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                  <div className="text-[10px] text-slate-500 uppercase font-bold">TVA Collectée (16%)</div>
-                  <div className="text-base font-bold text-blue-600 mt-1">
-                    {simulationResult.tva.toLocaleString()} CDF
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">Neutre si déductible</div>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                  <div className="text-[10px] text-slate-500 uppercase font-bold">CNSS Patronale (13%)</div>
-                  <div className="text-base font-bold text-amber-600 mt-1">
-                    {simulationResult.cnssEmployeur.toLocaleString()} CDF
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{effectif} salariés</div>
-                </div>
-              </div>
-
-              {/* Net Cash Remaining */}
-              <div className="bg-emerald-50 dark:bg-emerald-950/40 p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs text-emerald-800 dark:text-emerald-300 font-bold">
-                    Trésorerie Nette Estimée après Charges Fiscales & Sociales
-                  </div>
-                  <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">
-                    {simulationResult.netRestant.toLocaleString()} CDF
-                  </div>
-                  <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-1">
-                    Prélèvement fiscal & social total : {simulationResult.pourcentagePrelevement}% du chiffre d'affaires
-                  </p>
-                </div>
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 shrink-0" />
-              </div>
-
-              {/* Advice */}
-              <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
-                <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Scale className="w-3.5 h-3.5 text-amber-600" /> Recommandation de Gestion Patronale :
-                </div>
-                <p>
-                  Dans l'environnement économique de Kinshasa et des provinces, provisionnez chaque mois 1/12e de l'IBP et anticipez le paiement CNSS avant le 10 de chaque mois pour éviter les majorations de retard de 10%.
-                </p>
-              </div>
+              ))}
             </div>
-          ) : (
-            <div className="text-center py-12 text-slate-400 text-xs space-y-3">
-              <Building2 className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
-              <p>Renseignez vos données ou appliquez une alerte de veille ci-dessus pour calculer l'impact net.</p>
-              <button
-                type="button"
-                onClick={() => handleCalculate()}
-                className="px-4 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold cursor-pointer"
-              >
-                Lancer la première simulation
-              </button>
+
+            <div className="rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] border border-[#0F4C81]/20 dark:border-[#38BDF8]/30 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
+                  Décaissement total employeur estimé (incl. TVA nette & pénalités éventuelles)
+                </div>
+                <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
+                  {fmt(calc.totalEmployerCharge)}
+                </div>
+                {calc.latePenalty > 0 && (
+                  <div className="text-xs text-rose-700 dark:text-rose-300 font-semibold">
+                    Dont régularisation / pénalités estimées ({monthsLate} mois) : {fmt(calc.latePenalty)}
+                  </div>
+                )}
+              </div>
+              <CheckCircle2 className="w-7 h-7 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
             </div>
-          )}
+          </div>
+
+          {/* Calendar & Deadlines */}
+          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-3 shadow-xs">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
+              <span>Calendrier indicatif des déclarations & échéances (RDC)</span>
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8]">
+                    <th className="py-2 pr-3 font-semibold">Échéance</th>
+                    <th className="py-2 pr-3 font-semibold">Obligation</th>
+                    <th className="py-2 font-semibold">Organisme</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D9E1EC] dark:divide-[#243146]">
+                  {DECLARATION_CALENDAR.map((d) => (
+                    <tr key={d.obligation}>
+                      <td className="py-2.5 pr-3 font-mono font-semibold text-[#0F4C81] dark:text-[#38BDF8] whitespace-nowrap">{d.deadline}</td>
+                      <td className="py-2.5 pr-3 text-[#0F172A] dark:text-[#F1F5F9]">{d.obligation}</td>
+                      <td className="py-2.5 text-[#475569] dark:text-[#94A3B8] whitespace-nowrap">{d.authority}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                Vérifiez les éventuelles prorogations d’échéances ou régimes synthétiques (ex. impôt sur le revenu des micro-entreprises) publiés par la DGI.
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -58,6 +58,12 @@ import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
 import { shuffleLessonExerciseWithBag } from '../engine/assessmentEngineV2';
 import { inferMisconceptionId, getMisconceptionMeta } from '../engine/errorTaxonomy';
 import { recordErrorAttemptLocal } from '../utils/tutorDiagnostics';
+import { evaluateMasteryStatus } from '../utils/competencyMasteryEngine';
+import {
+  recordLearnerAttempt,
+  syncCompetencyProgress,
+  syncLearnerSubmission,
+} from '../utils/learnerRecordSync';
 import {
   ArrowLeft,
   Clock,
@@ -1133,6 +1139,43 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       trackRemediationOutcomeMetric(isCorrect);
     }
 
+    const elapsedSec = Math.max(5, Math.min(600, focusSeconds || 25));
+    const conf = drillConfidence[drillIdx] || 'hesite';
+    const nextCompRecord = evaluateMasteryStatus({
+      observation: {
+        competencyId: `${course.id}_${comp}`,
+        correct: isCorrect,
+        resolutionSeconds: elapsedSec,
+        explained: false,
+        applied: false,
+        novelProblem: practiceRoundSeed > 0,
+        confidence: conf,
+        observedAtIso: new Date().toISOString(),
+      },
+    });
+    void recordLearnerAttempt({
+      kind: 'exercise',
+      refId: ex.id,
+      stageId: stage.id,
+      competencyId: nextCompRecord.competencyId,
+      scorePct: isCorrect ? 100 : 25,
+      assisted: false,
+      rubricVersion: 'classroom_qcm_v2',
+    });
+    void syncCompetencyProgress({
+      competencyId: nextCompRecord.competencyId,
+      attempts: nextCompRecord.attempts,
+      successfulAttempts: isCorrect ? 1 : 0,
+      masteryLevel: nextCompRecord.successRate,
+      retentionScore: nextCompRecord.forgetResistanceScore,
+      status:
+        nextCompRecord.status === 'maitrise' || nextCompRecord.status === 'memorie_durable'
+          ? 'mastered'
+          : nextCompRecord.status === 'comprehension'
+          ? 'provisional'
+          : 'learning',
+    });
+
     if (!isCorrect) {
       const chosenOptionText = ex.options[drillAnswers[drillIdx]] || '';
       const inferredMiscId = inferMisconceptionId(course.id, chosenOptionText);
@@ -1144,7 +1187,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         skillId: `${course.id}_${activeSession.id}`,
         stem: ex.question,
         givenAnswer: chosenOptionText,
-        timeSec: Math.max(5, Math.min(600, focusSeconds || 25)),
+        timeSec: elapsedSec,
         misconceptionId: inferredMiscId,
         createdAtIso: new Date().toISOString(),
       });
@@ -1211,6 +1254,15 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       if (remediationCompetencies.includes(comp)) {
         trackRemediationOutcomeMetric(passed);
       }
+      void recordLearnerAttempt({
+        kind: 'exercise',
+        refId: ex.id,
+        stageId: stage.id,
+        competencyId: `${course.id}_${comp}`,
+        scorePct: detResult.scorePct ?? (passed ? 100 : 15),
+        assisted: false,
+        rubricVersion: 'classroom_manual_det_v2',
+      });
       if (!passed) {
         recordErrorAttemptLocal({
           id: `err_${course.id}_${activeSession.id}_${drillIdx}_${Date.now()}`,
@@ -1324,6 +1376,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       if (remediationCompetencies.includes(comp)) {
         trackRemediationOutcomeMetric(passed);
       }
+
+      void recordLearnerAttempt({
+        kind: 'exercise',
+        refId: ex.id,
+        stageId: stage.id,
+        competencyId: `${course.id}_${comp}`,
+        scorePct: typeof data.scorePct === 'number' ? data.scorePct : passed ? 85 : 30,
+        assisted: true,
+        rubricVersion: 'classroom_manual_ai_v2',
+      });
 
       if (!passed) {
         recordErrorAttemptLocal({
@@ -1665,10 +1727,28 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
           ok: true,
           msg: `Calcul exact validé ! (${val.toLocaleString()} ${scenario.unit || ''}). Démarche parfaitement maîtrisée.`,
         });
+        void recordLearnerAttempt({
+          kind: 'practice',
+          refId: course.id,
+          stageId: stage.id,
+          competencyId: `practice_${course.id}`,
+          scorePct: 100,
+          assisted: false,
+          rubricVersion: 'practice_num_v2',
+        });
         if (onCompletePractice && !isPracticeDone) {
           onCompletePractice(course.id);
         }
       } else {
+        void recordLearnerAttempt({
+          kind: 'practice',
+          refId: course.id,
+          stageId: stage.id,
+          competencyId: `practice_${course.id}`,
+          scorePct: 30,
+          assisted: false,
+          rubricVersion: 'practice_num_v2',
+        });
         setPracticeResult({
           ok: false,
           msg: `Résultat inexact (${val.toLocaleString()}). Votre calcul s'écarte de la valeur attendue. Recommencez méthodiquement.`,
@@ -1684,10 +1764,28 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
           ok: true,
           msg: 'Décision managériale exacte ! Votre choix est conforme aux meilleures pratiques et aux normes.',
         });
+        void recordLearnerAttempt({
+          kind: 'practice',
+          refId: course.id,
+          stageId: stage.id,
+          competencyId: `practice_${course.id}`,
+          scorePct: 100,
+          assisted: false,
+          rubricVersion: 'practice_choice_v2',
+        });
         if (onCompletePractice && !isPracticeDone) {
           onCompletePractice(course.id);
         }
       } else {
+        void recordLearnerAttempt({
+          kind: 'practice',
+          refId: course.id,
+          stageId: stage.id,
+          competencyId: `practice_${course.id}`,
+          scorePct: 25,
+          assisted: false,
+          rubricVersion: 'practice_choice_v2',
+        });
         setPracticeResult({
           ok: false,
           msg: 'Ce choix n’est pas optimal ou comporte un risque juridique/financier. Analysez la situation à nouveau.',
@@ -1724,6 +1822,26 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         submittedAt: nowIso,
         feedback: evalRes.feedback,
         rubric: rubricData,
+      });
+      void syncLearnerSubmission({
+        kind: 'practice_text',
+        refId: course.id,
+        title: `Travail Pratique — ${course.name}`,
+        excerpt: practiceTextInput,
+        scorePct: evalRes.scorePct,
+        wordCount: evalRes.wordCount,
+        version: 1,
+        gradingSource: evalRes.gradingSource,
+        rubricSummary: evalRes.feedback,
+      });
+      void recordLearnerAttempt({
+        kind: 'practice',
+        refId: course.id,
+        stageId: stage.id,
+        competencyId: `practice_${course.id}`,
+        scorePct: evalRes.scorePct,
+        assisted: false,
+        rubricVersion: 'practice_text_v2',
       });
       if (evalRes.passed) {
         setPracticeResult({

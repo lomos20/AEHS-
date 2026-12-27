@@ -19,6 +19,7 @@ import {
   buildProvisionalCognitiveProfile,
   type ProvisionalCognitiveProfile,
 } from '../utils/cognitiveReasoningEngine';
+import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
 import {
   Award,
   CheckCircle2,
@@ -149,17 +150,26 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-function shuffleQuestionOptions(q: QuizQuestion): QuizQuestion {
-  const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctIndex }));
-  const shuffled = shuffleArray(indexed);
+function shuffleQuestionOptions(
+  q: QuizQuestion,
+  bag?: PositionBag,
+  seed?: number
+): QuizQuestion {
+  const safeIdx = Math.max(0, Math.min(q.correctIndex, q.options.length - 1));
+  const correct = q.options[safeIdx];
+  const distractors = q.options.filter((_, idx) => idx !== safeIdx);
+  const localSeed = seed ?? hashSeed(q.question);
+  const targetBag = bag ?? new PositionBag();
+  const pos = targetBag.next(q.options.length, localSeed);
+  const placed = placeCorrect(correct, distractors, pos, localSeed + 23);
   return {
     ...q,
-    options: shuffled.map((item) => item.text),
-    correctIndex: shuffled.findIndex((item) => item.isCorrect),
+    options: placed.options,
+    correctIndex: placed.correctIndex,
   };
 }
 
-function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQuestion[] {
+function generateDynamicIQPool(stage: AcademicStage, seedOffset: number, bag?: PositionBag): QuizQuestion[] {
   const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
   if (stage.category === 'maternelle') {
@@ -175,6 +185,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
     const perGroup = randInt(2, 3);
     const prod = groups * perGroup;
 
+    const localBag = bag ?? new PositionBag();
     const templates: QuizQuestion[] = [
       shuffleQuestionOptions({
         question: `[Éveil QI] Tu as ${formatFrenchCount(a1, 'cube bleu', 'cubes bleus')} et on te donne ${formatFrenchCount(b1, 'cube jaune', 'cubes jaunes')}. Combien de cubes as-tu en tout ?`,
@@ -188,7 +199,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `${a1} + ${b1} = ${formatFrenchCount(sum, 'cube')} au total.`,
         difficulty: 'base',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 101),
       shuffleQuestionOptions({
         question: `[Éveil QI] Il y a ${formatFrenchCount(total, 'pomme')} dans le panier. Tu en manges ${formatFrenchCount(eaten, 'pomme')}. Combien en reste-t-il ?`,
         options: [
@@ -201,7 +212,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `${total} − ${eaten} = ${formatFrenchCount(left, 'pomme')} restantes.`,
         difficulty: 'base',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 102),
       shuffleQuestionOptions({
         question: `[Éveil QI] Tu ranges ${formatFrenchCount(groups, 'boîte')} avec ${formatFrenchCount(perGroup, 'bille')} dans chacune. Combien de billes y a-t-il au total ?`,
         options: [
@@ -214,7 +225,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `${groups} × ${perGroup} = ${formatFrenchCount(prod, 'bille')}.`,
         difficulty: 'base',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 103),
     ];
     return [templates[Math.abs(seedOffset + randInt(0, 2)) % templates.length]];
   }
@@ -232,6 +243,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
     const width = randInt(3, 8);
     const perim = 2 * (length + width);
 
+    const localBag = bag ?? new PositionBag();
     const templates: QuizQuestion[] = [
       shuffleQuestionOptions({
         question: `[Suite Logique QI] Trouve le nombre manquant : ${start} ; ${start + step} ; ${start + step * 2} ; ? ; ${start + step * 4}`,
@@ -240,7 +252,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `Chaque nombre augmente de +${step} : ${start + step * 2} + ${step} = ${n4}.`,
         difficulty: 'intermediaire',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 201),
       shuffleQuestionOptions({
         question: `[Calcul Pratique QI] Un cahier coûte ${unit} CDF. Combien paies-tu pour ${qty} cahiers ?`,
         options: [
@@ -253,7 +265,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `${qty} × ${unit} = ${cost} CDF.`,
         difficulty: 'intermediaire',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 202),
       shuffleQuestionOptions({
         question: `[Géométrie QI] Un jardin rectangulaire mesure ${length} m de long et ${width} m de large. Quel est son périmètre ?`,
         options: [
@@ -266,7 +278,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
         explanation: `Périmètre = 2 × (${length} + ${width}) = ${perim} m.`,
         difficulty: 'intermediaire',
         isDynamicIQ: true,
-      }),
+      }, localBag, seedOffset + 203),
     ];
     return [templates[Math.abs(seedOffset + randInt(0, 2)) % templates.length]];
   }
@@ -286,6 +298,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
   const dettesF = randInt(6, 15) * 1000000;
   const bfr = stocks + creances - dettesF;
 
+  const localBag = bag ?? new PositionBag();
   const templates: QuizQuestion[] = [
     shuffleQuestionOptions({
       question: `[Arbitrage Fiscal Chrono] Chiffre d’affaires = ${(ca / 1000000).toFixed(0)} M CDF, Charges déductibles = ${(charges / 1000000).toFixed(1)} M CDF. Avec un IBP à 30% (minimum 1% du CA), quel impôt est dû ?`,
@@ -299,7 +312,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
       explanation: `Résultat fiscal = ${(resImposable / 1000000).toFixed(1)} M CDF. 30% × résultat = ${(ibp / 1000000).toFixed(2)} M CDF (supérieur au minimum 1% du CA = ${((ca * 0.01) / 1000000).toFixed(2)} M CDF).`,
       difficulty: 'avance',
       isDynamicIQ: true,
-    }),
+    }, localBag, seedOffset + 301),
     shuffleQuestionOptions({
       question: `[Marge Commerciale QI] Un article est vendu ${prixVente.toLocaleString()} CDF et son coût d’achat est de ${coutAchat.toLocaleString()} CDF. Quel est le taux de marge sur prix de vente (arrondi) ?`,
       options: [
@@ -312,7 +325,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
       explanation: `Marge = ${prixVente.toLocaleString()} − ${coutAchat.toLocaleString()} = ${marge.toLocaleString()} CDF. Taux sur PV = ${marge.toLocaleString()} / ${prixVente.toLocaleString()} ≈ ${tauxMargePct}%.`,
       difficulty: 'avance',
       isDynamicIQ: true,
-    }),
+    }, localBag, seedOffset + 302),
     shuffleQuestionOptions({
       question: `[Trésorerie / BFR QI] Stocks = ${(stocks / 1000000).toFixed(0)} M CDF, Créances clients = ${(creances / 1000000).toFixed(0)} M CDF, Dettes fournisseurs = ${(dettesF / 1000000).toFixed(0)} M CDF. Quel est le BFR ?`,
       options: [
@@ -325,7 +338,7 @@ function generateDynamicIQPool(stage: AcademicStage, seedOffset: number): QuizQu
       explanation: `BFR = Stocks (${(stocks / 1000000).toFixed(0)} M) + Créances (${(creances / 1000000).toFixed(0)} M) − Dettes fournisseurs (${(dettesF / 1000000).toFixed(0)} M) = ${(bfr / 1000000).toFixed(0)} M CDF.`,
       difficulty: 'avance',
       isDynamicIQ: true,
-    }),
+    }, localBag, seedOffset + 303),
   ];
   return [templates[Math.abs(seedOffset + randInt(0, 2)) % templates.length]];
 }
@@ -487,9 +500,12 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
     const chosenCurated = [...unseen, ...olderSeen, ...fallback].slice(0, neededCurated);
     const computedFallbackNotice = unseen.length < neededCurated && olderSeen.length + unseen.length >= neededCurated;
 
-    const standardItems: ExamItem[] = chosenCurated.map((entry) => ({
+    const optionBag = new PositionBag();
+    const baseExamSeed = hashSeed(`${currentStage.id}_${attemptSeed}`);
+
+    const standardItems: ExamItem[] = chosenCurated.map((entry, idx) => ({
       kind: 'standard',
-      q: shuffleQuestionOptions(entry.q),
+      q: shuffleQuestionOptions(entry.q, optionBag, baseExamSeed + idx * 41),
       fingerprint: entry.fp,
       sourceLabel: entry.sourceLabel,
       mode: 'qcm',
@@ -497,7 +513,8 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
 
     const dynamicItems: ExamItem[] = generateDynamicIQPool(
       currentStage,
-      attemptSeed + Math.floor(Math.random() * 100)
+      attemptSeed + Math.floor(Math.random() * 100),
+      optionBag
     ).map((q) => ({
       kind: 'standard',
       q,

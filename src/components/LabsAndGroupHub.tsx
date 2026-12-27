@@ -23,6 +23,7 @@ import {
   VIRTUAL_WORLD_ROLES,
 } from '../data/labsAndCyberData';
 import { ActiveExerciseWorkbench } from './ActiveExerciseWorkbench';
+import { ScientificMathWorkbench } from './ScientificMathWorkbench';
 
 export type LabTab =
   | 'sciences'
@@ -987,6 +988,11 @@ export const LabsAndGroupHub: React.FC<LabsAndGroupHubProps> = ({
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+          {activeTab === 'sciences' && (
+            <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146]">
+              <ScientificMathWorkbench />
             </div>
           )}
         </div>

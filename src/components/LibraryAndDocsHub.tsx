@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthorshipAndJusticePanel } from './CivicAndFieldLabPanel';
+import { AcademicResearchPanel } from './AcademicResearchPanel';
 import {
   BookOpen,
   Search,
@@ -83,20 +84,21 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
   const documentsAccess = checkResourceSubTabAccess('documents', life, currentStage);
   const notebookAccess = checkResourceSubTabAccess('notebook', life, currentStage);
 
-  const tabAccessMap: Record<ResourceSubTab | 'knowledge_center', ReturnType<typeof checkResourceSubTabAccess>> = {
+  const tabAccessMap: Record<ResourceSubTab | 'knowledge_center' | 'research', ReturnType<typeof checkResourceSubTabAccess>> = {
     library: libraryAccess,
     documents: documentsAccess,
     notebook: notebookAccess,
     knowledge_center: { allowed: true, reason: '', requiredStageOrder: 1, requiredStageTitle: 'Palier 1 · 1re Année Maternelle' },
+    research: { allowed: true, reason: '', requiredStageOrder: 1, requiredStageTitle: 'Palier 1 · 1re Année Maternelle' },
   };
 
-  const firstUnlockedTab: ResourceSubTab | 'knowledge_center' = notebookAccess.allowed
+  const firstUnlockedTab: ResourceSubTab | 'knowledge_center' | 'research' = notebookAccess.allowed
     ? 'notebook'
     : documentsAccess.allowed
     ? 'documents'
     : 'knowledge_center';
 
-  const [activeTab, setActiveTab] = useState<'library' | 'documents' | 'notebook' | 'knowledge_center'>(() => {
+  const [activeTab, setActiveTab] = useState<'library' | 'documents' | 'notebook' | 'knowledge_center' | 'research'>(() => {
     const requested = initialTab || firstUnlockedTab;
     return tabAccessMap[requested]?.allowed ? requested : firstUnlockedTab;
   });
@@ -520,6 +522,18 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Knowledge Center</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('research')}
+              className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === 'research'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Recherche &amp; Livres</span>
             </button>
           </div>
         </div>
@@ -1513,6 +1527,8 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
           </div>
         </div>
       )}
+
+      {activeTab === 'research' && <AcademicResearchPanel />}
 
       <AuthorshipAndJusticePanel
         stageTitle={currentStage?.title || 'Académie AEHS'}

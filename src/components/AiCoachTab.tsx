@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Send,
   Bot,
@@ -26,6 +26,11 @@ import {
   loadErrorAttemptsLocal,
   TutorModeId,
 } from '../utils/tutorDiagnostics';
+import {
+  fetchRecentChatHistory,
+  retrieveRelevantChatContext,
+  saveChatHistoryTurn,
+} from '../utils/learnerRecordSync';
 import { AI_SPECIALIST_PROFILES } from '../config/aiSpecialistProfiles';
 
 interface AiCoachTabProps {
@@ -115,6 +120,34 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
   const [inputQuery, setInputQuery] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchRecentChatHistory(24).then((turns) => {
+      if (!active || turns.length === 0) return;
+      const relevant = turns
+        .filter((t) => t.channel === 'professor')
+        .slice(0, 12)
+        .reverse();
+      if (relevant.length === 0) return;
+      setMessages((prev) => {
+        if (prev.length > 1) return prev;
+        const restored: ChatMessage[] = relevant.map((t) => ({
+          sender: t.role === 'user' ? 'user' : 'ai',
+          personaLabel: t.role === 'assistant' ? 'Mémoire Professeur IA AEHS' : undefined,
+          text: t.content,
+          time: new Date(t.createdAtIso).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        }));
+        return [...prev, ...restored];
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [examDateIso, setExamDateIso] = useState<string>(() =>
     new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
@@ -208,15 +241,32 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
+    const cleanMessage = textToSend.trim();
+    const threadId = `professor_${currentStage.id}_${personaId}`;
+
     setMessages((prev) => [...prev, userMsg]);
     if (!queryText) setInputQuery('');
     setLoading(true);
 
+    void saveChatHistoryTurn({
+      threadId,
+      role: 'user',
+      channel: 'professor',
+      content: cleanMessage,
+      modality: 'text',
+    });
+
     try {
-      const history = messages.slice(-6).map((m) => ({
+      const relevantPast = retrieveRelevantChatContext(cleanMessage, 4).map((t) => ({
+        role: t.role === 'user' ? 'user' : 'model',
+        text: t.content,
+      }));
+      const liveRecent = messages.slice(-6).map((m) => ({
         role: m.sender === 'user' ? 'user' : 'model',
         text: m.text,
       }));
+      const history = [...relevantPast, ...liveRecent].slice(-8);
+
       const res = await fetch('/api/professor-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -227,7 +277,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
           age: life.age,
           stageTitle: currentStage.title,
           courseName: selectedCourseName,
-          message: textToSend.trim(),
+          message: cleanMessage,
           history,
           socraticStrict,
         }),
@@ -246,6 +296,13 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           },
         ]);
+        void saveChatHistoryTurn({
+          threadId,
+          role: 'assistant',
+          channel: 'professor',
+          content: String(data.reply),
+          modality: 'text',
+        });
         if (mode === 'transmettre' && data.transmettreValidated && onRewardCoins) {
           onRewardCoins(15, `Méthode AEHS Étape 4 — Transmission validée (${data.transmettreScore}/20)`);
         }

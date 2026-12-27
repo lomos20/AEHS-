@@ -35,6 +35,9 @@ import {
 import { OfficeAndEnglishLab } from './OfficeAndEnglishLab';
 import { SoftwareSupplyChainPanel } from './SoftwareSupplyChainPanel';
 import { ScratchpadCalculator } from './ScratchpadCalculator';
+import { exportSyscohadaPdf } from '../utils/syscohadaPdf';
+import { RdcTaxAndZlecafSimulator } from './RdcTaxAndZlecafSimulator';
+import { BusinessAcademyHub } from './BusinessAcademyHub';
 
 interface LegalModelDoc {
   id: string;
@@ -87,6 +90,8 @@ const LEGAL_MODELS: LegalModelDoc[] = [
 export type ProfessionalToolTab =
   | 'plan_comptable'
   | 'paie'
+  | 'fiscalite_rdc'
+  | 'business_academy'
   | 'rapprochement'
   | 'calc_financiere'
   | 'modeles_juridiques'
@@ -341,6 +346,8 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
           { id: 'plan_comptable', label: 'Plan Comptable (SYSCOHADA / PCG)', icon: BookOpen },
           { id: 'calc_financiere', label: 'Calculatrice Financière (VAN, TRI, Seuil)', icon: Calculator },
           { id: 'paie', label: 'Atelier de Paie & GRH', icon: Briefcase },
+          { id: 'fiscalite_rdc', label: 'Fiscalité & Social RDC (80)', icon: DollarSign },
+          { id: 'business_academy', label: 'Pôle Économique & Pro (76–90)', icon: Building2 },
           { id: 'rapprochement', label: 'Rapprochement Bancaire & Trésorerie', icon: TrendingUp },
           { id: 'modeles_juridiques', label: 'Modèles Juridiques & Contrats', icon: FileText },
           { id: 'metiers', label: 'Suivi par Métier Visé & Emploi', icon: PieChart },
@@ -620,22 +627,39 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
               <div />
             )}
 
-            <button
-              type="button"
-              onClick={() =>
-                exportCsv(
-                  'plan_comptable_syscohada_revise_complet.csv',
-                  'Code,Libelle,Classe,Nature\n' +
-                    filteredSyscohadaAccounts
-                      .map((a) => `${a.code},"${a.label.replace(/"/g, '""')}","${a.classe}","${a.nature}"`)
-                      .join('\n')
-                )
-              }
-              className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Exporter CSV ({filteredSyscohadaAccounts.length} comptes)</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {pcRef === 'syscohada' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportSyscohadaPdf(
+                      filteredSyscohadaAccounts,
+                      'SYSCOHADA Révisé (Classes 1 à 9)'
+                    )
+                  }
+                  className="px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Exporter PDF (Design officiel)</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  exportCsv(
+                    'plan_comptable_syscohada_revise_complet.csv',
+                    'Code,Libelle,Classe,Nature\n' +
+                      filteredSyscohadaAccounts
+                        .map((a) => `${a.code},"${a.label.replace(/"/g, '""')}","${a.classe}","${a.nature}"`)
+                        .join('\n')
+                  )
+                }
+                className="px-4 py-2 bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Exporter CSV ({filteredSyscohadaAccounts.length} comptes)</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1156,6 +1180,14 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {activeToolTab === 'fiscalite_rdc' && (
+        <RdcTaxAndZlecafSimulator />
+      )}
+
+      {activeToolTab === 'business_academy' && (
+        <BusinessAcademyHub />
       )}
 
       {activeToolTab === 'suite_office_en' && (

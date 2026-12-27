@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Compass, Sparkles, X } from 'lucide-react';
 import { AcademicStage } from '../data/curriculumData';
 import { CognitiveProfile, LearningTrack } from '../types/virtualLife';
 import { savePsychometricAttempt } from '../utils/learnerRecordSync';
+import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
 
 interface DiagnosticQuestion {
   id: string;
@@ -131,14 +132,31 @@ function buildDiagnosticQuestions(stage: AcademicStage, mode: 'initial' | 'entry
   ];
   })();
 
-  if (mode === 'entry_promotion') {
-    const stageNotions = buildStageSpecificNotions(stage);
-    if (stageNotions.length > 0) {
-      const remaining = baseQuestions.slice(0, Math.max(4, 12 - stageNotions.length));
-      return [...stageNotions, ...remaining];
+  const rawList = (() => {
+    if (mode === 'entry_promotion') {
+      const stageNotions = buildStageSpecificNotions(stage);
+      if (stageNotions.length > 0) {
+        const remaining = baseQuestions.slice(0, Math.max(4, 12 - stageNotions.length));
+        return [...stageNotions, ...remaining];
+      }
     }
-  }
-  return baseQuestions;
+    return baseQuestions;
+  })();
+
+  const bag = new PositionBag();
+  return rawList.map((item, qIdx) => {
+    const safeIdx = Math.max(0, Math.min(item.correctIndex, item.options.length - 1));
+    const correct = item.options[safeIdx];
+    const distractors = item.options.filter((_, idx) => idx !== safeIdx);
+    const seed = hashSeed(`${stage.id}_${mode}_${item.id}_${qIdx}`);
+    const pos = bag.next(item.options.length, seed);
+    const placed = placeCorrect(correct, distractors, pos, seed + 19);
+    return {
+      ...item,
+      options: placed.options,
+      correctIndex: placed.correctIndex,
+    };
+  });
 }
 
 export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({

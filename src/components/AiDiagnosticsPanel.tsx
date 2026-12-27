@@ -16,7 +16,19 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type AiProviderId = 'gemini' | 'openrouter' | 'deepseek' | 'openai';
+type AiProviderId = 'gemini' | 'openrouter' | 'deepseek' | 'openai' | 'groq' | 'deepinfra';
+
+interface IntegrationsStatus {
+  voice: { elevenlabsTts: boolean; deepgramStt: boolean; browserFallbackAvailable: boolean };
+  research: {
+    crossref: boolean;
+    semanticScholar: boolean;
+    semanticScholarKeyConfigured: boolean;
+    googleBooksViewer: boolean;
+  };
+  math: { mathjs: boolean; wolframConfigured: boolean };
+  safety: { deterministicGuardrails: boolean; openaiModeration: boolean; lakeraGuard: boolean };
+}
 
 interface ProviderRuntime {
   status: 'operational' | 'rate_limited' | 'error' | 'not_configured' | 'unknown';
@@ -27,6 +39,11 @@ interface ProviderRuntime {
   errorCalls: number;
   lastLatencyMs: number | null;
   avgLatencyMs: number | null;
+  p50LatencyMs?: number | null;
+  p95LatencyMs?: number | null;
+  consecutiveFailures?: number;
+  consecutiveSuccesses?: number;
+  fallbackServes?: number;
   httpStatus: number | null;
   errorCode: string | null;
   errorMessage: string | null;
@@ -48,7 +65,21 @@ interface ProviderOverview {
   roleDescription?: string;
   assignedFeatures?: string[];
   isCentral?: boolean;
+  disabled?: boolean;
   runtime?: ProviderRuntime;
+}
+
+interface AdminAiAlertItem {
+  id: string;
+  provider: AiProviderId;
+  severity: 'critical' | 'warning';
+  errorCode: string;
+  httpStatus: number | null;
+  message: string;
+  motherAiAdvisory: string;
+  source: 'live_call' | 'metadata_probe' | 'manual_test';
+  createdAtIso: string;
+  acknowledged: boolean;
 }
 
 interface ProviderDiagnosticResult {
@@ -95,6 +126,36 @@ interface DiagnosticHistoryItem {
   results: ProviderDiagnosticResult[];
 }
 
+interface ContinuityInfo {
+  totalProviders: number;
+  configuredCount: number;
+  disabledCount: number;
+  healthyCount: number;
+  coolingCount: number;
+  mode: 'full' | 'degraded' | 'single_survivor' | 'none';
+  survivingProviders: AiProviderId[];
+  message: string;
+}
+
+interface QuotaProtectionInfo {
+  motherAiCallsSkipped: number;
+  centralAlignCallsSkipped: number;
+  backgroundProbesSkipped: number;
+  totalFallbacks: number;
+  singleSurvivorTakeovers: number;
+}
+
+interface CacheStatsInfo {
+  entries: number;
+  maxEntries: number;
+  hits: number;
+  misses: number;
+  hitRatePct: number;
+  estimatedLlmCallsSaved: number;
+  inFlightDedupHits: number;
+  bypassedPersonalCount: number;
+}
+
 interface AiDiagnosticsPanelProps {
   authHeaders: () => Promise<Record<string, string> | null>;
 }
@@ -125,6 +186,13 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
   const [testingTarget, setTestingTarget] = useState<'all' | AiProviderId | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [integrations, setIntegrations] = useState<IntegrationsStatus | null>(null);
+  const [alerts, setAlerts] = useState<AdminAiAlertItem[]>([]);
+  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [togglingProvider, setTogglingProvider] = useState<AiProviderId | null>(null);
+  const [continuity, setContinuity] = useState<ContinuityInfo | null>(null);
+  const [quotaProtection, setQuotaProtection] = useState<QuotaProtectionInfo | null>(null);
+  const [cacheStats, setCacheStats] = useState<CacheStatsInfo | null>(null);
 
   const loadDiagnostics = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -146,8 +214,29 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
         data.latestByProvider && typeof data.latestByProvider === 'object' ? data.latestByProvider : {}
       );
       setHistory(Array.isArray(data.history) ? data.history : []);
+      setAlerts(Array.isArray(data.alerts) ? data.alerts : []);
+      setUnreadAlertsCount(typeof data.unreadAlertsCount === 'number' ? data.unreadAlertsCount : 0);
       setOrchestration(data.orchestration && typeof data.orchestration === 'object' ? data.orchestration : null);
+      setContinuity(data.continuity && typeof data.continuity === 'object' ? data.continuity : null);
+      setQuotaProtection(data.quotaProtection && typeof data.quotaProtection === 'object' ? data.quotaProtection : null);
+      setCacheStats(data.cacheStats && typeof data.cacheStats === 'object' ? data.cacheStats : null);
       setNote(typeof data.note === 'string' ? data.note : '');
+      try {
+        const iResp = await fetch('/api/integrations/status', { cache: 'no-store' });
+        if (iResp.ok) {
+          const iData = await iResp.json();
+          if (iData?.success) {
+            setIntegrations({
+              voice: iData.voice,
+              research: iData.research,
+              math: iData.math,
+              safety: iData.safety,
+            });
+          }
+        }
+      } catch {
+        // Non-blocking optional integration status
+      }
     } catch {
       if (!silent) {
         setErrorMsg('Erreur réseau lors du chargement du centre de diagnostic IA.');
@@ -181,7 +270,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
       }
       const body =
         target === 'all'
-          ? { providers: ['gemini', 'openrouter', 'deepseek', 'openai'] }
+          ? { providers: ['gemini', 'openrouter', 'deepseek', 'openai', 'groq', 'deepinfra'] }
           : { providers: [target] };
       const resp = await fetch('/api/admin/ai-diagnostics/test', {
         method: 'POST',
@@ -198,6 +287,45 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
       setErrorMsg('Erreur réseau pendant le test des moteurs IA.');
     } finally {
       setTestingTarget(null);
+    }
+  };
+
+  const toggleProvider = async (provider: AiProviderId, disabled: boolean) => {
+    setTogglingProvider(provider);
+    setErrorMsg(null);
+    try {
+      const headers = await authHeaders();
+      if (!headers) return;
+      const resp = await fetch('/api/admin/ai-diagnostics/toggle-provider', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ provider, disabled }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        setErrorMsg(data?.error || 'Impossible de modifier l’état du moteur.');
+        return;
+      }
+      await loadDiagnostics(true);
+    } catch {
+      setErrorMsg('Erreur réseau lors de la mise à jour du routage.');
+    } finally {
+      setTogglingProvider(null);
+    }
+  };
+
+  const acknowledgeAlerts = async (alertId: string | 'all') => {
+    try {
+      const headers = await authHeaders();
+      if (!headers) return;
+      await fetch('/api/admin/ai-diagnostics/alerts/ack', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ alertId }),
+      });
+      await loadDiagnostics(true);
+    } catch {
+      // Non-blocking
     }
   };
 
@@ -252,7 +380,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
               className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 cursor-pointer disabled:opacity-50"
             >
               <Play className={`w-3.5 h-3.5 ${testingTarget === 'all' ? 'animate-pulse' : ''}`} />
-              <span>{testingTarget === 'all' ? 'Test en cours...' : 'Tester les 4 moteurs'}</span>
+              <span>{testingTarget === 'all' ? 'Test en cours...' : `Tester les ${providers.length || 6} moteurs`}</span>
             </button>
           </div>
         </div>
@@ -268,17 +396,19 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
           <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
             <div className="text-[11px] font-bold text-slate-400">Clés détectées</div>
             <div className="text-xl font-black text-white font-mono mt-0.5 tabular-nums">
-              {configuredCount} / {providers.length || 4}
+              {configuredCount} / {providers.length || 6}
             </div>
           </div>
           <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
             <div className="text-[11px] font-bold text-slate-400">Opérationnels (temps réel)</div>
             <div
               className={`text-xl font-black font-mono mt-0.5 tabular-nums ${
-                operationalCount === 4 ? 'text-emerald-400' : 'text-amber-400'
+                operationalCount === (providers.length || 6) && operationalCount > 0
+                  ? 'text-emerald-400'
+                  : 'text-amber-400'
               }`}
             >
-              {operationalCount} / {providers.length || 4}
+              {operationalCount} / {providers.length || 6}
             </div>
           </div>
           <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
@@ -289,15 +419,147 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
           </div>
         </div>
 
+        {continuity && (
+          <div
+            className={`rounded-2xl border p-4 text-xs flex flex-wrap items-center justify-between gap-2 ${
+              continuity.mode === 'full'
+                ? 'bg-emerald-950/35 border-emerald-500/35 text-emerald-200'
+                : continuity.mode === 'single_survivor'
+                ? 'bg-amber-950/45 border-amber-500/50 text-amber-200'
+                : continuity.mode === 'degraded'
+                ? 'bg-cyan-950/35 border-cyan-500/40 text-cyan-200'
+                : 'bg-rose-950/45 border-rose-500/45 text-rose-200'
+            }`}
+          >
+            <div className="space-y-0.5">
+              <div className="font-black uppercase tracking-wide text-[10px]">
+                Continuité 1-sur-6 :{' '}
+                {continuity.mode === 'full'
+                  ? 'Optimale'
+                  : continuity.mode === 'single_survivor'
+                  ? 'Relais unique actif'
+                  : continuity.mode === 'degraded'
+                  ? 'Dégradée mais continue'
+                  : 'Mode local de référence'}
+              </div>
+              <p className="text-[11px] opacity-90">{continuity.message}</p>
+            </div>
+            <div className="font-mono text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-950/60 border border-white/10">
+              {continuity.healthyCount} sain{continuity.healthyCount > 1 ? 's' : ''} · {continuity.coolingCount} quarantaine · {continuity.disabledCount} écarté{continuity.disabledCount > 1 ? 's' : ''}
+            </div>
+          </div>
+        )}
+
+        {(quotaProtection || cacheStats) && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div className="text-[10px] font-bold text-slate-400 uppercase">Appels IA économisés</div>
+              <div className="text-lg font-black font-mono text-emerald-400 mt-0.5 tabular-nums">
+                {(cacheStats?.estimatedLlmCallsSaved || 0) +
+                  (quotaProtection?.motherAiCallsSkipped || 0) +
+                  (quotaProtection?.centralAlignCallsSkipped || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500">Cache + Zéro appel parasite</div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div className="text-[10px] font-bold text-slate-400 uppercase">Cache sémantique</div>
+              <div className="text-lg font-black font-mono text-cyan-400 mt-0.5 tabular-nums">
+                {cacheStats ? `${cacheStats.hitRatePct}%` : '0%'}
+              </div>
+              <div className="text-[10px] text-slate-500">
+                {cacheStats ? `${cacheStats.entries}/${cacheStats.maxEntries} entrées` : 'Actif'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div className="text-[10px] font-bold text-slate-400 uppercase">Relais automatiques</div>
+              <div className="text-lg font-black font-mono text-amber-300 mt-0.5 tabular-nums">
+                {quotaProtection?.totalFallbacks || 0}
+              </div>
+              <div className="text-[10px] text-slate-500">
+                {quotaProtection?.singleSurvivorTakeovers || 0} prise{quotaProtection?.singleSurvivorTakeovers === 1 ? '' : 's'} 1-sur-6
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div className="text-[10px] font-bold text-slate-400 uppercase">Sondes inutiles évitées</div>
+              <div className="text-lg font-black font-mono text-slate-200 mt-0.5 tabular-nums">
+                {quotaProtection?.backgroundProbesSkipped || 0}
+              </div>
+              <div className="text-[10px] text-slate-500">Données perso isolées : {cacheStats?.bypassedPersonalCount || 0}</div>
+            </div>
+          </div>
+        )}
+
         <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 text-xs text-slate-300 flex items-start gap-2.5">
           <KeyRound className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
           <p className="text-slate-400 leading-relaxed">
             Les clés secrètes (<span className="font-mono text-slate-200">GEMINI_API_KEY</span>,{' '}
             <span className="font-mono text-slate-200">OPENROUTER_API_KEY</span>,{' '}
             <span className="font-mono text-slate-200">DEEPSEEK_API_KEY</span>,{' '}
-            <span className="font-mono text-slate-200">OPENAI_API_KEY</span>) restent strictement dans les secrets serveur. La santé d’OpenAI, DeepSeek et OpenRouter est vérifiée automatiquement sans coût de jetons au démarrage puis toutes les 10 minutes, tandis que Gemini se met à jour sur chaque appel réel pour préserver son quota quotidien.
+            <span className="font-mono text-slate-200">OPENAI_API_KEY</span>,{' '}
+            <span className="font-mono text-slate-200">GROQ_API_KEY</span>,{' '}
+            <span className="font-mono text-slate-200">DEEPINFRA_API_KEY</span>) restent strictement dans les secrets serveur. Aucun jeton payant n’est consommé en arrière-plan : les moteurs écartés ou en quarantaine longue (401/402) ne sont plus sollicités, et si jusqu’à 5 moteurs échouent, le moteur sain restant prend automatiquement tous les rôles texte.
           </p>
         </div>
+
+        {integrations && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-slate-200">Voix (TTS / STT)</div>
+              <div className="text-slate-400">
+                ElevenLabs :{' '}
+                <span className={integrations.voice.elevenlabsTts ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+                  {integrations.voice.elevenlabsTts ? 'Actif' : 'Relais navigateur'}
+                </span>
+              </div>
+              <div className="text-slate-400">
+                Deepgram :{' '}
+                <span className={integrations.voice.deepgramStt ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+                  {integrations.voice.deepgramStt ? 'Actif' : 'Relais navigateur'}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-slate-200">Recherche &amp; Livres</div>
+              <div className="text-slate-400">
+                Crossref &amp; Google Books : <span className="text-emerald-400 font-bold">Actifs</span>
+              </div>
+              <div className="text-slate-400">
+                Semantic Scholar :{' '}
+                <span className="text-emerald-400 font-bold">
+                  {integrations.research.semanticScholarKeyConfigured ? 'Actif (clé dédiée)' : 'Actif (public)'}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-slate-200">Moteur Mathématique</div>
+              <div className="text-slate-400">
+                Math.js (local serveur) : <span className="text-emerald-400 font-bold">Actif</span>
+              </div>
+              <div className="text-slate-400">
+                Wolfram Alpha :{' '}
+                <span className={integrations.math.wolframConfigured ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                  {integrations.math.wolframConfigured ? 'Clé détectée' : 'Optionnel'}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-1">
+              <div className="font-bold text-slate-200">Sécurité &amp; Garde-fous</div>
+              <div className="text-slate-400">
+                Filtre déterministe : <span className="text-emerald-400 font-bold">Actif</span>
+              </div>
+              <div className="text-slate-400">
+                OpenAI Mod. :{' '}
+                <span className={integrations.safety.openaiModeration ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                  {integrations.safety.openaiModeration ? 'Actif' : 'Non configuré'}
+                </span>
+                {' · '}Lakera :{' '}
+                <span className={integrations.safety.lakeraGuard ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                  {integrations.safety.lakeraGuard ? 'Actif' : 'Optionnel'}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="rounded-2xl bg-rose-950/60 border border-rose-500/40 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
@@ -306,6 +568,69 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
           </div>
         )}
       </div>
+
+      {/* Mother AI (Gemini) Admin Incident Alerts */}
+      {alerts.length > 0 && (
+        <div className="backdrop-blur-2xl bg-slate-900/90 border border-rose-500/40 rounded-3xl p-5 shadow-xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-white flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-rose-400" />
+              <span>Alertes de l’IA mère (Gemini) — Incidents moteurs</span>
+              {unreadAlertsCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-mono font-bold">
+                  {unreadAlertsCount} non lue{unreadAlertsCount > 1 ? 's' : ''}
+                </span>
+              )}
+            </h3>
+            {unreadAlertsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => void acknowledgeAlerts('all')}
+                className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer"
+              >
+                Tout marquer comme lu
+              </button>
+            )}
+          </div>
+          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+            {alerts.slice(0, 10).map((a) => (
+              <div
+                key={a.id}
+                className={`rounded-2xl border p-3.5 text-xs space-y-1.5 ${
+                  a.acknowledged
+                    ? 'bg-slate-950/50 border-slate-800 opacity-70'
+                    : a.severity === 'critical'
+                    ? 'bg-rose-950/35 border-rose-500/40'
+                    : 'bg-amber-950/30 border-amber-500/40'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-white uppercase">{a.provider}</span>
+                    <span className="font-mono text-[10px] text-rose-300">
+                      {a.errorCode}
+                      {a.httpStatus ? ` (HTTP ${a.httpStatus})` : ''}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {new Date(a.createdAtIso).toLocaleTimeString()}
+                    </span>
+                  </div>
+                  {!a.acknowledged && (
+                    <button
+                      type="button"
+                      onClick={() => void acknowledgeAlerts(a.id)}
+                      className="text-[10px] font-bold text-cyan-300 hover:underline cursor-pointer"
+                    >
+                      Marquer lu
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-200 leading-relaxed">{a.motherAiAdvisory}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Independent status + role card per provider */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -340,6 +665,11 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
                     {prov.isCentral && (
                       <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-black uppercase">
                         Central
+                      </span>
+                    )}
+                    {prov.disabled && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase">
+                        Écarté du routage
                       </span>
                     )}
                   </div>
@@ -419,6 +749,8 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
                   </div>
                   <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                     {rt ? `${rt.successCalls} OK / ${rt.errorCalls} err.` : '0 appel'}
+                    {rt?.p50LatencyMs != null ? ` · P50 ${rt.p50LatencyMs}` : ''}
+                    {rt?.p95LatencyMs != null ? ` / P95 ${rt.p95LatencyMs}ms` : ''}
                   </div>
                 </div>
               </div>
@@ -452,14 +784,34 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
                     ? new Date(rt.lastTestedAtIso || rt.lastUsedAtIso!).toLocaleTimeString()
                     : 'Aucun relevé'}
                 </span>
-                <button
-                  type="button"
-                  disabled={isTesting}
-                  onClick={() => void runTest(prov.provider)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer disabled:opacity-50"
-                >
-                  {isTesting ? 'Test...' : 'Tester maintenant'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!prov.isCentral && (
+                    <button
+                      type="button"
+                      disabled={togglingProvider === prov.provider}
+                      onClick={() => void toggleProvider(prov.provider, !prov.disabled)}
+                      className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
+                        prov.disabled
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                          : 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
+                      }`}
+                    >
+                      {togglingProvider === prov.provider
+                        ? '...'
+                        : prov.disabled
+                        ? 'Réintégrer'
+                        : 'Écarter'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={isTesting}
+                    onClick={() => void runTest(prov.provider)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer disabled:opacity-50"
+                  >
+                    {isTesting ? 'Test...' : 'Tester maintenant'}
+                  </button>
+                </div>
               </div>
             </div>
           );

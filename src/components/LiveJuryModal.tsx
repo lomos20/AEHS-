@@ -69,15 +69,36 @@ interface BrowserSpeechRecognition {
   stop: () => void;
 }
 
+type JuryMemberKey = 'president' | 'rapporteur' | 'specialiste' | 'critique';
+
 const JURY_MEMBERS: Array<{
-  key: 'president' | 'rapporteur' | 'examinateur';
+  key: JuryMemberKey;
   shortTitle: string;
   roleLabel: string;
 }> = [
   { key: 'president', shortTitle: 'Président du Jury', roleLabel: 'Stratégie & Gouvernance' },
   { key: 'rapporteur', shortTitle: 'Professeur Rapporteur', roleLabel: 'Finance, Méthode & Droit' },
-  { key: 'examinateur', shortTitle: 'Membre Examinateur', roleLabel: 'Pratique Économique & Terrain' },
+  { key: 'specialiste', shortTitle: 'Spécialiste Technique', roleLabel: 'Normes, Chiffres & Exactitude' },
+  { key: 'critique', shortTitle: 'Examinateur Critique', roleLabel: 'Risques & Objections Terrain' },
 ];
+
+function resolveLegacyScore(scores: JuryMemberScores | null | undefined, key: JuryMemberKey): number | undefined {
+  if (!scores) return undefined;
+  const direct = scores[key];
+  if (typeof direct === 'number' && direct > 0) return direct;
+  if (key === 'critique' && typeof scores.examinateur === 'number' && scores.examinateur > 0) {
+    return scores.examinateur;
+  }
+  return undefined;
+}
+
+function resolveLegacyReaction(reactions: JuryMemberReactions | null | undefined, key: JuryMemberKey): string {
+  if (!reactions) return '';
+  const direct = reactions[key];
+  if (direct) return direct;
+  if (key === 'critique' && reactions.examinateur) return reactions.examinateur;
+  return '';
+}
 
 function getLevelConfig(stageCategory: LiveJuryModalProps['stageCategory']) {
   if (stageCategory === 'maternelle' || stageCategory === 'primaire') {
@@ -123,7 +144,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
 
   const [turns, setTurns] = useState<JuryTranscriptTurn[]>([]);
   const [candidateCount, setCandidateCount] = useState<number>(0);
-  const [activeSpeakerKey, setActiveSpeakerKey] = useState<'president' | 'rapporteur' | 'examinateur'>('president');
+  const [activeSpeakerKey, setActiveSpeakerKey] = useState<JuryMemberKey>('president');
   const [liveScore, setLiveScore] = useState<number | null>(null);
   const [latestReactions, setLatestReactions] = useState<JuryMemberReactions | null>(null);
   const [latestScores, setLatestScores] = useState<JuryMemberScores | null>(null);
@@ -234,9 +255,13 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
         return;
       }
 
-      const speakerKey: 'president' | 'rapporteur' | 'examinateur' =
-        data.speakerKey === 'rapporteur' || data.speakerKey === 'examinateur'
+      const speakerKey: JuryMemberKey =
+        data.speakerKey === 'rapporteur' ||
+        data.speakerKey === 'specialiste' ||
+        data.speakerKey === 'critique'
           ? data.speakerKey
+          : data.speakerKey === 'examinateur'
+          ? 'critique'
           : 'president';
       const member = String(data.juryMember || 'Président du Jury');
       const reply = String(data.reply || '');
@@ -246,14 +271,16 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
         ? {
             president: String(data.memberReactions.president || ''),
             rapporteur: String(data.memberReactions.rapporteur || ''),
-            examinateur: String(data.memberReactions.examinateur || ''),
+            specialiste: String(data.memberReactions.specialiste || ''),
+            critique: String(data.memberReactions.critique || data.memberReactions.examinateur || ''),
           }
         : null;
       const memberScores: JuryMemberScores | null = data.memberScores
         ? {
             president: Number(data.memberScores.president) || 0,
             rapporteur: Number(data.memberScores.rapporteur) || 0,
-            examinateur: Number(data.memberScores.examinateur) || 0,
+            specialiste: Number(data.memberScores.specialiste) || 0,
+            critique: Number(data.memberScores.critique ?? data.memberScores.examinateur) || 0,
           }
         : null;
       const newCorrections = Array.isArray(data.corrections)
@@ -511,28 +538,33 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
           </div>
 
           {/* Per-member archived scores & feedback */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {JURY_MEMBERS.map((m) => (
-              <div
-                key={m.key}
-                className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {m.shortTitle}
-                  </span>
-                  <span className="font-mono text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
-                    {record.memberScores[m.key]}/20
-                  </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {JURY_MEMBERS.map((m) => {
+              const s = resolveLegacyScore(record.memberScores, m.key);
+              const rText = resolveLegacyReaction(record.memberReactions, m.key);
+              if (s === undefined && !rText) return null;
+              return (
+                <div
+                  key={m.key}
+                  className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {m.shortTitle}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
+                      {s !== undefined ? `${s}/20` : '—'}
+                    </span>
+                  </div>
+                  <div className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    {m.roleLabel}
+                  </div>
+                  <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                    {rText}
+                  </p>
                 </div>
-                <div className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                  {m.roleLabel}
-                </div>
-                <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
-                  {record.memberReactions[m.key]}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="p-4 rounded-xl bg-[#EBF3FA] dark:bg-[#162B44] border border-[#BFD9F2] dark:border-[#264366] text-xs text-[#0F172A] dark:text-[#F1F5F9]">
@@ -542,7 +574,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
           {record.corrections && record.corrections.length > 0 && (
             <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wide text-[#475569] dark:text-[#94A3B8]">
-                Corrections &amp; Recommandations des 3 membres
+                Corrections &amp; Recommandations du jury
               </h3>
               <ul className="space-y-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]">
                 {record.corrections.map((c, idx) => (
@@ -689,7 +721,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
                 <strong>Sujet officiel :</strong> {topicPrompt}
               </p>
               <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                Aucune note n’est attribuée pendant cette préparation. Vous affronterez ensuite les <strong>3 membres actifs du Jury</strong> ({maxRounds} échanges obligatoires, seuil de validation {passingThreshold}/20).
+                Aucune note n’est attribuée pendant cette préparation. Vous affronterez ensuite les <strong>4 examinateurs indépendants du Jury</strong> ({maxRounds} échanges obligatoires, seuil de validation {passingThreshold}/20).
               </p>
             </div>
 
@@ -727,7 +759,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
 
                 <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-[#0F4C81] dark:text-[#38BDF8]">
-                    Critères des 3 membres du jury
+                    Critères des 4 examinateurs du jury
                   </h3>
                   <ul className="space-y-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] list-disc list-inside">
                     {coachData.rubric.map((r, i) => (
@@ -771,7 +803,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
                   className="mt-0.5 rounded border-[#D9E1EC]"
                 />
                 <span>
-                  J’ai pris connaissance du plan, des critères des 3 membres et de la règle de pénalité en cas d’abandon ou d’ajournement.
+                  J’ai pris connaissance du plan, des critères des 4 examinateurs et de la règle de pénalité en cas d’abandon ou d’ajournement.
                 </span>
               </label>
 
@@ -781,19 +813,19 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
                 onClick={handleStartOfficialDefense}
                 className="w-full py-3 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] disabled:opacity-45 text-white text-sm font-semibold cursor-pointer"
               >
-                Ouvrir la soutenance officielle devant les 3 membres du Jury
+                Ouvrir la soutenance officielle devant les 4 examinateurs du Jury
               </button>
             </div>
           </div>
         ) : (
-          /* PHASE 3: LIVE 3-MEMBER DEFENSE */
+          /* PHASE 3: LIVE 4-MEMBER DEFENSE */
           <>
-            {/* All 3 Active Jury Members Desk */}
-            <div className="px-6 py-3 bg-[#EFF3F8] dark:bg-[#0B111B] border-b border-[#D9E1EC] dark:border-[#243146] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {/* All 4 Active Jury Examiners Desk */}
+            <div className="px-6 py-3 bg-[#EFF3F8] dark:bg-[#0B111B] border-b border-[#D9E1EC] dark:border-[#243146] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {JURY_MEMBERS.map((m) => {
                 const isSpeakingNow = activeSpeakerKey === m.key && !finalVerdict;
-                const reactionText = latestReactions?.[m.key];
-                const memberScore = latestScores?.[m.key];
+                const reactionText = resolveLegacyReaction(latestReactions, m.key);
+                const memberScore = resolveLegacyScore(latestScores, m.key);
                 return (
                   <div
                     key={m.key}
@@ -868,16 +900,23 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
                     {turn.text}
                   </div>
                   {turn.role === 'jury' && turn.reactions && (
-                    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1.5 max-w-[92%] text-[10px]">
+                    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 max-w-[96%] text-[10px]">
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
                         <strong>Président :</strong> {turn.reactions.president}
                       </div>
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
                         <strong>Rapporteur :</strong> {turn.reactions.rapporteur}
                       </div>
-                      <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
-                        <strong>Examinateur :</strong> {turn.reactions.examinateur}
-                      </div>
+                      {turn.reactions.specialiste && (
+                        <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
+                          <strong>Spécialiste :</strong> {turn.reactions.specialiste}
+                        </div>
+                      )}
+                      {(turn.reactions.critique || turn.reactions.examinateur) && (
+                        <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]">
+                          <strong>Critique :</strong> {turn.reactions.critique || turn.reactions.examinateur}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -886,7 +925,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
               {loading && (
                 <div className="text-xs text-[#475569] dark:text-[#94A3B8] italic flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Les 3 membres du jury analysent votre argumentation...</span>
+                  <span>Les 4 examinateurs du jury analysent votre argumentation...</span>
                 </div>
               )}
 
@@ -925,18 +964,20 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
 
                   <p className="text-xs leading-relaxed">{finalVerdict.verdictSummary}</p>
 
-                  <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    {JURY_MEMBERS.map((m) => (
-                      <div
-                        key={m.key}
-                        className="p-2 rounded-lg bg-white/80 dark:bg-[#111927] border border-current/15 text-center"
-                      >
-                        <div className="font-semibold truncate">{m.shortTitle}</div>
-                        <div className="font-mono font-bold tabular-nums">
-                          {finalVerdict.memberScores[m.key]}/20
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    {JURY_MEMBERS.map((m) => {
+                      const sc = resolveLegacyScore(finalVerdict.memberScores, m.key);
+                      if (sc === undefined) return null;
+                      return (
+                        <div
+                          key={m.key}
+                          className="p-2 rounded-lg bg-white/80 dark:bg-[#111927] border border-current/15 text-center"
+                        >
+                          <div className="font-semibold truncate">{m.shortTitle}</div>
+                          <div className="font-mono font-bold tabular-nums">{sc}/20</div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {correctionsList.length > 0 && (
@@ -992,7 +1033,7 @@ export const LiveJuryModal: React.FC<LiveJuryModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   <span>
                     {isListening
-                      ? 'Microphone actif : parlez clairement devant les 3 membres du jury...'
+                      ? 'Microphone actif : parlez clairement devant les 4 examinateurs du jury...'
                       : speechRecAvailable
                       ? 'Utilisez le micro ou rédigez votre argumentation complète.'
                       : 'Saisissez votre plaidoirie structurée.'}

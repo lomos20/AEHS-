@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-25T19:27:38.378Z",
+  "generatedAt": "2026-12-27T15:56:26.837Z",
   "summary": {
     "totalStages": 16,
     "totalStaticMcqs": 617,
     "flaggedStagePairsOver035": 0,
     "adjacentPairsFlagged": 0,
     "aiCallsTotal": 5,
-    "aiCallsWithLevelProfile": 3
+    "aiCallsWithLevelProfile": 4
   },
   "banks": [
     {
@@ -52,7 +52,7 @@
         "4": 175
       },
       "multiSelectCount": 0,
-      "missingExplanationCount": 1,
+      "missingExplanationCount": 0,
       "longestIsCorrectCount": 123,
       "longestIsCorrectPct": 70.3,
       "absurdOrAllOfAboveCount": 0
@@ -74,7 +74,7 @@
         "4": 84
       },
       "multiSelectCount": 0,
-      "missingExplanationCount": 2,
+      "missingExplanationCount": 0,
       "longestIsCorrectCount": 26,
       "longestIsCorrectPct": 31,
       "absurdOrAllOfAboveCount": 0
@@ -99,7 +99,7 @@
         "4": 2103
       },
       "multiSelectCount": 0,
-      "missingExplanationCount": 2,
+      "missingExplanationCount": 0,
       "longestIsCorrectCount": 1270,
       "longestIsCorrectPct": 59.1,
       "absurdOrAllOfAboveCount": 0
@@ -581,7 +581,7 @@
       "adjacent": true,
       "stemJaccard": 0.004,
       "lectureNotesJaccard": 0.02,
-      "generatedExerciseJaccard": 0.158,
+      "generatedExerciseJaccard": 0.153,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -591,7 +591,7 @@
       "adjacent": true,
       "stemJaccard": 0.019,
       "lectureNotesJaccard": 0.02,
-      "generatedExerciseJaccard": 0.185,
+      "generatedExerciseJaccard": 0.179,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -601,7 +601,7 @@
       "adjacent": true,
       "stemJaccard": 0.011,
       "lectureNotesJaccard": 0.018,
-      "generatedExerciseJaccard": 0.154,
+      "generatedExerciseJaccard": 0.149,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -611,7 +611,7 @@
       "adjacent": true,
       "stemJaccard": 0.013,
       "lectureNotesJaccard": 0.022,
-      "generatedExerciseJaccard": 0.147,
+      "generatedExerciseJaccard": 0.143,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -621,7 +621,7 @@
       "adjacent": true,
       "stemJaccard": 0.007,
       "lectureNotesJaccard": 0.017,
-      "generatedExerciseJaccard": 0.16,
+      "generatedExerciseJaccard": 0.157,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -631,7 +631,7 @@
       "adjacent": true,
       "stemJaccard": 0.004,
       "lectureNotesJaccard": 0.017,
-      "generatedExerciseJaccard": 0.158,
+      "generatedExerciseJaccard": 0.155,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -641,7 +641,7 @@
       "adjacent": true,
       "stemJaccard": 0.008,
       "lectureNotesJaccard": 0.017,
-      "generatedExerciseJaccard": 0.149,
+      "generatedExerciseJaccard": 0.144,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -650,8 +650,8 @@
       "stageB": "stage_doc",
       "adjacent": true,
       "stemJaccard": 0.006,
-      "lectureNotesJaccard": 0.02,
-      "generatedExerciseJaccard": 0.127,
+      "lectureNotesJaccard": 0.019,
+      "generatedExerciseJaccard": 0.124,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     },
@@ -660,39 +660,39 @@
       "stageB": "stage_pro",
       "adjacent": true,
       "stemJaccard": 0.006,
-      "lectureNotesJaccard": 0.021,
-      "generatedExerciseJaccard": 0.132,
+      "lectureNotesJaccard": 0.02,
+      "generatedExerciseJaccard": 0.129,
       "exactDuplicateStems": 0,
       "flaggedOver035": false
     }
   ],
   "aiPrompts": [
     {
-      "line": 511,
+      "line": 527,
       "endpointOrContext": "top-level",
       "usesLevelProfile": false,
       "promptSnippet": " : 22_000); let lastError: unknown; const overallStart = Date.now(); for (let attempt = 0; attempt < 2; attempt += 1) { let timer: ReturnType<typeof setTimeout> | undefined; try { "
     },
     {
-      "line": 3081,
+      "line": 3567,
       "endpointOrContext": "POST /api/jobs-search",
-      "usesLevelProfile": false,
+      "usesLevelProfile": true,
       "promptSnippet": " \"officialSiteHint\": \"Nom du site officiel ou URL trouvée\", \"requiredSkills\": [\"Compétence obligatoire 1\", \"Compétence 2\", \"Compétence 3\"], \"whyMatch\": \"Critère d'exigibilité princ"
     },
     {
-      "line": 4959,
+      "line": 5446,
       "endpointOrContext": "POST /api/tutor/remediate",
       "usesLevelProfile": true,
       "promptSnippet": " const sysPrompt = buildTutorSystemPrompt(levelProfile.id, miscMeta.id, count); const modelName = AI_MODEL; const userPrompt = `Analyse l'erreur sur la compétence \"${skillId}\" et g"
     },
     {
-      "line": 5229,
+      "line": 5716,
       "endpointOrContext": "POST /api/tutor/mode",
       "usesLevelProfile": true,
       "promptSnippet": " const modelName = AI_MODEL; const modePrompt = modeRaw === \"explain_differently\" ? `Fournis exactement 3 explications courtes dans \"blocks\" : (1) Image mentale RDC, (2) Analogie q"
     },
     {
-      "line": 5341,
+      "line": 5828,
       "endpointOrContext": "POST /api/simulator/debrief",
       "usesLevelProfile": true,
       "promptSnippet": " const levelProfile = getLevelProfile(levelId); const sysPrompt = buildTutorSystemPrompt(levelProfile.id, \"SYSCOHADA_DESEQUILIBRE\", 1); const modelName = AI_MODEL; const safeSummar"

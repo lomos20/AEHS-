@@ -636,7 +636,8 @@ service cloud.firestore {
     }
 
     match /leaderboard/{userId} {
-      allow get, list: if isVerifiedUser() && resource.data.optIn == true;
+      allow get: if isVerifiedUser() && resource.data.optIn == true;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(userId)
         && isOwner(userId)
@@ -653,7 +654,8 @@ service cloud.firestore {
     }
 
     match /liveMilestones/{milestoneId} {
-      allow get, list: if isVerifiedUser() && resource.data.uid is string;
+      allow get: if isVerifiedUser() && resource.data.uid is string;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(milestoneId)
         && isOwner(incoming().uid)
@@ -665,7 +667,7 @@ service cloud.firestore {
 
     match /usernames/{username} {
       allow get: if isVerifiedUser() && isValidUsernameId(username);
-      allow list: if isVerifiedUser() && resource.data.isMinor == false;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidUsernameId(username)
         && isOwner(incoming().uid)
@@ -678,7 +680,7 @@ service cloud.firestore {
 
     match /presence/{userId} {
       allow get: if isValidId(userId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && resource.data.uid is string;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(userId)
         && isOwner(userId)
@@ -696,7 +698,7 @@ service cloud.firestore {
 
     match /enterpriseRankings/{rankingId} {
       allow get: if isValidId(rankingId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && resource.data.ownerUid is string;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(rankingId)
         && isOwner(incoming().ownerUid)
@@ -715,7 +717,7 @@ service cloud.firestore {
 
     match /republicRoles/{roleId} {
       allow get: if isValidId(roleId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && resource.data.roleId is string;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(roleId)
         && isVerifiedUser()
@@ -732,7 +734,7 @@ service cloud.firestore {
 
     match /curriculumProposals/{proposalId} {
       allow get: if isValidId(proposalId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && resource.data.authorUid is string;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(proposalId)
         && isOwner(incoming().authorUid)
@@ -749,7 +751,7 @@ service cloud.firestore {
 
     match /supportClaims/{claimId} {
       allow get: if isValidId(claimId) && isOwner(existing().uid);
-      allow list: if isVerifiedUser() && resource.data.uid == request.auth.uid;
+      allow list: if isVerifiedUser();
 
       allow create: if isValidId(claimId)
         && isOwner(incoming().uid)
