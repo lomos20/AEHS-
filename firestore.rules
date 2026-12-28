@@ -830,8 +830,132 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function isSuperAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'hetek326@gmail.com';
+    }
+
+    function isValidAdminInvite(data, inviteId) {
+      return data.keys().hasAll([
+          'id', 'tokenHash', 'invitedEmail', 'displayName', 'role',
+          'createdByEmail', 'createdAtIso', 'expiresAtIso', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tokenHash', 'invitedEmail', 'displayName', 'role',
+          'createdByEmail', 'createdAtIso', 'expiresAtIso', 'status', 'acceptedAtIso'
+        ])
+        && data.tokenHash is string
+        && data.tokenHash == inviteId
+        && data.tokenHash.matches('^[a-f0-9]{64}$')
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.invitedEmail is string && data.invitedEmail.size() >= 3 && data.invitedEmail.size() <= 120
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 40
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 120
+        && data.createdAtIso is string && data.createdAtIso.size() >= 10 && data.createdAtIso.size() <= 40
+        && data.expiresAtIso is string && data.expiresAtIso.size() >= 10 && data.expiresAtIso.size() <= 40
+        && data.status is string
+        && (data.status == 'pending'
+          || data.status == 'accepted_pending_activation'
+          || data.status == 'activated'
+          || data.status == 'revoked'
+          || data.status == 'expired')
+        && (!('acceptedAtIso' in data) || (data.acceptedAtIso is string && data.acceptedAtIso.size() <= 40));
+    }
+
+    function isValidAdminTeamMember(data) {
+      return data.keys().hasAll([
+          'email', 'displayName', 'role', 'assignedByEmail',
+          'assignedAtIso', 'active', 'status', 'mfaEnrolled'
+        ])
+        && data.keys().hasOnly([
+          'email', 'displayName', 'role', 'assignedByEmail', 'assignedAtIso',
+          'active', 'status', 'mfaEnrolled', 'activatedByEmail', 'activatedAtIso'
+        ])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 40
+        && data.assignedByEmail is string && data.assignedByEmail.size() <= 120
+        && data.assignedAtIso is string && data.assignedAtIso.size() >= 10 && data.assignedAtIso.size() <= 40
+        && data.active is bool
+        && data.mfaEnrolled is bool
+        && data.status is string
+        && (data.status == 'pending_invite'
+          || data.status == 'pending_super_admin_activation'
+          || data.status == 'active'
+          || data.status == 'revoked')
+        && (!('activatedByEmail' in data) || (data.activatedByEmail is string && data.activatedByEmail.size() <= 120))
+        && (!('activatedAtIso' in data) || (data.activatedAtIso is string && data.activatedAtIso.size() <= 40));
+    }
+
     match /adminInvites/{inviteId} {
-      allow read, write: if false;
+      allow get: if isValidId(inviteId)
+        && (
+          isSuperAdminEmail()
+          || (isSignedIn()
+            && request.auth.token.email_verified == true
+            && request.auth.token.email is string
+            && resource.data.invitedEmail == request.auth.token.email.lower())
+        );
+      allow list: if isSuperAdminEmail();
+      allow create: if isValidId(inviteId)
+        && isSuperAdminEmail()
+        && isValidAdminInvite(incoming(), inviteId)
+        && incoming().status == 'pending';
+      allow update: if isValidId(inviteId)
+        && isValidAdminInvite(incoming(), inviteId)
+        && (
+          isSuperAdminEmail()
+          || (isSignedIn()
+            && request.auth.token.email_verified == true
+            && request.auth.token.email is string
+            && existing().invitedEmail == request.auth.token.email.lower()
+            && existing().status == 'pending'
+            && incoming().status == 'accepted_pending_activation'
+            && incoming().tokenHash == existing().tokenHash
+            && incoming().invitedEmail == existing().invitedEmail
+            && incoming().role == existing().role
+            && incoming().id == existing().id
+            && incoming().createdByEmail == existing().createdByEmail
+            && incoming().createdAtIso == existing().createdAtIso
+            && incoming().expiresAtIso == existing().expiresAtIso)
+        );
+      allow delete: if isValidId(inviteId) && isSuperAdminEmail();
+    }
+
+    match /adminTeam/{emailHash} {
+      allow get: if isValidId(emailHash)
+        && (
+          isSuperAdminEmail()
+          || (isSignedIn()
+            && request.auth.token.email_verified == true
+            && request.auth.token.email is string
+            && resource.data.email == request.auth.token.email.lower())
+        );
+      allow list: if isSuperAdminEmail();
+      allow create: if isValidId(emailHash)
+        && isSuperAdminEmail()
+        && isValidAdminTeamMember(incoming());
+      allow update: if isValidId(emailHash)
+        && isValidAdminTeamMember(incoming())
+        && (
+          isSuperAdminEmail()
+          || (isSignedIn()
+            && request.auth.token.email_verified == true
+            && request.auth.token.email is string
+            && existing().email == request.auth.token.email.lower()
+            && existing().active == false
+            && incoming().active == false
+            && incoming().status == 'pending_super_admin_activation'
+            && incoming().mfaEnrolled == true
+            && incoming().email == existing().email
+            && incoming().role == existing().role
+            && incoming().assignedByEmail == existing().assignedByEmail
+            && incoming().assignedAtIso == existing().assignedAtIso)
+        );
+      allow delete: if isValidId(emailHash) && isSuperAdminEmail();
     }
 
     match /dualApprovals/{approvalId} {

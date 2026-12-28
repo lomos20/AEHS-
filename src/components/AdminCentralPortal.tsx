@@ -105,6 +105,38 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
   // Invite acceptance state
   const [inviteTokenInput, setInviteTokenInput] = useState(inviteTokenFromUrl);
   const [acceptMfaCheck, setAcceptMfaCheck] = useState(false);
+  const [acceptBusy, setAcceptBusy] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (inviteTokenFromUrl) {
+      setInviteTokenInput(inviteTokenFromUrl);
+    }
+  }, [inviteTokenFromUrl]);
+
+  const extractClientInviteToken = (raw: string): string => {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return '';
+    const urlMatch = trimmed.match(/[?&]invite=([^&#\s]+)/i);
+    if (urlMatch?.[1]) {
+      try {
+        return decodeURIComponent(urlMatch[1]).trim().replace(/\s+/g, '');
+      } catch {
+        return urlMatch[1].trim().replace(/\s+/g, '');
+      }
+    }
+    const inlineMatch = trimmed.match(/AEHS-INV-[a-fA-F0-9]+/i);
+    if (inlineMatch?.[0]) return inlineMatch[0].trim();
+    return trimmed.replace(/\s+/g, '');
+  };
+
+  const normalizedClientInvite = extractClientInviteToken(inviteTokenInput);
+  const inviteHexLength = normalizedClientInvite.toUpperCase().startsWith('AEHS-INV-')
+    ? normalizedClientInvite.slice(9).length
+    : 0;
+  const isClientInviteIncomplete =
+    normalizedClientInvite.length > 0 &&
+    !/^AEHS-INV-[a-f0-9]{32}$/i.test(normalizedClientInvite);
 
   // Data collections
   const [teamMembers, setTeamMembers] = useState<
@@ -126,7 +158,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
   const [invEmail, setInvEmail] = useState('');
   const [invName, setInvName] = useState('');
   const [invRole, setInvRole] = useState<Exclude<AdminTeamRole, 'super_admin'>>('operations_director');
-  const [lastCreatedInvite, setLastCreatedInvite] = useState<string | null>(null);
+  const [lastCreatedInvite, setLastCreatedInvite] = useState<{
+    token: string;
+    email: string;
+    persistedToCloud?: boolean;
+  } | null>(null);
 
   const [dapType, setDapType] = useState<DualApprovalRequest['actionType']>('update_emission_rules');
   const [dapTitle, setDapTitle] = useState('');
@@ -238,29 +274,76 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
     void loadAllPortalData();
   }, [loadAllPortalData]);
 
+  const copyTextWithToast = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+    } catch {
+      setFeedback({ kind: 'err', text: 'Copie automatique impossible — sélectionnez et copiez le texte manuellement.' });
+    }
+  };
+
   const handleAcceptInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    const headers = await authHeaders();
-    if (!headers) {
-      setFeedback({ kind: 'err', text: 'Connectez-vous d’abord avec votre compte Google vérifié.' });
+    const cleaned = extractClientInviteToken(inviteTokenInput);
+    if (!cleaned) {
+      setFeedback({ kind: 'err', text: 'Veuillez coller votre code ou lien d’invitation.' });
       return;
     }
-    const resp = await fetch('/api/admin/team/accept-invite', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ token: inviteTokenInput.trim(), mfaEnrolled: acceptMfaCheck }),
-    });
-    const data = await resp.json();
-    if (!resp.ok || !data.success) {
-      setFeedback({ kind: 'err', text: data.error || 'Refus d’acceptation de l’invitation.' });
+    if (!/^AEHS-INV-[a-f0-9]{32}$/i.test(cleaned)) {
+      const len = cleaned.toUpperCase().startsWith('AEHS-INV-') ? cleaned.slice(9).length : 0;
+      setFeedback({
+        kind: 'err',
+        text: `Code ou lien d’invitation incomplet${len ? ` (${len}/32 caractères après AEHS-INV-)` : ''}. Demandez au Super Administrateur de renvoyer le lien complet.`,
+      });
       return;
     }
-    setFeedback({
-      kind: 'ok',
-      text: data.message || 'Invitation acceptée. Activation finale requise par le Super Administrateur.',
-    });
-    onRetryEntitlements?.();
+    if (!acceptMfaCheck) {
+      setFeedback({
+        kind: 'err',
+        text: 'Veuillez cocher la case de certification MFA / passkey avant de continuer.',
+      });
+      return;
+    }
+    setAcceptBusy(true);
+    try {
+      let headers = await authHeaders(false);
+      if (!headers) {
+        setFeedback({ kind: 'err', text: 'Connectez-vous d’abord avec votre compte Google vérifié.' });
+        return;
+      }
+      let resp = await fetch('/api/admin/team/accept-invite', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ token: cleaned, mfaEnrolled: acceptMfaCheck }),
+      });
+      if (resp.status === 401) {
+        headers = await authHeaders(true);
+        if (headers) {
+          resp = await fetch('/api/admin/team/accept-invite', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ token: cleaned, mfaEnrolled: acceptMfaCheck }),
+          });
+        }
+      }
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setFeedback({ kind: 'err', text: data.error || 'Refus d’acceptation de l’invitation.' });
+        return;
+      }
+      setFeedback({
+        kind: 'ok',
+        text: data.message || 'Invitation acceptée ! Activation finale requise par le Super Administrateur.',
+      });
+      onRetryEntitlements?.();
+    } catch {
+      setFeedback({ kind: 'err', text: 'Erreur réseau pendant l’acceptation. Vérifiez votre connexion et réessayez.' });
+    } finally {
+      setAcceptBusy(false);
+    }
   };
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
@@ -269,11 +352,12 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
     setLastCreatedInvite(null);
     const headers = await authHeaders();
     if (!headers) return;
+    const invitedEmailSnapshot = invEmail.trim().toLowerCase();
     const resp = await fetch('/api/admin/team/invite', {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        email: invEmail.trim(),
+        email: invitedEmailSnapshot,
         displayName: invName.trim(),
         role: invRole,
         mfaConfirmed,
@@ -285,10 +369,21 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
       setFeedback({ kind: 'err', text: data.error || 'Création de l’invitation refusée.' });
       return;
     }
-    setLastCreatedInvite(data.oneTimeInviteToken || null);
+    if (data.oneTimeInviteToken) {
+      setLastCreatedInvite({
+        token: data.oneTimeInviteToken,
+        email: invitedEmailSnapshot,
+        persistedToCloud: data.persistedToCloud === true,
+      });
+    }
     setInvEmail('');
     setInvName('');
-    setFeedback({ kind: 'ok', text: 'Invitation nominative créée. Transmettez le lien sécurisé au destinataire.' });
+    setFeedback({
+      kind: 'ok',
+      text: data.persistedToCloud
+        ? 'Invitation nominative créée et sauvegardée dans le cloud (valable 72h sur tous les serveurs).'
+        : 'Invitation nominative créée. Transmettez le lien complet au destinataire.',
+    });
     await loadAllPortalData();
   };
 
@@ -521,11 +616,22 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Collez votre jeton AEHS-INV-..."
+                  placeholder="Collez le code AEHS-INV-... ou le lien complet"
                   value={inviteTokenInput}
                   onChange={(e) => setInviteTokenInput(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
+                  className={`w-full px-4 py-3 rounded-xl bg-slate-950 border text-xs font-mono text-cyan-300 focus:outline-none ${
+                    isClientInviteIncomplete
+                      ? 'border-amber-500/70 focus:border-amber-400'
+                      : 'border-slate-800 focus:border-cyan-500'
+                  }`}
                 />
+                {isClientInviteIncomplete && (
+                  <p className="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-500/30 rounded-xl px-3 py-2">
+                    Attention : ce code semble incomplet
+                    {inviteHexLength > 0 ? ` (${inviteHexLength}/32 caractères après AEHS-INV-)` : ''}.
+                    Demandez au Super Administrateur de copier et renvoyer le lien complet.
+                  </p>
+                )}
                 <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
@@ -537,9 +643,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                 </label>
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow-lg shadow-cyan-500/20 cursor-pointer"
+                  disabled={acceptBusy}
+                  className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-slate-950 text-xs font-black uppercase tracking-wider shadow-lg shadow-cyan-500/20 cursor-pointer flex items-center justify-center gap-2"
                 >
-                  Activer mon accréditation admin
+                  {acceptBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
+                  {acceptBusy ? 'Vérification en cours...' : 'Activer mon accréditation admin'}
                 </button>
               </form>
             </div>
@@ -724,25 +832,54 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                       </button>
 
                       {lastCreatedInvite && (
-                        <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/40 p-3.5 space-y-2 animate-fade-in">
-                          <div className="font-bold text-emerald-300 text-[11px]">
-                            Jeton d’invitation unique généré avec succès :
+                        <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/40 p-3.5 space-y-2.5 animate-fade-in">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-emerald-300 text-[11px]">
+                              Invitation générée (valable 72h)
+                            </span>
+                            {lastCreatedInvite.persistedToCloud && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                                Synchronisée cloud
+                              </span>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <code className="flex-1 break-all text-[10px] font-mono text-emerald-200 bg-slate-950 p-2 rounded-lg border border-emerald-900">
-                              {`${window.location.origin}/?portal=admin&invite=${lastCreatedInvite}`}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void navigator.clipboard?.writeText(
-                                  `${window.location.origin}/?portal=admin&invite=${lastCreatedInvite}`
-                                )
-                              }
-                              className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
-                            >
-                              <Copy className="w-3.5 h-3.5" /> Copier
-                            </button>
+                          <p className="text-[11px] text-emerald-100/90">
+                            Destinataire exact : <span className="font-mono font-bold">{lastCreatedInvite.email}</span>
+                          </p>
+                          <div className="space-y-1.5">
+                            <div className="text-[10px] text-emerald-300/80 uppercase font-bold">Lien complet à envoyer :</div>
+                            <div className="flex items-center gap-2">
+                              <code className="flex-1 break-all text-[10px] font-mono text-emerald-200 bg-slate-950 p-2 rounded-lg border border-emerald-900 select-all">
+                                {`${window.location.origin}/?portal=admin&invite=${lastCreatedInvite.token}`}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyTextWithToast(
+                                    'link',
+                                    `${window.location.origin}/?portal=admin&invite=${lastCreatedInvite.token}`
+                                  )
+                                }
+                                className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
+                              >
+                                <Copy className="w-3.5 h-3.5" /> {copiedKey === 'link' ? 'Copié' : 'Lien'}
+                              </button>
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="text-[10px] text-emerald-300/80 uppercase font-bold">Code brut (32 caractères après AEHS-INV-) :</div>
+                            <div className="flex items-center gap-2">
+                              <code className="flex-1 break-all text-[10px] font-mono text-emerald-200 bg-slate-950 p-2 rounded-lg border border-emerald-900 select-all">
+                                {lastCreatedInvite.token}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => void copyTextWithToast('code', lastCreatedInvite.token)}
+                                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-700/60 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
+                              >
+                                <Copy className="w-3.5 h-3.5" /> {copiedKey === 'code' ? 'Copié' : 'Code'}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       )}
@@ -758,30 +895,73 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                         Aucun collaborateur délégué enregistré.
                       </div>
                     ) : (
-                      <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
-                        {teamMembers.map((m, idx) => (
-                          <div
-                            key={idx}
-                            className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs flex items-center justify-between gap-3"
-                          >
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="font-bold text-white truncate">{m.displayName || m.email}</div>
-                              <div className="text-slate-400 font-mono text-[11px] truncate">{m.email}</div>
-                              <div className="text-cyan-400 text-[10px] uppercase font-bold tracking-wider">
-                                {ADMIN_TEAM_ROLE_LABELS[m.role] || m.role}
+                      <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+                        {teamMembers.map((m) => {
+                          const statusLabel = m.active
+                            ? 'Actif'
+                            : m.status === 'pending_super_admin_activation'
+                            ? 'À activer (MFA OK)'
+                            : m.status === 'pending_invite'
+                            ? 'En attente d’acceptation'
+                            : m.status || 'En attente';
+                          return (
+                            <div
+                              key={m.email}
+                              className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <div className="space-y-0.5 min-w-0 flex-1">
+                                <div className="font-bold text-white truncate">{m.displayName || m.email}</div>
+                                <div className="text-slate-400 font-mono text-[11px] truncate">{m.email}</div>
+                                <div className="text-cyan-400 text-[10px] uppercase font-bold tracking-wider">
+                                  {ADMIN_TEAM_ROLE_LABELS[m.role] || m.role}
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <span
+                                  className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                                    m.active
+                                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                      : m.status === 'pending_super_admin_activation'
+                                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40'
+                                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                                  }`}
+                                >
+                                  {statusLabel}
+                                </span>
+                                {entitlements.isSuperAdmin && !m.active && m.status === 'pending_super_admin_activation' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void postAction(
+                                        '/api/admin/team/activate',
+                                        { email: m.email, reason: 'Activation finale Super Administrateur.' },
+                                        `Compte ${m.email} activé avec succès.`
+                                      )
+                                    }
+                                    className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-black uppercase cursor-pointer"
+                                  >
+                                    Activer
+                                  </button>
+                                )}
+                                {entitlements.isSuperAdmin && m.role !== 'super_admin' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void postAction(
+                                        '/api/admin/team/revoke',
+                                        { email: m.email, reason: 'Révocation depuis le portail central.' },
+                                        `Accès révoqués pour ${m.email}.`
+                                      )
+                                    }
+                                    className="px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[10px] font-bold cursor-pointer"
+                                  >
+                                    Révoquer
+                                  </button>
+                                )}
                               </div>
                             </div>
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
-                                m.active
-                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                              }`}
-                            >
-                              {m.status || (m.active ? 'Actif' : 'En attente')}
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

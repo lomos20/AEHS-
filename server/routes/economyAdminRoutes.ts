@@ -28,6 +28,14 @@ import {
   registerReferralInvitee,
   storeManager,
 } from '../services/storeInstance.ts';
+import {
+  deleteTeamMemberFromFirestore,
+  extractBearerToken,
+  fetchTeamMemberFromFirestore,
+  listInvitesFromFirestore,
+  listTeamMembersFromFirestore,
+  saveInviteToFirestore,
+} from '../services/adminFirestoreSync.ts';
 
 const ECONOMY_MODE = AEHS_ECONOMY_MODE;
 
@@ -39,11 +47,31 @@ export function createEconomyAdminRouter(): express.Router {
     const claims = await verifyFirebaseIdToken(req);
     const founder = isVerifiedFounder(claims);
     const superAdmin = isVerifiedSuperAdmin(claims);
+    const bearer = extractBearerToken(req);
+    const gov = storeManager.getState().adminGovernance;
+
+    // Cross-instance hydration: if a delegated member is not yet in this container's memory, check Firestore
+    if (claims && claims.emailVerified && !superAdmin && bearer) {
+      const localMember = gov.teamMembers.find(
+        (m) => m.email.toLowerCase() === claims.email.toLowerCase()
+      );
+      if (!localMember || !localMember.active) {
+        const remoteMember = await fetchTeamMemberFromFirestore(bearer, claims.email);
+        if (remoteMember) {
+          const idx = gov.teamMembers.findIndex(
+            (m) => m.email.toLowerCase() === remoteMember.email.toLowerCase()
+          );
+          if (idx >= 0) gov.teamMembers[idx] = remoteMember;
+          else gov.teamMembers.push(remoteMember);
+        }
+      }
+    }
+
     const access = resolveServerAdminAccess({
       email: claims?.email,
       emailVerified: claims?.emailVerified,
       superAdminAllowlist: Array.from(SUPER_ADMIN_ALLOWLIST),
-      teamMembers: storeManager.getState().adminGovernance.teamMembers,
+      teamMembers: gov.teamMembers,
     });
     const teamRole = access.role;
     const permissions = access.permissions;
@@ -337,6 +365,34 @@ export function createEconomyAdminRouter(): express.Router {
     }
     const store = storeManager.getState();
     const gov = store.adminGovernance;
+
+    // Keep Super Admin team/invite view synchronized across container restarts & instances
+    if (isVerifiedSuperAdmin(claims)) {
+      const bearer = extractBearerToken(req);
+      if (bearer) {
+        const [remoteTeam, remoteInvites] = await Promise.all([
+          listTeamMembersFromFirestore(bearer),
+          listInvitesFromFirestore(bearer),
+        ]);
+        if (Array.isArray(remoteTeam) && remoteTeam.length > 0) {
+          for (const rm of remoteTeam) {
+            const idx = gov.teamMembers.findIndex(
+              (m) => m.email.toLowerCase() === rm.email.toLowerCase()
+            );
+            if (idx >= 0) gov.teamMembers[idx] = rm;
+            else gov.teamMembers.push(rm);
+          }
+        }
+        if (Array.isArray(remoteInvites) && remoteInvites.length > 0) {
+          for (const ri of remoteInvites) {
+            const idx = gov.invites.findIndex((i) => i.tokenHash === ri.tokenHash);
+            if (idx >= 0) gov.invites[idx] = ri;
+            else gov.invites.unshift(ri);
+          }
+        }
+      }
+    }
+
     const market = buildMarketSnapshot();
     const openFraudCount =
       gov.fraudCases.filter((c) => c.status === 'en_attente' || c.status === 'en_examen').length +
@@ -729,24 +785,38 @@ export function createEconomyAdminRouter(): express.Router {
       });
     }
     const gov = storeManager.getState().adminGovernance;
+    const bearer = extractBearerToken(req);
     const email = cleanString(req.body?.email, 120, '').toLowerCase();
     const idx = gov.teamMembers.findIndex((m) => m.email.toLowerCase() === email);
-    if (idx === -1) {
+    const existing = idx >= 0 ? gov.teamMembers[idx] : null;
+    if (idx >= 0) {
+      gov.teamMembers.splice(idx, 1);
+    }
+    const revokedInvites = [];
+    for (const inv of gov.invites) {
+      if (
+        inv.invitedEmail.toLowerCase() === email &&
+        (inv.status === 'pending' || inv.status === 'accepted_pending_activation')
+      ) {
+        inv.status = 'revoked';
+        revokedInvites.push(inv);
+      }
+    }
+    if (!existing && revokedInvites.length === 0 && !bearer) {
       return res.status(404).json({ success: false, error: 'Membre introuvable.' });
     }
-    const existing = gov.teamMembers[idx];
-    gov.teamMembers.splice(idx, 1);
-    for (const inv of gov.invites) {
-      if (inv.invitedEmail.toLowerCase() === email && inv.status === 'pending') {
-        inv.status = 'revoked';
-      }
+    if (bearer) {
+      await Promise.all([
+        deleteTeamMemberFromFirestore(bearer, email),
+        ...revokedInvites.map((inv) => saveInviteToFirestore(bearer, inv)),
+      ]);
     }
     const auditEntry = appendAuditLog({
       actorEmail: claims.email,
       actorRole: 'super_admin',
       action: 'TEAM_MEMBER_REVOKED',
       target: `team/${email}`,
-      previousValue: existing.role,
+      previousValue: existing?.role || 'unknown',
       nextValue: 'revoked',
       reason: cleanString(req.body?.reason, 200, 'Révocation administrative immédiate des accès.'),
       result: 'success',

@@ -27,8 +27,10 @@ import {
   build10kFinOpsScenarios,
   checkRecentReauthAndMfa,
   evaluateKnowledgeDocumentDeterministic,
+  extractInviteToken,
   hashInviteToken,
   inspectKnowledgeUpload,
+  isWellFormedInviteToken,
   resolveServerAdminAccess,
   ROLE_PERMISSIONS_V2,
   transitionCareerRoleKeepingHistory,
@@ -36,6 +38,13 @@ import {
   verifyCompetitionEligibilityServer,
   wrapUntrustedDocumentForAi,
 } from './securityAndEngines.ts';
+import {
+  extractBearerToken,
+  fetchInviteFromFirestore,
+  fetchTeamMemberFromFirestore,
+  saveInviteToFirestore,
+  saveTeamMemberToFirestore,
+} from './services/adminFirestoreSync.ts';
 
 export interface VerifiedClaimsShape {
   uid: string;
@@ -243,12 +252,20 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
     });
     await storeManager.enqueueSave();
 
+    // Persist cross-instance in Firestore using the verified Super Admin ID token
+    const bearer = extractBearerToken(req);
+    const [inviteSynced, memberSynced] = await Promise.all([
+      saveInviteToFirestore(bearer, invite),
+      saveTeamMemberToFirestore(bearer, member),
+    ]);
+
     return res.json({
       success: true,
       invite: { ...invite, tokenHash: undefined },
       oneTimeInviteToken: rawToken,
       member,
       auditEntry,
+      persistedToCloud: Boolean(inviteSynced && memberSynced),
     });
   });
 
@@ -261,46 +278,134 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
         error: 'Authentification avec adresse courriel vérifiée obligatoire.',
       });
     }
-    const rawToken = cleanString(req.body?.token, 120, '');
+    const rawInput = cleanString(req.body?.token, 400, '');
+    const extractedToken = extractInviteToken(rawInput);
     const mfaEnrolled = req.body?.mfaEnrolled === true;
-    if (!rawToken || !mfaEnrolled) {
+    if (!extractedToken || !mfaEnrolled) {
       return res.status(400).json({
         success: false,
         error: 'Jeton d’invitation valide et confirmation MFA / passkey requis.',
       });
     }
-    const tokenHash = hashInviteToken(rawToken);
+    if (!isWellFormedInviteToken(extractedToken)) {
+      const hexPart = extractedToken.toUpperCase().startsWith('AEHS-INV-')
+        ? extractedToken.slice(9)
+        : '';
+      const hint = hexPart
+        ? ` (${hexPart.length}/32 caractères reçus après AEHS-INV-).`
+        : '.';
+      return res.status(400).json({
+        success: false,
+        error: `Le code ou lien d’invitation est incomplet ou tronqué${hint} Demandez au Super Administrateur de copier et renvoyer le lien complet.`,
+      });
+    }
+
+    const tokenHash = hashInviteToken(extractedToken);
     const store = getStore();
-    const inv = store.adminGovernance.invites.find((i) => i.tokenHash === tokenHash);
-    if (!inv || inv.status !== 'pending') {
-      return res.status(404).json({ success: false, error: 'Invitation introuvable, révoquée ou déjà utilisée.' });
+    const bearer = extractBearerToken(req);
+
+    // 1. Check local store first
+    let inv = store.adminGovernance.invites.find((i) => i.tokenHash === tokenHash) || null;
+    // 2. Fallback to Firestore so invites created on another Cloud Run instance or before a restart/republish ALWAYS resolve
+    if (!inv && bearer) {
+      const remote = await fetchInviteFromFirestore(bearer, tokenHash);
+      if (remote.ok && remote.invite) {
+        inv = remote.invite;
+        store.adminGovernance.invites = [
+          inv,
+          ...store.adminGovernance.invites.filter((i) => i.tokenHash !== inv!.tokenHash),
+        ];
+      }
+    }
+
+    if (!inv) {
+      return res.status(404).json({
+        success: false,
+        error:
+          'Invitation introuvable pour ce compte Google. Vérifiez que le code est exact et que vous êtes bien connecté avec l’adresse e-mail invitée, sinon demandez un nouveau lien au Super Administrateur.',
+      });
     }
     if (inv.invitedEmail.toLowerCase() !== claims.email.toLowerCase()) {
       return res.status(403).json({
         success: false,
-        error: 'Cette invitation est nominativement liée à une autre adresse courriel.',
+        error: `Cette invitation est nominativement liée à une autre adresse courriel. Vous êtes connecté avec ${claims.email} : cliquez sur « Changer de compte Google » pour utiliser l’adresse invitée.`,
       });
     }
-    if (Date.now() > Date.parse(inv.expiresAtIso)) {
+    if (inv.status === 'accepted_pending_activation') {
+      return res.json({
+        success: true,
+        status: 'pending_super_admin_activation',
+        alreadyAccepted: true,
+        message:
+          'Votre invitation a déjà été acceptée ! Elle attend maintenant l’activation finale par le Super Administrateur.',
+      });
+    }
+    if (inv.status === 'activated') {
+      return res.json({
+        success: true,
+        status: 'active',
+        alreadyActivated: true,
+        message:
+          'Votre compte administrateur est déjà actif ! Cliquez sur « Réessayer la vérification » pour accéder au portail.',
+      });
+    }
+    if (inv.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        error: 'Cette invitation a été révoquée par le Super Administrateur.',
+      });
+    }
+    if (inv.status === 'expired' || Date.now() > Date.parse(inv.expiresAtIso)) {
       inv.status = 'expired';
       await storeManager.enqueueSave();
-      return res.status(410).json({ success: false, error: 'Invitation expirée.' });
+      return res.status(410).json({
+        success: false,
+        error: 'Cette invitation a expiré (validité 72h). Demandez une nouvelle invitation au Super Administrateur.',
+      });
+    }
+    if (inv.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        error: 'Cette invitation ne peut plus être acceptée. Demandez un nouveau lien au Super Administrateur.',
+      });
     }
 
     const nowIso = new Date().toISOString();
     inv.status = 'accepted_pending_activation';
     inv.acceptedAtIso = nowIso;
 
-    const mIdx = store.adminGovernance.teamMembers.findIndex(
+    let mIdx = store.adminGovernance.teamMembers.findIndex(
       (m) => m.email.toLowerCase() === claims.email.toLowerCase()
     );
+    if (mIdx === -1 && bearer) {
+      const remoteMember = await fetchTeamMemberFromFirestore(bearer, claims.email);
+      if (remoteMember) {
+        store.adminGovernance.teamMembers.push(remoteMember);
+        mIdx = store.adminGovernance.teamMembers.length - 1;
+      }
+    }
+    const updatedMember: AdminTeamMember =
+      mIdx >= 0
+        ? {
+            ...store.adminGovernance.teamMembers[mIdx],
+            status: 'pending_super_admin_activation',
+            mfaEnrolled: true,
+            active: false,
+          }
+        : {
+            email: claims.email.toLowerCase(),
+            displayName: inv.displayName || claims.email.split('@')[0],
+            role: inv.role,
+            assignedByEmail: inv.createdByEmail,
+            assignedAtIso: inv.createdAtIso,
+            status: 'pending_super_admin_activation',
+            mfaEnrolled: true,
+            active: false,
+          };
     if (mIdx >= 0) {
-      store.adminGovernance.teamMembers[mIdx] = {
-        ...store.adminGovernance.teamMembers[mIdx],
-        status: 'pending_super_admin_activation',
-        mfaEnrolled: true,
-        active: false,
-      };
+      store.adminGovernance.teamMembers[mIdx] = updatedMember;
+    } else {
+      store.adminGovernance.teamMembers.push(updatedMember);
     }
 
     appendAuditLog({
@@ -315,10 +420,16 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
     });
     await storeManager.enqueueSave();
 
+    // Sync accepted status cross-instance in Firestore
+    await Promise.all([
+      saveInviteToFirestore(bearer, inv),
+      saveTeamMemberToFirestore(bearer, updatedMember),
+    ]);
+
     return res.json({
       success: true,
       status: 'pending_super_admin_activation',
-      message: 'Invitation acceptée. Activation finale requise par le Super Administrateur.',
+      message: 'Invitation acceptée ! Activation finale requise par le Super Administrateur.',
     });
   });
 
@@ -343,21 +454,32 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
 
     const email = cleanString(req.body?.email, 120, '').toLowerCase();
     const store = getStore();
-    const mIdx = store.adminGovernance.teamMembers.findIndex((m) => m.email.toLowerCase() === email);
+    const bearer = extractBearerToken(req);
+    let mIdx = store.adminGovernance.teamMembers.findIndex((m) => m.email.toLowerCase() === email);
+    if (mIdx === -1 && bearer) {
+      const remoteMember = await fetchTeamMemberFromFirestore(bearer, email);
+      if (remoteMember) {
+        store.adminGovernance.teamMembers.push(remoteMember);
+        mIdx = store.adminGovernance.teamMembers.length - 1;
+      }
+    }
     if (mIdx === -1) {
       return res.status(404).json({ success: false, error: 'Collaborateur invité introuvable.' });
     }
     const nowIso = new Date().toISOString();
-    store.adminGovernance.teamMembers[mIdx] = {
+    const activatedMember: AdminTeamMember = {
       ...store.adminGovernance.teamMembers[mIdx],
       active: true,
       status: 'active',
       activatedByEmail: claims.email,
       activatedAtIso: nowIso,
     };
+    store.adminGovernance.teamMembers[mIdx] = activatedMember;
+    const updatedInvites = [];
     for (const inv of store.adminGovernance.invites) {
       if (inv.invitedEmail.toLowerCase() === email && inv.status === 'accepted_pending_activation') {
         inv.status = 'activated';
+        updatedInvites.push(inv);
       }
     }
     const auditEntry = appendAuditLog({
@@ -366,12 +488,16 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
       action: 'ADMIN_TEAM_FINAL_ACTIVATION',
       target: `team/${email}`,
       previousValue: 'pending_super_admin_activation',
-      nextValue: `active (${store.adminGovernance.teamMembers[mIdx].role})`,
+      nextValue: `active (${activatedMember.role})`,
       reason: cleanString(req.body?.reason, 200, 'Activation finale validée par le Super Administrateur.'),
       result: 'success',
     });
     await storeManager.enqueueSave();
-    return res.json({ success: true, member: store.adminGovernance.teamMembers[mIdx], auditEntry });
+    await Promise.all([
+      saveTeamMemberToFirestore(bearer, activatedMember),
+      ...updatedInvites.map((inv) => saveInviteToFirestore(bearer, inv)),
+    ]);
+    return res.json({ success: true, member: activatedMember, auditEntry });
   });
 
   router.get('/api/admin/approvals', async (req, res) => {

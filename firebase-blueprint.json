@@ -685,6 +685,42 @@
       },
       "required": ["uid", "threadId", "role", "channel", "content", "modality", "createdAt"]
     },
+    "AdminInviteRecord": {
+      "title": "AdminInviteRecord",
+      "description": "Hashed single-use admin invitation record persisted across server instances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tokenHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "invitedEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdByEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "createdAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "expiresAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "accepted_pending_activation", "activated", "revoked", "expired"] },
+        "acceptedAtIso": { "type": "string", "minLength": 0, "maxLength": 40 }
+      },
+      "required": ["id", "tokenHash", "invitedEmail", "displayName", "role", "createdByEmail", "createdAtIso", "expiresAtIso", "status"]
+    },
+    "AdminTeamMemberRecord": {
+      "title": "AdminTeamMemberRecord",
+      "description": "Delegated admin team member record keyed by SHA-256 hash of lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "assignedByEmail": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "assignedAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending_invite", "pending_super_admin_activation", "active", "revoked"] },
+        "mfaEnrolled": { "type": "boolean" },
+        "activatedByEmail": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "activatedAtIso": { "type": "string", "minLength": 0, "maxLength": 40 }
+      },
+      "required": ["email", "displayName", "role", "assignedByEmail", "assignedAtIso", "active", "status", "mfaEnrolled"]
+    },
     "PushTokenRecord": {
       "title": "PushTokenRecord",
       "description": "FCM/Capacitor push notification device registration (owner-write only, client read denied).",
@@ -825,8 +861,12 @@
       "description": "Server-only discipline and appeal cases (no direct client write)."
     },
     "/adminInvites/{inviteId}": {
-      "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
-      "description": "Server-only hashed administrator invitations (no client read/write)."
+      "schema": { "$ref": "#/entities/AdminInviteRecord" },
+      "description": "Hashed administrator invitations (Super Admin create/list/manage; verified invitee get & accept only)."
+    },
+    "/adminTeam/{emailHash}": {
+      "schema": { "$ref": "#/entities/AdminTeamMemberRecord" },
+      "description": "Delegated administrator accounts keyed by SHA-256 hash of lowercase email (Super Admin activate/revoke; verified self read & accept-only pending MFA)."
     },
     "/dualApprovals/{approvalId}": {
       "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },

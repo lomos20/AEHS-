@@ -224,12 +224,13 @@ export const AdminEconomyDashboard: React.FC<AdminEconomyDashboardProps> = ({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
           'x-aehs-mfa-confirmed': 'true',
-          'x-aehs-reauth-confirmed': 'true',
+          'x-aehs-reauth-ts': new Date().toISOString(),
         },
         body: JSON.stringify({
           email: newMemberEmail.trim(),
           displayName: newMemberName.trim(),
           role: newMemberRole,
+          mfaConfirmed: true,
           reason: `Invitation sécurisée depuis le panneau gouvernance (${newMemberRole}).`,
         }),
       });

@@ -113,8 +113,35 @@ export function resolveServerAdminAccess(params: {
   };
 }
 
+export function extractInviteToken(rawInput: string): string {
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) return '';
+  // Accept full invitation URLs (e.g. https://aehs-edtech.ai.studio/?portal=admin&invite=AEHS-INV-...)
+  const urlMatch = trimmed.match(/[?&]invite=([^&#\s]+)/i);
+  if (urlMatch?.[1]) {
+    try {
+      return decodeURIComponent(urlMatch[1]).trim().replace(/\s+/g, '');
+    } catch {
+      return urlMatch[1].trim().replace(/\s+/g, '');
+    }
+  }
+  const inlineMatch = trimmed.match(/AEHS-INV-[a-fA-F0-9]+/i);
+  if (inlineMatch?.[0]) {
+    return inlineMatch[0].trim();
+  }
+  return trimmed.replace(/\s+/g, '');
+}
+
+export function isWellFormedInviteToken(token: string): boolean {
+  return /^AEHS-INV-[a-f0-9]{32}$/i.test((token || '').trim());
+}
+
 export function hashInviteToken(rawToken: string): string {
-  return crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
+  const clean = extractInviteToken(rawToken);
+  const normalized = /^AEHS-INV-[a-f0-9]{32}$/i.test(clean)
+    ? `AEHS-INV-${clean.slice(9).toLowerCase()}`
+    : clean;
+  return crypto.createHash('sha256').update(normalized).digest('hex');
 }
 
 /**
