@@ -18,37 +18,86 @@ export function normalizeExerciseQuestionKey(question: string): string {
     .trim();
 }
 
+export function normalizeOptionText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u00a0\u202f\u2009]/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 export function normalizeExerciseOptionsKey(options: string[]): string {
   return [...options]
-    .map((o) =>
-      o
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim()
-    )
+    .map((o) => normalizeOptionText(o))
     .sort()
     .join('|');
 }
 
 /**
- * Filtre strictement toute répétition textuelle de question ou de jeu d'options
- * identiques au sein d'une même série d'exercices.
+ * Deduplicates normalized option texts while strictly preserving the correct answer.
+ * Returns null if correctIndex is invalid or fewer than 2 unique options remain.
+ */
+export function dedupeOptionsPreserveCorrect(
+  options: string[],
+  correctIdx: number
+): { options: string[]; correctIndex: number } | null {
+  if (!Array.isArray(options) || options.length < 2) return null;
+  if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx >= options.length) return null;
+
+  const correctRaw = options[correctIdx];
+  const correctKey = normalizeOptionText(correctRaw);
+  if (!correctKey) return null;
+
+  const seen = new Set<string>([correctKey]);
+  const deduped: string[] = [];
+  let newCorrectIndex = -1;
+
+  for (let i = 0; i < options.length; i++) {
+    const raw = options[i];
+    const key = normalizeOptionText(raw);
+    if (!key) continue;
+    if (i === correctIdx) {
+      newCorrectIndex = deduped.length;
+      deduped.push(raw);
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(raw);
+  }
+
+  if (deduped.length < 2 || newCorrectIndex < 0) return null;
+  return { options: deduped, correctIndex: newCorrectIndex };
+}
+
+const BUSINESS_SIM_TYPES = new Set([
+  'accounting',
+  'finance',
+  'tax',
+  'math_fin',
+  'entrepreneurship',
+  'budget',
+]);
+
+/**
+ * Filtre toute répétition textuelle de question au sein d'une même série,
+ * en incluant le format (`single` vs `tf_just`) pour préserver les questions
+ * Vrai/Faux qui partagent les options ["Vrai", "Faux"].
  */
 export function deduplicateExercises<T extends LessonExercise>(exercises: T[]): T[] {
-  const seenQuestions = new Set<string>();
-  const seenOptionSets = new Set<string>();
+  const seenKeys = new Set<string>();
   const unique: T[] = [];
 
   for (const ex of exercises) {
     const qKey = normalizeExerciseQuestionKey(ex.question);
-    const optKey = normalizeExerciseOptionsKey(ex.options || []);
-    if (!qKey || seenQuestions.has(qKey) || (optKey && seenOptionSets.has(optKey))) {
+    const fmt = ex.itemFormat || 'single';
+    const fullKey = `${fmt}::${qKey}`;
+    if (!qKey || seenKeys.has(fullKey)) {
       continue;
     }
-    seenQuestions.add(qKey);
-    if (optKey) seenOptionSets.add(optKey);
+    seenKeys.add(fullKey);
     unique.push(ex);
   }
   return unique;
@@ -66,21 +115,41 @@ function seededNumber(seedStr: string, min: number, max: number, step = 1): numb
   return Math.min(max, min + Math.floor(normalized * (stepsCount + 1)) * step);
 }
 
+/**
+ * Builder-level helper: validates bounds and deduplicates options WITHOUT rotating.
+ * Actual option rotation happens ONCE at the end of generateDetailedExerciseSuite.
+ */
 function rotateOptions(
   options: string[],
   correctIdx: number,
-  seedStr: string,
-  bag?: PositionBag
+  _seedStr: string,
+  _bag?: PositionBag
 ): { options: string[]; correctIndex: number } {
-  if (options.length < 2) {
-    return { options, correctIndex: correctIdx };
+  const cleaned = dedupeOptionsPreserveCorrect(options, correctIdx);
+  if (!cleaned) {
+    return {
+      options,
+      correctIndex: Math.max(0, Math.min(options.length - 1, correctIdx)),
+    };
   }
-  const safeCorrectIdx = Math.max(0, Math.min(options.length - 1, correctIdx));
-  const correct = options[safeCorrectIdx];
-  const distractors = options.filter((_, idx) => idx !== safeCorrectIdx);
+  return cleaned;
+}
+
+/**
+ * Single final deterministic rotation using PositionBag (called once per suite).
+ */
+function applyFinalRotation(
+  options: string[],
+  correctIdx: number,
+  seedStr: string,
+  bag: PositionBag
+): { options: string[]; correctIndex: number } | null {
+  const cleaned = dedupeOptionsPreserveCorrect(options, correctIdx);
+  if (!cleaned) return null;
+  const correct = cleaned.options[cleaned.correctIndex];
+  const distractors = cleaned.options.filter((_, idx) => idx !== cleaned.correctIndex);
   const seed = hashSeed(seedStr);
-  const activeBag = bag || new PositionBag();
-  const pos = activeBag.next(options.length, seed);
+  const pos = bag.next(cleaned.options.length, seed);
   const placed = placeCorrect(correct, distractors, pos, seed + 17);
   return {
     options: placed.options,
@@ -95,8 +164,13 @@ function buildFromQuizQuestion(
   difficulty: LessonExercise['difficulty'],
   course: Course,
   session: LessonSession
-): LessonExercise {
-  const correctOpt = q.options[q.correctIndex] || q.options[0];
+): LessonExercise | null {
+  const cleaned = dedupeOptionsPreserveCorrect(q.options, q.correctIndex);
+  if (!cleaned) {
+    console.warn(`[exerciseBankGenerator] Ignored invalid quizQuestion "${id}" in course "${course.id}".`);
+    return null;
+  }
+  const correctOpt = cleaned.options[cleaned.correctIndex];
   return {
     id,
     type: 'concept',
@@ -104,8 +178,8 @@ function buildFromQuizQuestion(
     difficulty,
     question: q.question,
     contextPrompt: `Atelier Maïeutique « ${session.title} » — Unité ${course.code} (${course.name}).`,
-    options: q.options,
-    correctIndex: q.correctIndex,
+    options: cleaned.options,
+    correctIndex: cleaned.correctIndex,
     explanation: q.explanation,
     corePrinciple: `Règle directrice dans « ${course.name} » : ${session.objective}`,
     detailedResolution: `1) Hypothèse visée : ${course.keyTopics.slice(0, 2).join(', ') || session.title}.\n2) Déduction exacte : « ${correctOpt} ».\n3) Preuve : ${q.explanation}`,
@@ -397,11 +471,17 @@ function buildNumericSimExercise(
         const a = seededNumber(seedStr + 'm2a', 3, 5, 1);
         const b = seededNumber(seedStr + 'm2b', 2, 5, 1);
         const total = Math.min(10, a + b);
+        const usedNums = new Set<number>([total]);
+        const distractorNums: number[] = [];
+        for (const cand of [total + 1, total - 1, total - 2, total - 3, total + 2]) {
+          if (cand >= 1 && cand <= 10 && !usedNums.has(cand) && distractorNums.length < 3) {
+            usedNums.add(cand);
+            distractorNums.push(cand);
+          }
+        }
         const rawOpts = [
           formatFrenchCount(total, 'perle'),
-          formatFrenchCount(total - 1, 'perle'),
-          formatFrenchCount(Math.min(10, total + 1), 'perle'),
-          formatFrenchCount(Math.max(1, total - 2), 'perle'),
+          ...distractorNums.map((n) => formatFrenchCount(n, 'perle')),
         ];
         const rotated = rotateOptions(rawOpts, 0, seedStr + 'm2v0');
         return {
@@ -866,61 +946,132 @@ function buildNumericSimExercise(
     };
   }
 
-  // General Secondary / University / Doctoral / Pro
-  if (variantIndex === 0) {
-    const ca = seededNumber(seedStr + 'ca', 70, 150, 10) * 1000000;
-    const charges = Math.round(ca * (seededNumber(seedStr + 'ratio', 62, 78, 4) / 100));
-    const ebit = ca - charges;
-    const ibp = Math.max(Math.round(ca * 0.01), Math.round(ebit * 0.3));
-    const net = ebit - ibp;
+  // Strict subject alignment: only use IBP/revenue growth for macro/budget/hr/business courses
+  if (sim === 'macro_policy' || sim === 'budget' || sim === 'hr_payroll') {
+    if (variantIndex === 0) {
+      const ca = seededNumber(seedStr + 'ca', 70, 150, 10) * 1000000;
+      const charges = Math.round(ca * (seededNumber(seedStr + 'ratio', 62, 78, 4) / 100));
+      const ebit = ca - charges;
+      const ibp = Math.max(Math.round(ca * 0.01), Math.round(ebit * 0.3));
+      const net = ebit - ibp;
+      const rawOpts = [
+        `${net.toLocaleString('fr-FR')} CDF (IBP = ${ibp.toLocaleString('fr-FR')} CDF)`,
+        `${ebit.toLocaleString('fr-FR')} CDF`,
+        `${ibp.toLocaleString('fr-FR')} CDF`,
+        `${(ebit + ibp).toLocaleString('fr-FR')} CDF`,
+      ];
+      const rotated = rotateOptions(rawOpts, 0, seedStr + 'gen');
+      return {
+        id: `${session.id}_num_${seedStr}`,
+        type: 'calcul',
+        typeLabel: indexLabel,
+        difficulty: 'Approfondi',
+        question: `[${stage.title} · ${course.code}] Dans une étude appliquée à « ${course.name} », les recettes s’élèvent à ${ca.toLocaleString('fr-FR')} CDF contre ${charges.toLocaleString('fr-FR')} CDF de charges admissibles. Avec un IBP de 30 % (plancher 1 % du CA), quel Résultat Net demeure acquis ?`,
+        contextPrompt: 'Soustrayez les charges pour trouver le résultat fiscal, déterminez l’IBP puis déduisez-le.',
+        options: rotated.options,
+        correctIndex: rotated.correctIndex,
+        explanation: `Résultat avant impôt = ${ebit.toLocaleString('fr-FR')} CDF ; IBP dû = ${ibp.toLocaleString('fr-FR')} CDF ; Net = ${net.toLocaleString('fr-FR')} CDF.`,
+        corePrinciple: 'Le bénéfice net disponible s’apprécie systématiquement après impôt sur les sociétés.',
+        detailedResolution: `1) RAI = ${ebit.toLocaleString('fr-FR')} CDF.\n2) IBP = Max(30% RAI ; 1% CA) = ${ibp.toLocaleString('fr-FR')} CDF.\n3) Résultat Net = ${net.toLocaleString('fr-FR')} CDF.`,
+        trapBreakdown: 'Confondre Résultat Avant Impôt et Résultat Net surestime la capacité de distribution de 30 %.',
+        memoryAnchor: 'RAI − MAX(30% RAI ; 1% CA) = Résultat Net.',
+      };
+    }
+
+    const caAn1 = seededNumber(seedStr + 'ca1', 50, 110, 10) * 1000000;
+    const pctCroissance = seededNumber(seedStr + 'gr', 20, 40, 5);
+    const caAn2 = Math.round(caAn1 * (1 + pctCroissance / 100));
     const rawOpts = [
-      `${net.toLocaleString('fr-FR')} CDF (IBP = ${ibp.toLocaleString('fr-FR')} CDF)`,
-      `${ebit.toLocaleString('fr-FR')} CDF`,
-      `${ibp.toLocaleString('fr-FR')} CDF`,
-      `${(ebit + ibp).toLocaleString('fr-FR')} CDF`,
+      `+${pctCroissance} %`,
+      `+${pctCroissance + 10} %`,
+      `+${Math.max(5, pctCroissance - 5)} %`,
+      `+${Math.round(((caAn2 - caAn1) / caAn2) * 100)} %`,
     ];
-    const rotated = rotateOptions(rawOpts, 0, seedStr + 'gen');
+    const rotated = rotateOptions(rawOpts, 0, seedStr + 'gen_v1');
     return {
       id: `${session.id}_num_${seedStr}`,
       type: 'calcul',
       typeLabel: indexLabel,
-      difficulty: 'Approfondi',
-      question: `[${stage.title} · ${course.code}] Dans une étude appliquée à « ${course.name} », les recettes s’élèvent à ${ca.toLocaleString('fr-FR')} CDF contre ${charges.toLocaleString('fr-FR')} CDF de charges admissibles. Avec un IBP de 30 % (plancher 1 % du CA), quel Résultat Net demeure acquis ?`,
-      contextPrompt: 'Soustrayez les charges pour trouver le résultat fiscal, déterminez l’IBP puis déduisez-le.',
+      difficulty: 'Excellence & Blocus',
+      question: `[${stage.title} · Croissance] L’indicateur suivi dans « ${course.name} » évolue de ${(caAn1 / 1e6).toFixed(0)} M CDF (Période 1) à ${(caAn2 / 1e6).toFixed(1)} M CDF (Période 2). Quel est le taux de progression relatif exact ?`,
+      contextPrompt: 'Variation (%) = (P2 − P1) ÷ P1 × 100.',
       options: rotated.options,
       correctIndex: rotated.correctIndex,
-      explanation: `Résultat avant impôt = ${ebit.toLocaleString('fr-FR')} CDF ; IBP dû = ${ibp.toLocaleString('fr-FR')} CDF ; Net = ${net.toLocaleString('fr-FR')} CDF.`,
-      corePrinciple: 'Le bénéfice net disponible s’apprécie systématiquement après impôt sur les sociétés.',
-      detailedResolution: `1) RAI = ${ebit.toLocaleString('fr-FR')} CDF.\n2) IBP = Max(30% RAI ; 1% CA) = ${ibp.toLocaleString('fr-FR')} CDF.\n3) Résultat Net = ${net.toLocaleString('fr-FR')} CDF.`,
-      trapBreakdown: 'Confondre Résultat Avant Impôt et Résultat Net surestime la capacité de distribution de 30 %.',
-      memoryAnchor: 'RAI − MAX(30% RAI ; 1% CA) = Résultat Net.',
+      explanation: `((${(caAn2 / 1e6).toFixed(1)} − ${(caAn1 / 1e6).toFixed(0)}) ÷ ${(caAn1 / 1e6).toFixed(0)}) × 100 = +${pctCroissance} %.`,
+      corePrinciple: 'Tout taux d’évolution prend la période initiale (P1) pour dénominateur.',
+      detailedResolution: `Écart = ${((caAn2 - caAn1) / 1e6).toFixed(1)} M ÷ ${(caAn1 / 1e6).toFixed(0)} M = +${pctCroissance} %.`,
+      trapBreakdown: 'Diviser par P2 minorerait artificiellement la croissance mesurée.',
+      memoryAnchor: 'Taux = (P2 − P1) ÷ P1 × 100.',
     };
   }
 
-  const caAn1 = seededNumber(seedStr + 'ca1', 50, 110, 10) * 1000000;
-  const pctCroissance = seededNumber(seedStr + 'gr', 20, 40, 5);
-  const caAn2 = Math.round(caAn1 * (1 + pctCroissance / 100));
+  // Non-business subjects: keep 100% aligned with course.keyTopics & session.lessonBody (no TVA/IBP/CDF)
+  const topics = course.keyTopics.length > 0 ? course.keyTopics : [session.title];
+  const topic = topics[seededNumber(seedStr + 'nb_t', 0, topics.length - 1, 1)];
+  const clipText = (t: string, max = 105) => {
+    const clean = t.replace(/\s+/g, ' ').trim();
+    return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+  };
+  const supportsNumericGrowth = sim === 'math_analysis' || sim === 'survey_stats' || sim === 'bureau_excel';
+  if (variantIndex === 0 && supportsNumericGrowth) {
+    const baseVal = seededNumber(seedStr + 'nb_v', 20, 80, 10);
+    const pct = seededNumber(seedStr + 'nb_p', 15, 35, 5);
+    const nextVal = Math.round(baseVal * (1 + pct / 100));
+    const wrongDiff = nextVal - baseVal;
+    const rawOpts = [
+      `${nextVal} unités (+${pct} %)`,
+      `${baseVal + pct} unités`,
+      `${wrongDiff} unités`,
+      `${Math.round(baseVal * (1 - pct / 100))} unités`,
+    ];
+    const rotated = rotateOptions(rawOpts, 0, seedStr + 'nb_num');
+    return {
+      id: `${session.id}_num_${seedStr}`,
+      type: 'calcul',
+      typeLabel: `${indexLabel} · ${course.code}`,
+      difficulty: 'Approfondi',
+      question: `[${stage.title} · ${course.code}] Dans un exercice de « ${course.name} » (${topic}), un échantillon passe de ${baseVal} unités à une hausse de ${pct} %. Quelle valeur finale obtient-on ?`,
+      contextPrompt: `Variation proportionnelle : Valeur initiale × (1 + ${pct}/100).`,
+      options: rotated.options,
+      correctIndex: rotated.correctIndex,
+      explanation: `${baseVal} × (1 + ${pct}/100) = ${nextVal} unités.`,
+      corePrinciple: `Relier un taux relatif (%) à la valeur de départ (${baseVal}) dans « ${topic} ».`,
+      detailedResolution: `1) Augmentation = ${baseVal} × ${pct}% = ${wrongDiff}.\n2) Total = ${baseVal} + ${wrongDiff} = ${nextVal}.`,
+      trapBreakdown: `Additionner directement ${pct} à ${baseVal} confond pourcentage et valeur absolue.`,
+      memoryAnchor: 'Valeur finale = Initiale × (1 + taux).',
+    };
+  }
+
+  const refExcerpt = clipText(
+    variantIndex === 0
+      ? (session.lessonBody || session.objective).split(/[.!?]/).map((s) => s.trim()).find((s) => s.length >= 25) || session.objective
+      : session.concreteExample || session.objective,
+    100
+  );
   const rawOpts = [
-    `+${pctCroissance} %`,
-    `+${pctCroissance + 10} %`,
-    `+${Math.max(5, pctCroissance - 5)} %`,
-    `+${Math.round(((caAn2 - caAn1) / caAn2) * 100)} %`,
+    refExcerpt,
+    `Écarter les données vérifiées de « ${topic} » au profit d’une conjecture`,
+    `Traiter « ${session.title} » sans relier les faits à l’objectif du cours`,
+    `Généraliser une observation isolée hors des conditions de « ${course.name} »`,
   ];
-  const rotated = rotateOptions(rawOpts, 0, seedStr + 'gen_v1');
+  const rotated = rotateOptions(rawOpts, 0, seedStr + (variantIndex === 0 ? 'nb_rule' : 'nb_app'));
   return {
     id: `${session.id}_num_${seedStr}`,
-    type: 'calcul',
-    typeLabel: indexLabel,
-    difficulty: 'Excellence & Blocus',
-    question: `[${stage.title} · Croissance] L’indicateur suivi dans « ${course.name} » évolue de ${(caAn1 / 1e6).toFixed(0)} M CDF (Période 1) à ${(caAn2 / 1e6).toFixed(1)} M CDF (Période 2). Quel est le taux de progression relatif exact ?`,
-    contextPrompt: 'Variation (%) = (P2 − P1) ÷ P1 × 100.',
+    type: 'analyse',
+    typeLabel: `${indexLabel} · ${topic}`,
+    difficulty: variantIndex === 0 ? 'Approfondi' : 'Excellence & Blocus',
+    question:
+      variantIndex === 0
+        ? `[${course.code}] Dans « ${course.name} » (${session.title}), quelle règle essentielle se rapporte à « ${topic} » ?`
+        : `[${course.code}] Dans « ${course.name} » (${session.title}), quelle application concrète illustre correctement « ${topic} » ?`,
+    contextPrompt: `Principe visé : ${clipText(session.objective, 115)}`,
     options: rotated.options,
     correctIndex: rotated.correctIndex,
-    explanation: `((${(caAn2 / 1e6).toFixed(1)} − ${(caAn1 / 1e6).toFixed(0)}) ÷ ${(caAn1 / 1e6).toFixed(0)}) × 100 = +${pctCroissance} %.`,
-    corePrinciple: 'Tout taux d’évolution prend la période initiale (P1) pour dénominateur.',
-    detailedResolution: `Écart = ${((caAn2 - caAn1) / 1e6).toFixed(1)} M ÷ ${(caAn1 / 1e6).toFixed(0)} M = +${pctCroissance} %.`,
-    trapBreakdown: 'Diviser par P2 minorerait artificiellement la croissance mesurée.',
-    memoryAnchor: 'Taux = (P2 − P1) ÷ P1 × 100.',
+    explanation: `Référence de « ${session.title} » : ${refExcerpt}`,
+    corePrinciple: session.objective,
+    detailedResolution: `Notions : ${topic}\nÉnoncé exact : ${refExcerpt}`,
+    trapBreakdown: `Évitez les réponses qui ignorent les conditions explicites de « ${course.name} ».`,
+    memoryAnchor: `${topic} → ${clipText(refExcerpt, 68)}`,
   };
 }
 
@@ -1146,8 +1297,34 @@ function buildDomainPitfallExercise(
   ];
 
   const matching = trapsPool.filter((t) => t.keys.includes(course.simType));
-  const pool = matching.length >= 2 ? matching : trapsPool;
-  const picked = pool[seededNumber(seedStr + 'tpick', 0, pool.length - 1, 1)];
+  if (matching.length === 0) {
+    const topics = course.keyTopics.length > 0 ? course.keyTopics : [session.title];
+    const mainTopic = topics[seededNumber(seedStr + 'dp_t', 0, topics.length - 1, 1)];
+    const rawOpts = [
+      `Vérifier les conditions et définitions exactes de « ${mainTopic} » avant de conclure`,
+      `Appliquer une règle étrangère sans contrôler l’énoncé de « ${session.title} »`,
+      `Conclure uniquement par intuition sans confronter l’exemple de « ${course.name} »`,
+      `Ignorer les hypothèses de départ pour gagner du temps`,
+    ];
+    const validated = rotateOptions(rawOpts, 0, seedStr + 'dompit_aligned');
+    return {
+      id: `${session.id}_pit_${seedStr}`,
+      type: 'piege',
+      typeLabel: `Vigilance Méthodologique (${profile.band})`,
+      difficulty: 'Excellence & Blocus',
+      question: `[${stage.title} · ${course.code}] En abordant « ${mainTopic} » dans « ${session.title} », quel réflexe évite l’erreur la plus fréquente ?`,
+      contextPrompt: `Atelier critique « ${course.name} » — ${session.title}.`,
+      options: validated.options,
+      correctIndex: validated.correctIndex,
+      explanation: `Dans « ${course.name} », maîtriser « ${mainTopic} » exige de vérifier d’abord les définitions, hypothèses et conditions avant d’appliquer la règle.`,
+      corePrinciple: session.objective,
+      detailedResolution: `1) Relire l’objectif : ${session.objective}\n2) Vérifier les données et définitions de « ${mainTopic} ».\n3) Confronter le résultat au cas concret.`,
+      trapBreakdown: 'Répondre trop vite sans contrôler les conditions propres au cours mène à des erreurs d’application.',
+      memoryAnchor: `${course.code} : vérifier « ${mainTopic} » avant de conclure.`,
+    };
+  }
+
+  const picked = matching[seededNumber(seedStr + 'tpick', 0, matching.length - 1, 1)];
   const rotated = rotateOptions([picked.ok, ...picked.wrong], 0, seedStr + 'dompit');
 
   return {
@@ -1254,16 +1431,32 @@ function buildPeerSessionExercise(
   course: Course,
   session: LessonSession,
   stage: AcademicStage,
-  seedStr: string
+  seedStr: string,
+  completedSessionIds?: string[]
 ): LessonExercise | null {
+  const completedSet =
+    completedSessionIds && completedSessionIds.length > 0
+      ? new Set(completedSessionIds)
+      : null;
+  if (!completedSet) return null;
+
   const peerSessions = (course.sessions || []).filter(
-    (s) => s.id !== session.id && s.checkQuestion && s.checkOptions?.length >= 3
+    (s) =>
+      s.id !== session.id &&
+      completedSet.has(s.id) &&
+      s.checkQuestion &&
+      Array.isArray(s.checkOptions) &&
+      s.checkOptions.length >= 2 &&
+      Number.isInteger(s.correctIndex) &&
+      s.correctIndex >= 0 &&
+      s.correctIndex < s.checkOptions.length
   );
   if (peerSessions.length === 0) return null;
+
   const pickIdx = seededNumber(seedStr + 'peer', 0, peerSessions.length - 1, 1);
   const peer = peerSessions[pickIdx];
-  const safeIdx = Math.max(0, Math.min(peer.checkOptions.length - 1, peer.correctIndex ?? 0));
-  const rotated = rotateOptions(peer.checkOptions, safeIdx, seedStr + 'peer_rot');
+  const cleaned = dedupeOptionsPreserveCorrect(peer.checkOptions, peer.correctIndex);
+  if (!cleaned) return null;
 
   return {
     id: `${session.id}_peer_${peer.id}_${seedStr}`,
@@ -1272,13 +1465,13 @@ function buildPeerSessionExercise(
     difficulty: 'Approfondi',
     question: peer.checkQuestion,
     contextPrompt: `Réactivation croisée — ${course.name} (${peer.title}).`,
-    options: rotated.options,
-    correctIndex: rotated.correctIndex,
+    options: cleaned.options,
+    correctIndex: cleaned.correctIndex,
     explanation: peer.checkExplanation,
     corePrinciple: `Compétence liée : ${peer.objective}`,
     detailedResolution: `Séance associée : ${peer.title}\n${peer.checkExplanation}`,
     trapBreakdown: 'Veillez à distinguer la règle exacte de chaque séance du module.',
-    memoryAnchor: `${peer.title} : ${(peer.checkOptions[safeIdx] || '').slice(0, 70)}`,
+    memoryAnchor: `${peer.title} : ${cleaned.options[cleaned.correctIndex].slice(0, 70)}`,
   };
 }
 
@@ -1288,105 +1481,190 @@ function buildTopicApplicationExercise(
   stage: AcademicStage,
   seedStr: string,
   topicOffset = 0,
-  stageCourses?: Course[]
+  _stageCourses?: Course[]
 ): LessonExercise {
   const topics = course.keyTopics.length > 0 ? course.keyTopics : [session.title];
   const idx = (seededNumber(seedStr + 'tp', 0, topics.length - 1, 1) + topicOffset) % topics.length;
   const mainTopic = topics[idx];
   const profile = getLevelProfile(stage.id);
+  const clip = (txt: string, max = 95) => {
+    const clean = (txt || '').replace(/\s+/g, ' ').trim();
+    return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+  };
 
-  const siblingObjectives: string[] = [];
-  for (const s of course.sessions || []) {
-    if (s.id !== session.id && s.objective?.trim() && s.objective.trim() !== session.objective?.trim()) {
-      siblingObjectives.push(s.objective.trim());
-    }
-  }
-  if (stageCourses && stageCourses.length > 0) {
-    for (const c of stageCourses) {
-      if (c.id === course.id) continue;
-      for (const s of c.sessions || []) {
-        if (s.objective?.trim() && s.objective.trim() !== session.objective?.trim()) {
-          siblingObjectives.push(s.objective.trim());
-        }
-        if (siblingObjectives.length >= 12) break;
-      }
-      if (siblingObjectives.length >= 12) break;
-    }
-  }
-  const uniqueSiblings = Array.from(new Set(siblingObjectives));
-  const pickedDistractors: string[] = [];
-  if (uniqueSiblings.length >= 3) {
-    const start = seededNumber(seedStr + 'sib', 0, uniqueSiblings.length - 1, 1);
-    for (let i = 0; i < uniqueSiblings.length && pickedDistractors.length < 3; i++) {
-      pickedDistractors.push(uniqueSiblings[(start + i) % uniqueSiblings.length]);
-    }
-  }
+  // Use same-course content sentences as distractors (never unrelated subjects or meta-questions)
+  const rawSentences = (session.lessonBody || '')
+    .split(/[.!?]/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => s.length >= 22);
+  const keyFact = rawSentences[topicOffset % Math.max(1, rawSentences.length)] || session.concreteExample || session.objective;
 
-  const clip = (txt: string, max = 95) => (txt.length > max ? `${txt.slice(0, max)}…` : txt);
-
-  if (pickedDistractors.length >= 2) {
-    const templates =
-      stage.category === 'maternelle'
-        ? [
-            `Pour réussir « ${session.title} », qu’est-ce que tu sais faire maintenant ?`,
-            `Quelle découverte appartient à « ${course.name} » (${mainTopic}) ?`,
-          ]
-        : stage.category === 'primaire'
-        ? [
-            `Quelle compétence précise travailles-tu dans « ${session.title} » ?`,
-            `À l’issue de « ${session.title} » (${mainTopic}), quel savoir-faire maîtrises-tu ?`,
-          ]
-        : [
-            `[${course.code}] Quel résultat opératoire définit « ${session.title} » (${mainTopic}) ?`,
-            `Dans « ${course.name} », quel objectif distingue « ${session.title} » des autres modules ?`,
-          ];
-    const q = templates[seededNumber(seedStr + 'tpl', 0, templates.length - 1, 1)];
-    const rawOpts = [clip(session.objective), ...pickedDistractors.slice(0, stage.category === 'maternelle' ? 2 : 3).map((d) => clip(d))];
-    const rotated = rotateOptions(rawOpts, 0, seedStr + 'tap_sib');
-    return {
-      id: `${session.id}_obj_${seedStr}`,
-      type: 'analyse',
-      typeLabel:
-        stage.category === 'maternelle'
-          ? `Découverte (${mainTopic})`
-          : `Synthèse (${profile.band}) : ${mainTopic}`,
-      difficulty: 'Approfondi',
-      question: q,
-      contextPrompt: `Situation concrète : ${clip(session.concreteExample, 110)}`,
-      options: rotated.options,
-      correctIndex: rotated.correctIndex,
-      explanation: `L’objectif exact visé par « ${session.title} » est : ${session.objective}`,
-      corePrinciple: session.objective,
-      detailedResolution: `Séance : ${session.title}\nCompétence : ${session.objective}\nExemple : ${session.concreteExample}`,
-      trapBreakdown: 'Les autres propositions correspondent à des séances différentes du programme.',
-      memoryAnchor: `${mainTopic} → ${clip(session.objective, 70)}`,
-    };
-  }
-
-  const fallbackWrong =
+  const sameCourseWrongs =
     stage.category === 'maternelle'
-      ? ['Mélanger les paniers sans regarder', 'Oublier la consigne avant d’agir']
+      ? [
+          `Faire tout le contraire sans écouter « ${mainTopic} »`,
+          `Mélanger les objets sans regarder le modèle`,
+        ]
       : [
-          'Appliquer une règle étrangère sans contrôler les données de départ',
-          'Ignorer les bornes numériques et unités fixées par le problème',
-          'Répondre sans relier la règle au cas concret observé',
+          `Affirmer que « ${mainTopic} » s’applique sans tenir compte des règles de « ${course.name} »`,
+          `Remplacer « ${mainTopic} » par une règle non vérifiée étrangère à la séance`,
+          `Omettre l’étape de vérification décrite dans « ${session.title} »`,
         ];
-  const rawOpts = [clip(session.concreteExample, 90), ...fallbackWrong];
-  const rotated = rotateOptions(rawOpts, 0, seedStr + 'tap_fb');
+
+  const isExampleVariant = topicOffset % 2 === 1 && Boolean(session.concreteExample?.trim());
+  const correctStatement = isExampleVariant
+    ? clip(session.concreteExample, 96)
+    : clip(keyFact, 96);
+
+  const qTemplates =
+    stage.category === 'maternelle'
+      ? [
+          `Dans « ${session.title} », qu’est-ce qui est juste pour « ${mainTopic} » ?`,
+          `Quel bon exemple montre « ${mainTopic} » dans « ${course.name} » ?`,
+        ]
+      : isExampleVariant
+      ? [
+          `Dans « ${course.name} » (${session.title}), quel exemple concret met directement en pratique « ${mainTopic} » ?`,
+          `Quelle situation illustre fidèlement le principe de « ${mainTopic} » vu dans « ${session.title} » ?`,
+        ]
+      : [
+          `[${course.code}] À propos de « ${mainTopic} » dans « ${session.title} », quelle affirmation est exacte selon le cours ?`,
+          `Dans « ${course.name} », quel énoncé traduit fidèlement la notion « ${mainTopic} » ?`,
+        ];
+  const q = qTemplates[seededNumber(seedStr + 'tpl', 0, qTemplates.length - 1, 1)];
+  const rawOpts = [
+    correctStatement,
+    ...sameCourseWrongs.slice(0, stage.category === 'maternelle' ? 2 : 3),
+  ];
+  const validated = rotateOptions(rawOpts, 0, seedStr + 'tap_content');
   return {
-    id: `${session.id}_topic_${seedStr}`,
+    id: `${session.id}_topic_${topicOffset}_${seedStr}`,
     type: 'analyse',
-    typeLabel: `Application : ${mainTopic}`,
+    typeLabel:
+      stage.category === 'maternelle'
+        ? `Découverte (${mainTopic})`
+        : `Application (${profile.band}) : ${mainTopic}`,
     difficulty: 'Approfondi',
-    question: `Quel cas concret illustre directement « ${mainTopic} » dans « ${session.title} » ?`,
-    contextPrompt: `Compétence : ${session.objective}`,
-    options: rotated.options,
-    correctIndex: rotated.correctIndex,
-    explanation: `L’exemple de référence est : ${session.concreteExample}.`,
+    question: q,
+    contextPrompt: `Unité ${course.code} — ${course.name} (${session.title}).`,
+    options: validated.options,
+    correctIndex: validated.correctIndex,
+    explanation: isExampleVariant
+      ? `L’exemple de référence dans « ${session.title} » est : ${session.concreteExample}.`
+      : `Selon le cours « ${course.name} » : ${keyFact}.`,
     corePrinciple: session.objective,
-    detailedResolution: `Compétence : ${session.objective}\nCas concret : ${session.concreteExample}`,
-    trapBreakdown: 'Un cas concret relie fidèlement la notion à une action observable.',
-    memoryAnchor: `${mainTopic} : ${clip(session.concreteExample, 65)}`,
+    detailedResolution: `Notion : ${mainTopic}\nÉnoncé exact : ${correctStatement}\nRepère : ${clip(session.checkExplanation || session.objective, 110)}`,
+    trapBreakdown: 'Les autres options contredisent le contenu de la séance ou omettent une condition essentielle.',
+    memoryAnchor: `${mainTopic} : ${clip(correctStatement, 65)}`,
+  };
+}
+
+function buildTfJustExercise(
+  course: Course,
+  session: LessonSession,
+  stage: AcademicStage,
+  seedStr: string
+): LessonExercise {
+  const topics = course.keyTopics.length > 0 ? course.keyTopics : [session.title];
+  const topic = topics[seededNumber(seedStr + 'tf_t', 0, topics.length - 1, 1)];
+  const clip = (txt: string, max = 120) => {
+    const clean = (txt || '').replace(/\s+/g, ' ').trim();
+    return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+  };
+  const sentences = (session.lessonBody || '')
+    .split(/[.!?]/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => s.length >= 24);
+  const baseSentence = sentences[0] || session.objective || session.title;
+  const statementIsTrue = seededNumber(seedStr + 'tf_bool', 0, 1, 1) === 0;
+
+  const statement = statementIsTrue
+    ? clip(baseSentence, 128)
+    : stage.category === 'maternelle'
+    ? `Dans « ${session.title} », on peut réussir « ${topic} » sans regarder ni compter doucement.`
+    : `Dans « ${course.name} », pour appliquer « ${topic} », il est inutile de respecter les conditions de « ${session.title} ».`;
+
+  const justifications = statementIsTrue
+    ? [
+        {
+          id: `${session.id}_tf_j0_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Oui, c’est exactement ce que nous apprenons dans « ${session.title} ».`
+              : `Exact : c’est établi par le cours « ${course.name} » (${clip(session.checkExplanation || session.objective, 90)}).`,
+          correct: true,
+          feedback: 'Justification conforme au contenu exact du cours.',
+        },
+        {
+          id: `${session.id}_tf_j1_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Non, ce jeu n’appartient pas du tout à notre classe.`
+              : `Faux : cette règle contredit directement l’exemple étudié dans « ${session.title} ».`,
+          correct: false,
+          feedback: 'Relisez la leçon : cette affirmation est bien établie par le cours.',
+        },
+        {
+          id: `${session.id}_tf_j2_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Non, il faut toujours tout mélanger sans réfléchir.`
+              : `Faux : cette notion ne s’applique à aucun exemple de « ${course.name} ».`,
+          correct: false,
+          feedback: 'L’énoncé reprend un principe central de la séance.',
+        },
+      ]
+    : [
+        {
+          id: `${session.id}_tf_j0_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Non, pour bien réussir « ${topic} », il faut observer calmement et suivre la règle.`
+              : `Faux : dans « ${course.name} », il faut toujours vérifier les conditions et la méthode de « ${topic} ».`,
+          correct: true,
+          feedback: 'Bonne détection de l’erreur et justification rigoureuse.',
+        },
+        {
+          id: `${session.id}_tf_j1_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Oui, on devine toujours la bonne réponse sans regarder.`
+              : `Vrai : dans « ${course.name} », les conditions d’application sont toujours facultatives.`,
+          correct: false,
+          feedback: 'Ignorer les conditions d’un cours provoque des erreurs systématiques.',
+        },
+        {
+          id: `${session.id}_tf_j2_${seedStr}`,
+          text:
+            stage.category === 'maternelle'
+              ? `Oui, il suffit de fermer les yeux pour bien compter.`
+              : `Vrai : aucune vérification n’est nécessaire pour valider « ${session.title} ».`,
+          correct: false,
+          feedback: 'La rigueur exige toujours une vérification méthodique.',
+        },
+      ];
+
+  return {
+    id: `${session.id}_tf_${seedStr}`,
+    type: 'piege',
+    typeLabel: stage.category === 'maternelle' ? 'Vrai ou Faux ?' : `Vrai / Faux Justifié · ${course.code}`,
+    difficulty: 'Fondamental',
+    question: `Vrai ou Faux : « ${statement} »`,
+    contextPrompt: `Analyse critique — ${course.name} (${session.title}).`,
+    options: ['Vrai', 'Faux'],
+    correctIndex: statementIsTrue ? 0 : 1,
+    itemFormat: 'tf_just',
+    tfJust: {
+      statementIsTrue,
+      justifications,
+    },
+    explanation: statementIsTrue
+      ? `L’affirmation est VRAIE. ${session.checkExplanation || session.objective}`
+      : `L’affirmation est FAUSSE. ${session.checkExplanation || session.objective}`,
+    corePrinciple: session.objective,
+    detailedResolution: `1) Énoncé testé : « ${statement} »\n2) Verdict : ${statementIsTrue ? 'Vrai' : 'Faux'}.\n3) Preuve : ${session.checkExplanation || session.objective}`,
+    trapBreakdown: 'Identifiez d’abord si une négation ou omission fausse la règle du cours, puis choisissez la justification correspondante.',
+    memoryAnchor: `${topic} → ${statementIsTrue ? 'Vrai' : 'Faux'}`,
   };
 }
 
@@ -1399,7 +1677,8 @@ export function generateDetailedExerciseSuite(
   session: LessonSession,
   stage: AcademicStage,
   batchSeed = 0,
-  stageCourses?: Course[]
+  stageCourses?: Course[],
+  completedSessionIds?: string[]
 ): LessonExercise[] {
   const candidates: LessonExercise[] = [];
   const seedBase = `${course.id}_${session.id}_b${batchSeed}`;
@@ -1407,34 +1686,38 @@ export function generateDetailedExerciseSuite(
   let usedQuizIdx = -1;
 
   if (batchSeed === 0) {
-    const correctOpt = session.checkOptions[session.correctIndex] || session.checkOptions[0];
-    candidates.push({
-      id: `${session.id}_ex1_b0`,
-      type: 'concept',
-      typeLabel: 'Validation Maïeutique',
-      difficulty: 'Fondamental',
-      question: session.checkQuestion,
-      contextPrompt: `Contrôle immédiat sur « ${session.title} ».`,
-      options: session.checkOptions,
-      correctIndex: session.correctIndex,
-      explanation: session.checkExplanation,
-      corePrinciple: `Idée force : ${session.objective}`,
-      detailedResolution: `1) Rappel : « ${session.lessonBody.slice(0, 170)}${session.lessonBody.length > 170 ? '…' : ''} »\n2) Réponse exacte : « ${correctOpt} ».\n3) Justification : ${session.checkExplanation}`,
-      trapBreakdown: `Confrontez chaque proposition aux conditions posées dans « ${session.title} ».`,
-      memoryAnchor: `Réflexe : « ${correctOpt.slice(0, 82)}${correctOpt.length > 82 ? '…' : ''} »`,
-    });
+    const cleanedCheck = dedupeOptionsPreserveCorrect(session.checkOptions, session.correctIndex);
+    if (cleanedCheck) {
+      const correctOpt = cleanedCheck.options[cleanedCheck.correctIndex];
+      candidates.push({
+        id: `${session.id}_ex1_b0`,
+        type: 'concept',
+        typeLabel: 'Validation Maïeutique',
+        difficulty: 'Fondamental',
+        question: session.checkQuestion,
+        contextPrompt: `Contrôle immédiat sur « ${session.title} ».`,
+        options: cleanedCheck.options,
+        correctIndex: cleanedCheck.correctIndex,
+        explanation: session.checkExplanation,
+        corePrinciple: `Idée force : ${session.objective}`,
+        detailedResolution: `1) Rappel : « ${session.lessonBody.slice(0, 170)}${session.lessonBody.length > 170 ? '…' : ''} »\n2) Réponse exacte : « ${correctOpt} ».\n3) Justification : ${session.checkExplanation}`,
+        trapBreakdown: `Confrontez chaque proposition aux conditions posées dans « ${session.title} ».`,
+        memoryAnchor: `Réflexe : « ${correctOpt.slice(0, 82)}${correctOpt.length > 82 ? '…' : ''} »`,
+      });
+    } else {
+      console.warn(`[exerciseBankGenerator] Invalid checkOptions/correctIndex in "${stage.id}/${course.id}/${session.id}".`);
+    }
   } else if (quizPool.length > 0) {
     usedQuizIdx = (batchSeed - 1) % quizPool.length;
-    candidates.push(
-      buildFromQuizQuestion(
-        quizPool[usedQuizIdx],
-        `${session.id}_ex1_b${batchSeed}`,
-        `Approfondissement (Vague ${batchSeed + 1})`,
-        'Fondamental',
-        course,
-        session
-      )
+    const built = buildFromQuizQuestion(
+      quizPool[usedQuizIdx],
+      `${session.id}_ex1_b${batchSeed}`,
+      `Approfondissement (Vague ${batchSeed + 1})`,
+      'Fondamental',
+      course,
+      session
     );
+    if (built) candidates.push(built);
   } else {
     candidates.push(buildTopicApplicationExercise(course, session, stage, `${seedBase}_t1`, 0, stageCourses));
   }
@@ -1450,30 +1733,32 @@ export function generateDetailedExerciseSuite(
     )
   );
 
+  // Include at least one complete Vrai/Faux + justification item per suite
+  candidates.push(buildTfJustExercise(course, session, stage, `${seedBase}_tf1`));
+
   if (quizPool.length > 0) {
     let qIdx = (batchSeed + (session.id.endsWith('2') ? 1 : 0)) % quizPool.length;
     if (qIdx === usedQuizIdx && quizPool.length > 1) {
       qIdx = (qIdx + 1) % quizPool.length;
     }
     if (qIdx !== usedQuizIdx) {
-      candidates.push(
-        buildFromQuizQuestion(
-          quizPool[qIdx],
-          `${session.id}_ex3_b${batchSeed}`,
-          'Vérification Conceptuelle',
-          'Approfondi',
-          course,
-          session
-        )
+      const built = buildFromQuizQuestion(
+        quizPool[qIdx],
+        `${session.id}_ex3_b${batchSeed}`,
+        'Vérification Conceptuelle',
+        'Approfondi',
+        course,
+        session
       );
+      if (built) candidates.push(built);
     } else {
-      const peer = buildPeerSessionExercise(course, session, stage, `${seedBase}_peer3`);
+      const peer = buildPeerSessionExercise(course, session, stage, `${seedBase}_peer3`, completedSessionIds);
       candidates.push(
         peer || buildTopicApplicationExercise(course, session, stage, `${seedBase}_t2`, 1, stageCourses)
       );
     }
   } else {
-    const peer = buildPeerSessionExercise(course, session, stage, `${seedBase}_peer3`);
+    const peer = buildPeerSessionExercise(course, session, stage, `${seedBase}_peer3`, completedSessionIds);
     candidates.push(
       peer || buildTopicApplicationExercise(course, session, stage, `${seedBase}_t2`, 1, stageCourses)
     );
@@ -1496,30 +1781,92 @@ export function generateDetailedExerciseSuite(
   if (realPractice) {
     candidates.push(realPractice);
   }
-  const peerEx = buildPeerSessionExercise(course, session, stage, `${seedBase}_ex6_peer`);
+  const peerEx = buildPeerSessionExercise(course, session, stage, `${seedBase}_ex6_peer`, completedSessionIds);
   if (peerEx) {
     candidates.push(peerEx);
   }
-  if (stage.category !== 'maternelle' && stage.category !== 'primaire') {
+
+  // Gate multi-company finance/ops scenarios strictly to business/accounting/tax/finance courses
+  const isBusinessCourse =
+    stage.category !== 'maternelle' &&
+    stage.category !== 'primaire' &&
+    BUSINESS_SIM_TYPES.has(course.simType);
+  if (isBusinessCourse) {
     candidates.push(buildMultiCompanyScenarioExercise(course, session, `${seedBase}_mc`));
   }
 
   candidates.push(buildTopicApplicationExercise(course, session, stage, `${seedBase}_extra1`, 2, stageCourses));
-  if (stage.category !== 'maternelle' && stage.category !== 'primaire') {
+  candidates.push(buildTopicApplicationExercise(course, session, stage, `${seedBase}_extra2`, 3, stageCourses));
+  if (isBusinessCourse) {
     candidates.push(buildMultiCompanyScenarioExercise(course, session, `${seedBase}_mc_alt1`));
     candidates.push(buildMultiCompanyScenarioExercise(course, session, `${seedBase}_mc_alt2`));
   }
   candidates.push(buildDomainPitfallExercise(course, session, stage, `${seedBase}_pit_alt`));
 
-  const suite = deduplicateExercises(candidates).slice(0, 6);
+  let deduped = deduplicateExercises(candidates);
+
+  // Backfill deterministically if deduplication left fewer than 6 items
+  let backfillStep = 0;
+  while (deduped.length < 6 && backfillStep < 6) {
+    const extraTopic = buildTopicApplicationExercise(
+      course,
+      session,
+      stage,
+      `${seedBase}_bf_${backfillStep}`,
+      4 + backfillStep,
+      stageCourses
+    );
+    const extraNum = buildNumericSimExercise(
+      course,
+      session,
+      stage,
+      `${seedBase}_bfnum_${backfillStep}`,
+      stage.category === 'maternelle' ? 'Jeu Complémentaire' : 'Exercice Complémentaire',
+      (backfillStep % 2) as 0 | 1
+    );
+    deduped = deduplicateExercises([...deduped, extraTopic, extraNum]);
+    backfillStep++;
+  }
+
+  const suite = deduped.slice(0, 6);
   const suiteBag = new PositionBag();
-  return suite.map((ex, idx) => {
-    if (!ex.options || ex.options.length < 2) return ex;
-    const rotated = rotateOptions(ex.options, ex.correctIndex, `${seedBase}_ex_${idx}`, suiteBag);
-    return {
+
+  const finalized: LessonExercise[] = [];
+  for (let idx = 0; idx < suite.length; idx++) {
+    const ex = suite[idx];
+    if (ex.itemFormat === 'tf_just' && ex.tfJust) {
+      // Preserve ["Vrai", "Faux"] button order; rotate justifications once with PositionBag
+      const jList = ex.tfJust.justifications;
+      const correctIdx = jList.findIndex((j) => j.correct);
+      if (jList.length >= 2 && correctIdx >= 0) {
+        const correctJ = jList[correctIdx];
+        const wrongJs = jList.filter((_, ji) => ji !== correctIdx);
+        const jSeed = hashSeed(`${seedBase}_tfj_${idx}`);
+        const jPos = suiteBag.next(jList.length, jSeed);
+        const placedJ = placeCorrect(correctJ, wrongJs, jPos, jSeed + 13, (j) => j.text);
+        finalized.push({
+          ...ex,
+          options: ['Vrai', 'Faux'],
+          correctIndex: ex.tfJust.statementIsTrue ? 0 : 1,
+          tfJust: {
+            ...ex.tfJust,
+            justifications: placedJ.options,
+          },
+        });
+        continue;
+      }
+    }
+
+    const rotated = applyFinalRotation(ex.options, ex.correctIndex, `${seedBase}_ex_${idx}`, suiteBag);
+    if (!rotated) {
+      console.warn(`[exerciseBankGenerator] Discarded invalid exercise "${ex.id}" after option validation.`);
+      continue;
+    }
+    finalized.push({
       ...ex,
       options: rotated.options,
       correctIndex: rotated.correctIndex,
-    };
-  });
+    });
+  }
+  return finalized;
 }

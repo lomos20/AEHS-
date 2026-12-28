@@ -802,20 +802,27 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     return () => stopSpeech();
   }, []);
 
+  const completedSessionIdsKey = useMemo(
+    () => [...completedSessionIds].sort().join('|'),
+    [completedSessionIds]
+  );
+
   // Full course outline across all sessions so learner always sees everything they will learn
   const courseOutlineSessions = useMemo(
     () =>
       course.sessions.map((ses) => ({
         session: ses,
-        sections: getDetailedLectureNotes(course, ses, stage, 0).notes.sections,
+        sections: getDetailedLectureNotes(course, ses, stage, 0, completedSessionIds).notes.sections,
       })),
-    [course, stage]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [course.id, stage.id, completedSessionIdsKey]
   );
 
   // Retrieve comprehensive lecture notes and 6+ detailed drill exercises (blended with dynamic parameterized exercises)
   const { notes: lectureNotes, exercises: baseExercises } = useMemo(
-    () => getDetailedLectureNotes(course, activeSession, stage, practiceRoundSeed),
-    [course, activeSession, stage, practiceRoundSeed]
+    () => getDetailedLectureNotes(course, activeSession, stage, practiceRoundSeed, completedSessionIds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [course.id, activeSession.id, stage.id, practiceRoundSeed, completedSessionIdsKey]
   );
 
   const courseMasteryStats = useMemo(
@@ -854,7 +861,8 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       count: 6,
     });
     return deduplicateExercises([...baseExercises, ...variableBatch]);
-  }, [baseExercises, course, activeSession, stage, practiceRoundSeed, difficultyTier]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseExercises, course.id, activeSession.id, stage.id, practiceRoundSeed, difficultyTier]);
 
   const drillExercises = useMemo(() => {
     const roundOrderSeed = hashSeed(

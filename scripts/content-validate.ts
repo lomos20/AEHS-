@@ -197,19 +197,82 @@ function main() {
     parametricChecked++;
   }
 
+  const nonBusinessSimTypes = new Set([
+    'general',
+    'reading',
+    'law_case',
+    'math_analysis',
+    'survey_stats',
+    'bureau_excel',
+    'thesis_defense',
+  ]);
+  const normalizeOpt = (t: string) =>
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u00a0\u202f\u2009]/g, ' ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+
   const bandSuiteTrigrams = new Map<string, Set<string>>();
+  let validatedSuiteCount = 0;
   for (const st of sortedStages) {
     const firstCourse = st.courses[0];
     const firstSession = firstCourse?.sessions[0];
     if (firstCourse && firstSession) {
-      const suite = generateDetailedExerciseSuite(firstCourse, firstSession, st, 0);
-      if (suite.length < 4) {
-        errors.push(`[${st.id}] Generated exercise suite too short (${suite.length})`);
-      }
+      const suite = generateDetailedExerciseSuite(firstCourse, firstSession, st, 0, st.courses, []);
       bandSuiteTrigrams.set(
         st.id,
         wordTrigrams(suite.map((e) => `${e.question} ${e.options.join(' ')}`).join(' '))
       );
+    }
+
+    for (const c of st.courses) {
+      for (const s of c.sessions) {
+        for (const seed of [0, 1, 2]) {
+          const suite = generateDetailedExerciseSuite(c, s, st, seed, st.courses, []);
+          validatedSuiteCount++;
+          if (suite.length !== 6) {
+            errors.push(`[${st.id}/${c.id}/${s.id}/b${seed}] Expected 6 exercises, got ${suite.length}`);
+          }
+          let hasTfJust = false;
+          for (const ex of suite) {
+            if (ex.correctIndex < 0 || ex.correctIndex >= ex.options.length) {
+              errors.push(`[${st.id}/${c.id}/${s.id}/${ex.id}] Out-of-bounds correctIndex=${ex.correctIndex}`);
+            }
+            const seen = new Set<string>();
+            for (const o of ex.options) {
+              const norm = normalizeOpt(o);
+              if (seen.has(norm)) {
+                errors.push(`[${st.id}/${c.id}/${s.id}/${ex.id}] Duplicate option "${o}"`);
+              }
+              seen.add(norm);
+            }
+            if (ex.itemFormat === 'tf_just') {
+              hasTfJust = true;
+              const jList = ex.tfJust?.justifications || [];
+              const okCount = jList.filter((j) => j.correct).length;
+              if (jList.length < 2 || okCount !== 1) {
+                errors.push(`[${st.id}/${c.id}/${s.id}/${ex.id}] Invalid tf_just justifications (count=${jList.length}, correct=${okCount})`);
+              }
+            }
+            if (
+              st.category !== 'maternelle' &&
+              st.category !== 'primaire' &&
+              nonBusinessSimTypes.has(c.simType)
+            ) {
+              const hay = `${ex.question} ${ex.options.join(' ')}`.toLowerCase();
+              if (hay.includes('mobile money') || hay.includes('chambres froides') || hay.includes('tva rdc 16')) {
+                errors.push(`[${st.id}/${c.id}/${s.id}/${ex.id}] Finance/ops leakage into ${c.simType}`);
+              }
+            }
+          }
+          if (!hasTfJust) {
+            errors.push(`[${st.id}/${c.id}/${s.id}/b${seed}] Missing tf_just exercise`);
+          }
+        }
+      }
     }
   }
   for (const [idA, idB] of [
@@ -226,6 +289,7 @@ function main() {
 
   console.log('=== VALIDATION CONTENU AEHS (content:validate) ===');
   console.log(`Paliers validés : ${sortedStages.length}`);
+  console.log(`Séries d'exercices vérifiées (seeds 0..2) : ${validatedSuiteCount}`);
   console.log(`Questions 4-options testées au PositionBag : ${fourOptionQuestions.length}`);
   console.log(`Modèles paramétriques validés (Zod) : ${parametricChecked}`);
   console.log(`Avertissements : ${warnings.length}`);

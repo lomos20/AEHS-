@@ -1435,8 +1435,14 @@ export const EnterpriseSimulator: React.FC<EnterpriseSimulatorProps> = ({
             </div>
 
             <InteractiveItemV2Card
+              key={`${pendingExerciseDecision.exercise.id}_${simSeed}_m${enterprise.month}`}
               item={pendingExerciseDecision.exercise}
-              learnerId={learnerName || 'aehs'}
+              learnerId={uid || learnerName || 'aehs'}
+              learnerName={learnerName}
+              learnerAge={life?.age}
+              stageId={life?.currentStageId}
+              stageTitle={stageTitle}
+              courseName={pendingExerciseDecision.decision.title}
               attemptSeed={`${simSeed}_m${enterprise.month}`}
               positionBag={microBag}
               onScored={() => {

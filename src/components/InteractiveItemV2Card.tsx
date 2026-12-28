@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ItemV2,
   OptionV2,
@@ -22,24 +22,55 @@ import {
 interface InteractiveItemV2CardProps {
   item: ItemV2;
   learnerId: string;
+  learnerName?: string;
+  learnerAge?: number;
+  stageId?: string;
+  stageOrder?: number;
+  stageTitle?: string;
+  stageCategory?: string;
+  courseId?: string;
+  courseName?: string;
+  sessionId?: string;
   attemptSeed: string | number;
   positionBag?: PositionBag;
   onScored?: (item: ItemV2, result: ScoringResultV2, response: ScoreResponseV2) => void;
 }
 
+type GradingSource = 'ai' | 'deterministic_exact' | 'deterministic_rubric';
+
 export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
   item,
   learnerId,
+  learnerName,
+  learnerAge,
+  stageId,
+  stageOrder,
+  stageTitle,
+  stageCategory,
+  courseId,
+  courseName,
+  sessionId,
   attemptSeed,
-  positionBag,
+  positionBag: _positionBag,
   onScored,
 }) => {
-  const localBag = useMemo(() => positionBag || new PositionBag(), [positionBag]);
+  // Freeze option order once per (item.id, learnerId, attemptSeed) so recreating
+  // item references or sharing a mutable PositionBag can NEVER shuffle options mid-click.
+  const frozenOrderRef = useRef<Record<string, string[]>>({});
+  const renderKey = `${item.id}::${learnerId}::${attemptSeed}`;
 
   const renderedMcq = useMemo(() => {
     if (!item.options || item.options.length === 0) return null;
-    return renderItemOptions(item, learnerId, attemptSeed, localBag);
-  }, [item, learnerId, attemptSeed, localBag]);
+    const cachedIds = frozenOrderRef.current[renderKey];
+    const freshBag = new PositionBag();
+    const out = renderItemOptions(item, learnerId, attemptSeed, freshBag, cachedIds);
+    if (!cachedIds) {
+      frozenOrderRef.current[renderKey] = out.shownOptionIds;
+    }
+    return out;
+    // Intentionally depend on stable primitive keys + options length/ids, not object ref alone
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderKey, item.type, item.options?.map((o) => o.id).join('|')]);
 
   const initialOrderIds = useMemo(() => {
     if (!item.orderItems) return [];
@@ -68,6 +99,26 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
   const [shortText, setShortText] = useState<string>('');
   const [result, setResult] = useState<ScoringResultV2 | null>(null);
+  const [gradingSource, setGradingSource] = useState<GradingSource | null>(null);
+  const [isGrading, setIsGrading] = useState<boolean>(false);
+
+  // Strict reset whenever item.id or attemptSeed changes (prevents stale feedback/selection bleed)
+  useEffect(() => {
+    setSelectedSingleId('');
+    setSelectedMultiIds([]);
+    setTfAnswer(undefined);
+    setTfJustId('');
+    setOrderedIds(initialOrderIds);
+    setMatchedPairs({});
+    setClozeAnswers({});
+    setNumericRawInput('');
+    setSelectedSegmentId('');
+    setSelectedBranchId('');
+    setShortText('');
+    setResult(null);
+    setGradingSource(null);
+    setIsGrading(false);
+  }, [item.id, attemptSeed, initialOrderIds]);
 
   const toggleMulti = (id: string) => {
     if (result) return;
@@ -86,48 +137,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
   };
 
   const handleValidate = async () => {
-    if (result) return;
-    if (item.type === 'short_open' && shortText.trim().length > 0) {
-      try {
-        const res = await fetch('/api/ai-correct', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            learnerName: learnerId,
-            learnerAge: 18,
-            stageTitle: 'Cursus AEHS',
-            prompt: item.stem,
-            learnerInput: shortText,
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          const scored: ScoringResultV2 = {
-            isCorrect: data.passed,
-            score: data.scorePct / 100,
-            feedback: data.feedback,
-            detectedMisconceptionIds: [],
-          };
-          setResult(scored);
-          onScored?.(item, scored, {
-            selectedOptionId: selectedSingleId,
-            selectedOptionIds: selectedMultiIds,
-            tfAnswer,
-            tfJustificationId: tfJustId,
-            orderedIds,
-            matchedPairs,
-            clozeAnswers,
-            numericRawInput,
-            selectedSegmentId,
-            selectedBranchId,
-            shortText,
-          });
-          return;
-        }
-      } catch (err) {
-        console.error('AI correction error:', err);
-      }
-    }
+    if (result || isGrading) return;
     const response: ScoreResponseV2 = {
       selectedOptionId: selectedSingleId,
       selectedOptionIds: selectedMultiIds,
@@ -141,13 +151,75 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
       selectedBranchId,
       shortText,
     };
+
+    if (item.type === 'short_open' && shortText.trim().length > 0) {
+      setIsGrading(true);
+      try {
+        const res = await fetch('/api/ai-correct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            learnerName: learnerName || 'Apprenant',
+            learnerAge: typeof learnerAge === 'number' && Number.isFinite(learnerAge) ? learnerAge : 18,
+            stageId: stageId || item.levelId,
+            stageOrder: typeof stageOrder === 'number' ? stageOrder : undefined,
+            stageTitle: stageTitle || item.levelId || 'Cursus AEHS',
+            stageCategory: stageCategory || undefined,
+            courseId: courseId || item.subjectId,
+            courseName: courseName || undefined,
+            sessionId: sessionId || item.skillId,
+            prompt: item.stem,
+            learnerInput: shortText,
+            expectedAnswer: item.shortOpenRubric?.modelAnswer || '',
+            modelAnswer: item.shortOpenRubric?.modelAnswer || '',
+            requiredKeywords: item.shortOpenRubric?.requiredKeywords || [],
+            minWords: item.shortOpenRubric?.minWords || 5,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const source: GradingSource =
+            data.gradingSource === 'ai' ||
+            data.gradingSource === 'deterministic_exact' ||
+            data.gradingSource === 'deterministic_rubric'
+              ? data.gradingSource
+              : data.liveAI
+              ? 'ai'
+              : 'deterministic_rubric';
+          const scored: ScoringResultV2 = {
+            isCorrect: Boolean(data.passed),
+            score: Math.max(0, Math.min(1, Number(data.scorePct ?? 0) / 100)),
+            feedback: data.feedback || item.explanation,
+            detectedMisconceptionIds: [],
+          };
+          setGradingSource(source);
+          setResult(scored);
+          onScored?.(item, scored, response);
+          return;
+        }
+      } catch (err) {
+        console.warn('AI correction unavailable, falling back explicitly to deterministic rubric:', err);
+      } finally {
+        setIsGrading(false);
+      }
+
+      const fallbackScored = scoreItemV2(item, response);
+      setGradingSource('deterministic_rubric');
+      setResult(fallbackScored);
+      onScored?.(item, fallbackScored, response);
+      return;
+    }
+
     const scored = scoreItemV2(item, response);
+    setGradingSource('deterministic_exact');
     setResult(scored);
     onScored?.(item, scored, response);
   };
 
+  const hasTfJustifications = Boolean(item.tfJust?.justifications && item.tfJust.justifications.length > 0);
+
   const canSubmit = useMemo(() => {
-    if (result) return false;
+    if (result || isGrading) return false;
     switch (item.type) {
       case 'single':
       case 'speed':
@@ -156,7 +228,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
       case 'multi':
         return selectedMultiIds.length > 0;
       case 'tf_just':
-        return tfAnswer !== undefined && Boolean(tfJustId);
+        return tfAnswer !== undefined && (!hasTfJustifications || Boolean(tfJustId));
       case 'order':
         return orderedIds.length > 0;
       case 'match':
@@ -176,11 +248,13 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
     }
   }, [
     result,
+    isGrading,
     item,
     selectedSingleId,
     selectedMultiIds,
     tfAnswer,
     tfJustId,
+    hasTfJustifications,
     orderedIds,
     matchedPairs,
     clozeAnswers,
@@ -510,7 +584,7 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
           onClick={handleValidate}
           className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-sm font-semibold cursor-pointer"
         >
-          Valider ma réponse
+          {isGrading ? 'Correction en cours…' : 'Valider ma réponse'}
         </button>
       ) : (
         <div
@@ -520,17 +594,28 @@ export const InteractiveItemV2Card: React.FC<InteractiveItemV2CardProps> = ({
               : 'border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200'
           }`}
         >
-          <div className="flex items-center gap-1.5 font-bold">
-            {result.isCorrect ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-amber-600" />
-            )}
-            <span>
-              {result.isCorrect
-                ? `Bravo ! Score : ${Math.round(result.score * 100)} %`
-                : `Score partiel/essai : ${Math.round(result.score * 100)} %`}
+          <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+            <span className="flex items-center gap-1.5">
+              {result.isCorrect ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-amber-600" />
+              )}
+              <span>
+                {result.isCorrect
+                  ? `Bravo ! Score : ${Math.round(result.score * 100)} %`
+                  : `Score partiel/essai : ${Math.round(result.score * 100)} %`}
+              </span>
             </span>
+            {item.type === 'short_open' && gradingSource && (
+              <span className="px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] font-semibold">
+                {gradingSource === 'ai'
+                  ? 'Correction IA'
+                  : gradingSource === 'deterministic_exact'
+                  ? 'Vérification exacte'
+                  : 'Grille déterministe'}
+              </span>
+            )}
           </div>
           <p>{result.feedback}</p>
           {result.detectedMisconceptionIds.length > 0 && (

@@ -721,9 +721,15 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
                 <div className="space-y-4">
                   {tutorModeResult.items.map((item, idx) => (
                     <InteractiveItemV2Card
-                      key={item.id}
+                      key={`${item.id}_${tutorModeResult.mode}_${idx}`}
                       item={item}
                       learnerId={life.learnerName || 'aehs'}
+                      learnerName={life.learnerName}
+                      learnerAge={life.age}
+                      stageId={currentStage.id}
+                      stageOrder={currentStage.order}
+                      stageTitle={currentStage.title}
+                      stageCategory={currentStage.category}
                       attemptSeed={`${tutorModeResult.mode}_${idx}`}
                       positionBag={positionBag}
                       onScored={(_it, res) => {

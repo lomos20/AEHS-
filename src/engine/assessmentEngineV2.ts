@@ -179,22 +179,64 @@ export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-export function normalizeNumericInput(raw: string): { value: number | null; unit: string } {
-  const cleaned = raw
+/**
+ * Parses numeric input supporting French & international formatting:
+ * thin/narrow NBSP (\u202f), NBSP (\u00a0), space thousands separators,
+ * decimal comma (12,5), and ambiguous comma separators (1,234 -> [1.234, 1234]).
+ */
+export function parseNumericCandidates(raw: string): { candidates: number[]; unit: string } {
+  const base = raw
     .trim()
-    .replace(/\u00a0/g, ' ')
-    .replace(/(\d)\s+(?=\d)/g, '$1')
-    .replace(/,(?=\d{1,4}(\s|$|[a-zA-Z%]))/g, '.')
-    .replace(/,/g, '');
+    .replace(/[\u00a0\u202f\u2009]/g, ' ')
+    .replace(/(\d)\s+(?=\d)/g, '$1');
 
-  const match = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
-  if (!match) {
-    return { value: null, unit: '' };
+  const unitMatch = base.match(/^(-?[\d.,]+)\s*(.*)$/);
+  if (!unitMatch) {
+    return { candidates: [], unit: '' };
   }
-  const value = Number(match[1]);
-  const unit = (match[2] || '').trim().toLowerCase();
+
+  const numToken = unitMatch[1];
+  const unit = (unitMatch[2] || '').trim().toLowerCase();
+  const candidates: number[] = [];
+
+  const pushFinite = (s: string) => {
+    const n = Number(s);
+    if (Number.isFinite(n) && !candidates.includes(n)) {
+      candidates.push(n);
+    }
+  };
+
+  if (numToken.includes(',') && numToken.includes('.')) {
+    // Whichever appears last is the decimal separator (e.g. 1.234,56 vs 1,234.56)
+    if (numToken.lastIndexOf(',') > numToken.lastIndexOf('.')) {
+      pushFinite(numToken.replace(/\./g, '').replace(',', '.'));
+    } else {
+      pushFinite(numToken.replace(/,/g, ''));
+    }
+  } else if (numToken.includes(',')) {
+    const parts = numToken.split(',');
+    if (parts.length === 2 && parts[1].length === 3 && /^-?\d{1,3}$/.test(parts[0])) {
+      // Ambiguous: "1,234" could mean decimal 1.234 (FR) OR thousands 1234 (EN)
+      pushFinite(`${parts[0]}.${parts[1]}`);
+      pushFinite(`${parts[0]}${parts[1]}`);
+    } else if (parts.length > 2 && parts.slice(1).every((p) => p.length === 3)) {
+      // Multiple commas like "1,234,567" -> thousands separators
+      pushFinite(parts.join(''));
+    } else {
+      // Standard French decimal comma: "12,5" or "12,50"
+      pushFinite(numToken.replace(/,/g, '.'));
+    }
+  } else {
+    pushFinite(numToken);
+  }
+
+  return { candidates, unit };
+}
+
+export function normalizeNumericInput(raw: string): { value: number | null; unit: string } {
+  const { candidates, unit } = parseNumericCandidates(raw);
   return {
-    value: Number.isFinite(value) ? value : null,
+    value: candidates.length > 0 ? candidates[0] : null,
     unit,
   };
 }
@@ -351,8 +393,8 @@ export function scoreItemV2(item: ItemV2, response: ScoreResponseV2): ScoringRes
   }
 
   if (item.type === 'numeric' && item.numeric) {
-    const parsed = normalizeNumericInput(response.numericRawInput || '');
-    if (parsed.value === null) {
+    const parsed = parseNumericCandidates(response.numericRawInput || '');
+    if (parsed.candidates.length === 0) {
       return {
         score: 0,
         isCorrect: false,
@@ -372,14 +414,15 @@ export function scoreItemV2(item: ItemV2, response: ScoreResponseV2): ScoringRes
       };
     }
 
-    const diff = Math.abs(parsed.value - item.numeric.answer);
     const mode = item.numeric.toleranceMode || 'relative';
     const maxAllowed =
       mode === 'absolute'
         ? item.numeric.tolerance
         : Math.max(Math.abs(item.numeric.answer) * item.numeric.tolerance, 1e-6);
 
-    const ok = diff <= maxAllowed;
+    const ok = parsed.candidates.some(
+      (candidate) => Math.abs(candidate - item.numeric!.answer) <= maxAllowed
+    );
     return {
       score: ok ? 1 : 0,
       isCorrect: ok,
@@ -454,14 +497,36 @@ export interface RenderedMcqOptions {
 /**
  * Renders options for `single`/`multi`/`speed`/`case` items with deterministic
  * per-attempt seeding and balanced `PositionBag` placement for single-choice.
+ * If `frozenOptionIds` is supplied and matches the item's option IDs, preserves
+ * that exact order without re-shuffling or mutating the bag.
  */
 export function renderItemOptions(
   item: Pick<ItemV2, 'id' | 'type' | 'options'>,
   learnerId: string,
   attemptSeed: string | number,
-  bag: PositionBag
+  bag: PositionBag,
+  frozenOptionIds?: string[]
 ): RenderedMcqOptions {
   const opts = item.options || [];
+
+  if (frozenOptionIds && frozenOptionIds.length === opts.length) {
+    const byId = new Map(opts.map((o) => [o.id, o]));
+    const ordered = frozenOptionIds
+      .map((id) => byId.get(id))
+      .filter((o): o is OptionV2 => Boolean(o));
+    if (ordered.length === opts.length) {
+      const correctIndices: number[] = [];
+      ordered.forEach((o, idx) => {
+        if (o.correct) correctIndices.push(idx);
+      });
+      return {
+        options: ordered,
+        correctIndices,
+        shownOptionIds: ordered.map((o) => o.id),
+      };
+    }
+  }
+
   const seed = hashSeed(`${learnerId}::${item.id}::${attemptSeed}`);
   const correctOpts = opts.filter((o) => o.correct);
 
@@ -549,13 +614,25 @@ export function shuffleQuizQuestionWithBag(
   attemptSeed: string | number,
   bag: PositionBag
 ): QuizQuestion {
+  if (!Array.isArray(q.options) || q.options.length < 2) {
+    throw new Error(`[shuffleQuizQuestionWithBag] Question "${questionId}" has fewer than 2 options.`);
+  }
+  if (
+    !Number.isInteger(q.correctIndex) ||
+    q.correctIndex < 0 ||
+    q.correctIndex >= q.options.length
+  ) {
+    throw new Error(
+      `[shuffleQuizQuestionWithBag] Invalid correctIndex=${q.correctIndex} for question "${questionId}" (${q.options.length} options).`
+    );
+  }
   const opts = q.options.map((text, idx) => ({
     id: `${questionId}_o${idx}`,
     text,
     correct: idx === q.correctIndex,
   }));
   const seed = hashSeed(`${learnerId}::${questionId}::${attemptSeed}`);
-  const correct = opts.find((o) => o.correct) || opts[0];
+  const correct = opts[q.correctIndex];
   const distractors = opts.filter((o) => o.id !== correct.id);
   const pos = bag.next(opts.length, seed);
   const placed = placeCorrect(correct, distractors, pos, seed, (o) => o.text);
@@ -572,13 +649,25 @@ export function shuffleLessonExerciseWithBag(
   attemptSeed: string | number,
   bag: PositionBag
 ): LessonExercise {
+  if (!Array.isArray(ex.options) || ex.options.length < 2) {
+    throw new Error(`[shuffleLessonExerciseWithBag] Exercise "${ex.id}" has fewer than 2 options.`);
+  }
+  if (
+    !Number.isInteger(ex.correctIndex) ||
+    ex.correctIndex < 0 ||
+    ex.correctIndex >= ex.options.length
+  ) {
+    throw new Error(
+      `[shuffleLessonExerciseWithBag] Invalid correctIndex=${ex.correctIndex} for exercise "${ex.id}" (${ex.options.length} options).`
+    );
+  }
   const opts = ex.options.map((text, idx) => ({
     id: `${ex.id}_o${idx}`,
     text,
     correct: idx === ex.correctIndex,
   }));
   const seed = hashSeed(`${learnerId}::${ex.id}::${attemptSeed}`);
-  const correct = opts.find((o) => o.correct) || opts[0];
+  const correct = opts[ex.correctIndex];
   const distractors = opts.filter((o) => o.id !== correct.id);
   const pos = bag.next(opts.length, seed);
   const placed = placeCorrect(correct, distractors, pos, seed, (o) => o.text);

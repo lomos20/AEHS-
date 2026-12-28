@@ -47,18 +47,26 @@ export function cleanCategory(value: unknown): string {
 }
 
 export function normalizeGradeText(raw: string): string {
-  return raw
+  const cleaned = raw
     .trim()
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u00a0\u202f\u2009]/g, ' ')
     .replace(/[’'`".,!?;:()[\]{}]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  return cleaned.replace(/^(?:l|le|la|les|un|une|des|du|de la|de l|au|aux)\s+/, '').trim();
 }
 
 export function parseLeadingNumberAndUnit(raw: string): { num: number; unit: string } | null {
-  const norm = normalizeGradeText(raw);
+  const norm = raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u00a0\u202f\u2009]/g, ' ')
+    .replace(/(\d)\s+(?=\d)/g, '$1');
   const match = norm.match(/^(-?\d+(?:[.,]\d+)?)\s*(.*)$/);
   if (!match) return null;
   const num = Number(match[1].replace(',', '.'));
@@ -73,6 +81,7 @@ export function tryDeterministicManualGrade(params: {
   learnerName: string;
   learnerInput: string;
   expectedAnswer: string;
+  alternativeAnswers?: string[];
   rubric: { label: string; passThreshold: number };
 }): {
   passed: boolean;
@@ -80,52 +89,69 @@ export function tryDeterministicManualGrade(params: {
   feedback: string;
   reasoningSteps: string;
 } | null {
-  const { stageOrder, stageCategory, stageTitle, learnerName, learnerInput, expectedAnswer, rubric } = params;
-  if (!expectedAnswer || expectedAnswer.length > 90) return null;
+  const {
+    stageOrder,
+    stageCategory,
+    stageTitle,
+    learnerName,
+    learnerInput,
+    expectedAnswer,
+    alternativeAnswers = [],
+    rubric,
+  } = params;
+
+  const candidates = [expectedAnswer, ...alternativeAnswers]
+    .map((c) => (typeof c === 'string' ? c.trim() : ''))
+    .filter((c) => c.length > 0 && c.length <= 90);
+  if (candidates.length === 0) return null;
 
   const normInput = normalizeGradeText(learnerInput);
-  const normExpected = normalizeGradeText(expectedAnswer);
-  if (!normInput || !normExpected) return null;
+  if (!normInput) return null;
 
-  if (normInput === normExpected) {
-    return {
-      passed: true,
-      scorePct: 100,
-      feedback:
-        stageCategory === 'maternelle'
-          ? `Bravo ${learnerName} ! Ta réponse « ${learnerInput} » est exactement celle attendue.`
-          : `Exact, ${learnerName} ! Votre réponse « ${learnerInput} » correspond précisément au résultat attendu pour ${stageTitle}.`,
-      reasoningSteps: `Vérification directe : la réponse saisie (« ${learnerInput} ») correspond exactement à la référence attendue (« ${expectedAnswer} »).`,
-    };
-  }
+  for (const ref of candidates) {
+    const normExpected = normalizeGradeText(ref);
+    if (!normExpected) continue;
 
-  const expNum = parseLeadingNumberAndUnit(expectedAnswer);
-  const inpNum = parseLeadingNumberAndUnit(learnerInput);
-  if (expNum && inpNum && expNum.unit.length <= 24) {
-    const unitMatches =
-      !inpNum.unit ||
-      !expNum.unit ||
-      inpNum.unit === expNum.unit ||
-      inpNum.unit.replace(/s$/, '') === expNum.unit.replace(/s$/, '');
-    if (unitMatches) {
-      if (Math.abs(expNum.num - inpNum.num) < 1e-6) {
-        return {
-          passed: true,
-          scorePct: 100,
-          feedback:
-            stageCategory === 'maternelle'
-              ? `Super ${learnerName} ! Tu as bien trouvé ${expectedAnswer}.`
-              : `Exact, ${learnerName} ! Le résultat numérique (${inpNum.num}) correspond à la réponse attendue (« ${expectedAnswer} »).`,
-          reasoningSteps: `Vérification chiffrée directe : valeur saisie ${inpNum.num} = valeur attendue ${expNum.num} (référence : « ${expectedAnswer} »).`,
-        };
-      }
-      if (stageOrder <= 6) {
-        return {
-          passed: false,
-          scorePct: Math.max(10, Math.min(40, rubric.passThreshold - 30)),
-          feedback: `Presque, ${learnerName} ! Tu as écrit « ${learnerInput} », mais le bon résultat est « ${expectedAnswer} ». Recompte doucement un par un pour vérifier.`,
-          reasoningSteps: `Comparaison directe : nombre saisi (${inpNum.num}) différent du nombre attendu (${expNum.num}).`,
-        };
+    if (normInput === normExpected) {
+      return {
+        passed: true,
+        scorePct: 100,
+        feedback:
+          stageCategory === 'maternelle'
+            ? `Bravo ${learnerName} ! Ta réponse « ${learnerInput} » est exactement celle attendue.`
+            : `Exact, ${learnerName} ! Votre réponse « ${learnerInput} » correspond précisément au résultat attendu pour ${stageTitle}.`,
+        reasoningSteps: `Vérification directe : la réponse saisie (« ${learnerInput} ») correspond à la référence attendue (« ${ref} »), articles et accents normalisés.`,
+      };
+    }
+
+    const expNum = parseLeadingNumberAndUnit(ref);
+    const inpNum = parseLeadingNumberAndUnit(learnerInput);
+    if (expNum && inpNum && expNum.unit.length <= 24) {
+      const unitMatches =
+        !inpNum.unit ||
+        !expNum.unit ||
+        inpNum.unit === expNum.unit ||
+        inpNum.unit.replace(/s$/, '') === expNum.unit.replace(/s$/, '');
+      if (unitMatches) {
+        if (Math.abs(expNum.num - inpNum.num) < 1e-6) {
+          return {
+            passed: true,
+            scorePct: 100,
+            feedback:
+              stageCategory === 'maternelle'
+                ? `Super ${learnerName} ! Tu as bien trouvé ${ref}.`
+                : `Exact, ${learnerName} ! Le résultat numérique (${inpNum.num}) correspond à la réponse attendue (« ${ref} »).`,
+            reasoningSteps: `Vérification chiffrée directe : valeur saisie ${inpNum.num} = valeur attendue ${expNum.num} (référence : « ${ref} »).`,
+          };
+        }
+        if (stageOrder <= 6 && ref === expectedAnswer) {
+          return {
+            passed: false,
+            scorePct: Math.max(10, Math.min(40, rubric.passThreshold - 30)),
+            feedback: `Presque, ${learnerName} ! Tu as écrit « ${learnerInput} », mais le bon résultat est « ${ref} ». Recompte doucement un par un pour vérifier.`,
+            reasoningSteps: `Comparaison directe : nombre saisi (${inpNum.num}) différent du nombre attendu (${expNum.num}).`,
+          };
+        }
       }
     }
   }

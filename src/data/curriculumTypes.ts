@@ -56,6 +56,16 @@ export interface LessonExercise {
   contextPrompt?: string;
   options: string[];
   correctIndex: number;
+  itemFormat?: 'single' | 'tf_just';
+  tfJust?: {
+    statementIsTrue: boolean;
+    justifications: Array<{
+      id: string;
+      text: string;
+      correct: boolean;
+      feedback?: string;
+    }>;
+  };
   explanation: string;
   detailedResolution?: string;
   corePrinciple?: string;

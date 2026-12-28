@@ -801,7 +801,7 @@ describe('Orthographe Française, Accords Singulier/Pluriel & Chronomètre Mode 
 });
 
 describe('Déduplication Stricte & Anti-Répétition des Exercices', () => {
-  it('supprime les questions et jeux d’options dupliqués dans deduplicateExercises', () => {
+  it('supprime les questions dupliquées par (question + format) tout en préservant les questions distinctes à choix communs', () => {
     const sample = [
       {
         id: 'a',
@@ -838,30 +838,33 @@ describe('Déduplication Stricte & Anti-Répétition des Exercices', () => {
       },
     ];
     const deduped = deduplicateExercises(sample);
-    assert.equal(deduped.length, 1);
+    assert.equal(deduped.length, 2);
     assert.equal(deduped[0].id, 'a');
+    assert.equal(deduped[1].id, 'c');
   });
 
-  it('garantit zéro répétition textuelle ou de QCM au sein de chaque série générée sur tout le programme', () => {
+  it('garantit zéro question dupliquée et zéro option dupliquée dans chaque exercice généré sur tout le programme', () => {
     for (const stage of ACADEMIC_STAGES) {
       for (const course of stage.courses) {
         for (const session of course.sessions) {
           for (const batchSeed of [0, 1]) {
             const suite = generateDetailedExerciseSuite(course, session, stage, batchSeed);
-            assert.ok(suite.length >= 4, `Suite trop courte pour ${course.id}/${session.id}`);
-            const qKeys = suite.map((ex) => normalizeExerciseQuestionKey(ex.question));
-            const optKeys = suite.map((ex) => normalizeExerciseOptionsKey(ex.options));
+            assert.equal(suite.length, 6, `Suite != 6 pour ${course.id}/${session.id}`);
+            const qKeys = suite.map(
+              (ex) => `${ex.itemFormat || 'single'}::${normalizeExerciseQuestionKey(ex.question)}`
+            );
             assert.equal(
               new Set(qKeys).size,
               suite.length,
               `Question dupliquée détectée dans ${stage.id}/${course.id}/${session.id} (batch ${batchSeed})`
             );
-            assert.equal(
-              new Set(optKeys).size,
-              suite.length,
-              `Choix QCM dupliqués détectés dans ${stage.id}/${course.id}/${session.id} (batch ${batchSeed})`
-            );
             for (const ex of suite) {
+              const singleOptKeys = ex.options.map((o) => normalizeExerciseOptionsKey([o]));
+              assert.equal(
+                new Set(singleOptKeys).size,
+                ex.options.length,
+                `Options dupliquées dans ${stage.id}/${course.id}/${session.id}/${ex.id}`
+              );
               const allText = `${ex.question} ${ex.options.join(' ')}`;
               assert.equal(
                 /\b[01]\s+(mangues|cubes|pommes|billes|crayons|cahiers|objets|doigts)\b/i.test(allText),

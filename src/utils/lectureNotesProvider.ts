@@ -271,7 +271,8 @@ export function getDetailedLectureNotes(
   course: Course,
   session: LessonSession,
   stage: AcademicStage,
-  batchSeed = 0
+  batchSeed = 0,
+  completedSessionIds?: string[]
 ): {
   notes: DetailedLectureNotes;
   exercises: LessonExercise[];
@@ -286,22 +287,43 @@ export function getDetailedLectureNotes(
     session,
     stage,
     batchSeed,
-    stage.courses
+    stage.courses,
+    completedSessionIds
   );
 
   if (batchSeed === 0 && session.drillExercises && session.drillExercises.length > 0) {
-    const embeddedEnriched: LessonExercise[] = session.drillExercises.map((ex, idx) => ({
-      ...ex,
-      corePrinciple: ex.corePrinciple || `${course.name} : ${session.objective}`,
-      trapBreakdown:
-        ex.trapBreakdown ||
-        'Contrôlez avec précision les unités, conditions et bornes de la situation.',
-      memoryAnchor:
-        ex.memoryAnchor ||
-        `Repère : « ${(ex.options[ex.correctIndex] || '').slice(0, 82)} »`,
-      id: ex.id || `${session.id}_emb_${idx}`,
-    }));
-    const combined = deduplicateExercises([...embeddedEnriched, ...generatedSuite]);
+    const embeddedEnriched: LessonExercise[] = session.drillExercises
+      .filter(
+        (ex) =>
+          Array.isArray(ex.options) &&
+          ex.options.length >= 2 &&
+          Number.isInteger(ex.correctIndex) &&
+          ex.correctIndex >= 0 &&
+          ex.correctIndex < ex.options.length
+      )
+      .map((ex, idx) => ({
+        ...ex,
+        corePrinciple: ex.corePrinciple || `${course.name} : ${session.objective}`,
+        trapBreakdown:
+          ex.trapBreakdown ||
+          'Contrôlez avec précision les unités, conditions et bornes de la situation.',
+        memoryAnchor:
+          ex.memoryAnchor ||
+          `Repère : « ${ex.options[ex.correctIndex].slice(0, 82)} »`,
+        id: ex.id || `${session.id}_emb_${idx}`,
+      }));
+    let combined = deduplicateExercises([...embeddedEnriched, ...generatedSuite]);
+    if (combined.length < 6) {
+      const backfill = generateDetailedExerciseSuite(
+        course,
+        session,
+        stage,
+        1,
+        stage.courses,
+        completedSessionIds
+      );
+      combined = deduplicateExercises([...combined, ...backfill]);
+    }
     return {
       notes,
       exercises: combined.slice(0, 6),

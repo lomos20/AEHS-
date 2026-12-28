@@ -81,11 +81,15 @@ function itemV2ToParameterized(
   typeLabel: string,
   difficulty: LessonExercise['difficulty'],
   bag: PositionBag
-): ParameterizedLessonExercise {
+): ParameterizedLessonExercise | null {
   const opts = item.options || [];
-  const correctOpt = opts.find((o) => o.correct) || opts[0];
-  const distractors = opts.filter((o) => o.id !== correctOpt?.id);
-  const pos = bag.next(opts.length || 4, seed);
+  const correctOpt = opts.find((o) => o.correct);
+  if (!correctOpt || opts.length < 2) {
+    console.warn(`[variableExercises] Discarded invalid parametric item "${item.id}": missing valid correct option.`);
+    return null;
+  }
+  const distractors = opts.filter((o) => o.id !== correctOpt.id);
+  const pos = bag.next(opts.length, seed);
   const placed = placeCorrect(correctOpt, distractors, pos, seed, (o) => o.text);
   return {
     id: `${item.id}_${seed}`,
@@ -106,8 +110,129 @@ function itemV2ToParameterized(
         .map((o) => o.feedback)
         .slice(0, 2)
         .join(' ') || 'Attention aux erreurs d’unité ou de convention.',
-    memoryAnchor: `${correctOpt?.text || ''} (${item.skillId})`,
+    memoryAnchor: `${correctOpt.text} (${item.skillId})`,
   };
+}
+
+const FINANCE_TAX_SIM_TYPES = new Set([
+  'accounting',
+  'finance',
+  'tax',
+  'math_fin',
+  'entrepreneurship',
+  'budget',
+  'macro_policy',
+]);
+
+function buildDomainAlignedVariableExercises(params: {
+  course: Course;
+  session: LessonSession;
+  stage: AcademicStage;
+  rng: { s: number };
+  seed: number;
+  bag: PositionBag;
+  count: number;
+}): ParameterizedLessonExercise[] {
+  const { course, session, stage, rng, seed, bag, count } = params;
+  const out: ParameterizedLessonExercise[] = [];
+  const topics = course.keyTopics.length > 0 ? course.keyTopics : [session.title];
+  const topic = topics[rng.s % topics.length];
+  const secondTopic = topics[(rng.s + 1) % topics.length];
+
+  // 1) Reuse a valid quiz question variant from THIS course if available
+  if (course.quizQuestions && course.quizQuestions.length > 0) {
+    const validQuiz = course.quizQuestions.filter(
+      (q) =>
+        Array.isArray(q.options) &&
+        q.options.length >= 2 &&
+        Number.isInteger(q.correctIndex) &&
+        q.correctIndex >= 0 &&
+        q.correctIndex < q.options.length
+    );
+    if (validQuiz.length > 0) {
+      const q = validQuiz[(rng.s >>> 2) % validQuiz.length];
+      const correct = q.options[q.correctIndex];
+      const distractors = q.options.filter((_, idx) => idx !== q.correctIndex);
+      const placed = placeCorrect(correct, distractors, bag.next(q.options.length, rng.s + 7), rng.s + 7);
+      out.push({
+        id: `var_dom_quiz_${course.id}_${session.id}_${seed}`,
+        type: 'concept',
+        typeLabel: `Application ${course.code} (${stage.title})`,
+        difficulty: 'Approfondi',
+        question: q.question,
+        contextPrompt: `Unité ${course.name} — ${topic}.`,
+        options: placed.options,
+        correctIndex: placed.correctIndex,
+        explanation: q.explanation,
+        memoryAnchor: `${course.code} : ${correct.slice(0, 80)}`,
+      });
+    }
+  }
+
+  // 2) Derive a concrete content question from lessonBody / concreteExample
+  const clip = (txt: string, max = 115) => {
+    const clean = txt.replace(/\s+/g, ' ').trim();
+    return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+  };
+  const exampleText = clip(session.concreteExample || session.objective, 110);
+  const domWrongs = [
+    `Appliquer sans vérification une notion étrangère à « ${topic} »`,
+    `Ignorer les hypothèses exposées dans « ${session.title} »`,
+    `Confondre « ${topic} » avec un élément non documenté dans « ${course.name} »`,
+  ];
+  const placedEx = placeCorrect(exampleText, domWrongs, bag.next(4, rng.s + 13), rng.s + 13);
+  out.push({
+    id: `var_dom_ex_${course.id}_${session.id}_${seed}`,
+    type: 'analyse',
+    typeLabel: `Cas Concret : ${topic}`,
+    difficulty: 'Approfondi',
+    question: `Dans « ${course.name} » (${session.title}), quelle illustration correspond directement à « ${topic} » ?`,
+    contextPrompt: `Objectif de la séance : ${clip(session.objective, 120)}`,
+    options: placedEx.options,
+    correctIndex: placedEx.correctIndex,
+    explanation: `L’illustration retenue dans « ${session.title} » est : ${exampleText}.`,
+    trapBreakdown: `Les autres choix s’écartent de « ${topic} » ou négligent les conditions de l’énoncé.`,
+    memoryAnchor: `${topic} → ${clip(exampleText, 70)}`,
+  });
+
+  // 3) Subject-aligned Vrai/Faux style methodological statement
+  const rawBody = (session.lessonBody || session.objective || '').replace(/\s+/g, ' ').trim();
+  const keySentence = rawBody.split(/[.!?]/).map((s) => s.trim()).find((s) => s.length >= 25) || session.objective;
+  const statementIsTrue = (rng.s & 1) === 0;
+  const statement = statementIsTrue
+    ? clip(keySentence, 125)
+    : `Dans « ${course.name} », pour traiter « ${secondTopic} », il est inutile de vérifier les conditions et la méthode de la séance.`;
+  const justOpts = statementIsTrue
+    ? [
+        { id: 'j_ok', text: `C’est conforme au cours « ${course.name} » : ${clip(session.checkExplanation || session.objective, 95)}`, correct: true },
+        { id: 'j_w1', text: `Cette règle est réservée uniquement à une autre discipline hors programme.`, correct: false },
+        { id: 'j_w2', text: `Elle contredit l’exemple concret étudié pendant « ${session.title} ».`, correct: false },
+      ]
+    : [
+        { id: 'j_ok', text: `Faux : dans « ${course.name} », toute application rigoureuse vérifie les conditions et la méthode de « ${secondTopic} ».`, correct: true },
+        { id: 'j_w1', text: `Vrai : on peut appliquer un résultat au hasard sans analyser l’énoncé.`, correct: false },
+        { id: 'j_w2', text: `Vrai : aucune justification n’est demandée pour valider « ${session.title} ».`, correct: false },
+      ];
+  out.push({
+    id: `var_dom_tf_${course.id}_${session.id}_${seed}`,
+    type: 'piege',
+    typeLabel: `Vrai / Faux Justifié · ${course.code}`,
+    difficulty: 'Fondamental',
+    question: `Vrai ou Faux : « ${statement} »`,
+    contextPrompt: `Séance : ${session.title} (${course.name}).`,
+    options: ['Vrai', 'Faux'],
+    correctIndex: statementIsTrue ? 0 : 1,
+    itemFormat: 'tf_just',
+    tfJust: {
+      statementIsTrue,
+      justifications: justOpts,
+    },
+    explanation: statementIsTrue
+      ? `L’affirmation est vraie. ${session.checkExplanation || session.objective}`
+      : `L’affirmation est fausse : il faut toujours contrôler les conditions et la méthode de « ${secondTopic} ».`,
+  });
+
+  return out.slice(0, count);
 }
 
 export function generateVariableExercises(params: {
@@ -239,7 +364,8 @@ export function generateVariableExercises(params: {
   // MATERNELLE 3 (5 ans): Soustractions concrètes <= 20 + syllabes
   if (stage.id === 'stage_m3' || stage.category === 'maternelle') {
     const t3 = instantiateParametricTemplate(TPL_MAT3_FRUITS, `${course.id}_${session.id}_${seed}`);
-    list.push(itemV2ToParameterized(t3, rng.s, 'Retrait Concret (≤ 20)', 'Approfondi', bag));
+    const mappedT3 = itemV2ToParameterized(t3, rng.s, 'Retrait Concret (≤ 20)', 'Approfondi', bag);
+    if (mappedT3) list.push(mappedT3);
 
     const words = [
       { mot: 'pa-pa-ye', syl: 3 },
@@ -316,7 +442,8 @@ export function generateVariableExercises(params: {
   // PRIMAIRE 3-4: Marché RDC + Périmètre
   if (stage.id === 'stage_p2' || (stage.category === 'primaire' && stage.id !== 'stage_p3')) {
     const pMarket = instantiateParametricTemplate(TPL_PRIM_MARKET_PROFIT, `${course.id}_${session.id}_${seed}`);
-    list.push(itemV2ToParameterized(pMarket, rng.s, 'Étalage Marché RDC (2 étapes)', 'Approfondi', bag));
+    const mappedMarket = itemV2ToParameterized(pMarket, rng.s, 'Étalage Marché RDC (2 étapes)', 'Approfondi', bag);
+    if (mappedMarket) list.push(mappedMarket);
 
     const places = ['cour de récréation', 'potager scolaire', 'terrain de sport', 'panneau d’affichage'];
     const place = places[(rng.s >>> 4) % places.length];
@@ -383,6 +510,20 @@ export function generateVariableExercises(params: {
     return list.slice(0, count);
   }
 
+  // Strict subject alignment: only inject finance/tax/accounting parametric templates on matching courses
+  const isFinanceTaxCourse = FINANCE_TAX_SIM_TYPES.has(course.simType);
+  if (!isFinanceTaxCourse) {
+    return buildDomainAlignedVariableExercises({
+      course,
+      session,
+      stage,
+      rng,
+      seed,
+      bag,
+      count,
+    });
+  }
+
   // Universitaire & Exécutif (templates paramétrés)
   if (
     stage.id === 'stage_u1' ||
@@ -400,12 +541,13 @@ export function generateVariableExercises(params: {
       itemV2ToParameterized(tplProfit, rng.s + 1, 'Optimisation Marginale P(q)', 'Excellence & Blocus', bag),
       itemV2ToParameterized(tplFin, rng.s + 2, 'Calcul Financier (Base 360j)', 'Approfondi', bag),
       itemV2ToParameterized(tplTva, rng.s + 3, 'Facture & TVA 16 % RDC', 'Fondamental', bag),
-    ];
+    ].filter((x): x is ParameterizedLessonExercise => x !== null);
+    if (allTpl.length === 0) return [];
     const rot = rng.s % allTpl.length;
     return [...allTpl.slice(rot), ...allTpl.slice(0, rot)].slice(0, count);
   }
 
-  // Secondaire & Prépa (stage_s1..stage_u0)
+  // Secondaire & Prépa (stage_s1..stage_u0) — finance/tax/econ/budget courses only
   const ht = randInt(rng, 200000, 950000, 50000);
   const tva = Math.round(ht * 0.16);
   const ttc = ht + tva;

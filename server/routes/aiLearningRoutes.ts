@@ -330,8 +330,11 @@ Règles strictes de notation et traçabilité :
   router.post('/api/ai-correct', async (req, res) => {
     const learnerName = cleanString(req.body?.learnerName, 80, 'Apprenant');
     const learnerAge = clampAge(req.body?.learnerAge);
+    const stageId = cleanString(req.body?.stageId, 60, '');
     const stageCategory = cleanCategory(req.body?.stageCategory);
     const stageTitle = cleanString(req.body?.stageTitle, 140, '1re Année Maternelle');
+    const courseId = cleanString(req.body?.courseId, 80, '');
+    const sessionId = cleanString(req.body?.sessionId, 80, '');
     const rawOrder = Number(req.body?.stageOrder);
     const stageOrder = Number.isFinite(rawOrder) && rawOrder >= 1 ? Math.round(rawOrder) : 1;
     const difficultyTier = cleanString(req.body?.difficultyTier, 60, 'Approfondi');
@@ -345,7 +348,22 @@ Règles strictes de notation et traçabilité :
       });
     }
 
-    const expectedAnswer = cleanString(req.body?.expectedAnswer, 600, '');
+    const modelAnswer = cleanString(req.body?.modelAnswer, 600, '');
+    const expectedAnswer = cleanString(req.body?.expectedAnswer, 600, '') || modelAnswer;
+    const alternativeAnswers: string[] = Array.isArray(req.body?.alternativeAnswers)
+      ? req.body.alternativeAnswers
+          .map((a: unknown) => cleanString(a, 120, ''))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+    const requiredKeywords: string[] = Array.isArray(req.body?.requiredKeywords)
+      ? req.body.requiredKeywords
+          .map((k: unknown) => cleanString(k, 80, ''))
+          .filter(Boolean)
+          .slice(0, 12)
+      : [];
+    const rawMinWords = Number(req.body?.minWords);
+    const minWords = Number.isFinite(rawMinWords) && rawMinWords > 0 ? Math.min(200, Math.round(rawMinWords)) : 5;
     const courseName = cleanString(req.body?.courseName, 140, '');
     const rubric = buildStrictGradingRubric(stageOrder, stageCategory, stageTitle);
 
@@ -356,6 +374,7 @@ Règles strictes de notation et traçabilité :
       learnerName,
       learnerInput,
       expectedAnswer,
+      alternativeAnswers,
       rubric,
     });
     if (deterministic) {
@@ -363,19 +382,21 @@ Règles strictes de notation et traçabilité :
         success: true,
         liveAI: false,
         deterministic: true,
+        gradingSource: 'deterministic_exact',
         levelCriterion: rubric.label,
         passThreshold: rubric.passThreshold,
         ...deterministic,
       });
     }
 
-    const cacheKey = `${stageOrder}|${stageCategory}|${normalizeGradeText(exercisePrompt)}|${normalizeGradeText(expectedAnswer)}|${normalizeGradeText(learnerInput)}`;
+    const cacheKey = `${stageId || stageOrder}|${stageCategory}|${courseId}|${sessionId}|${normalizeGradeText(exercisePrompt)}|${normalizeGradeText(expectedAnswer)}|${normalizeGradeText(learnerInput)}`;
     const cached = getAiCorrectCache(cacheKey);
     if (cached) {
       return res.json({
         success: true,
         liveAI: true,
         cached: true,
+        gradingSource: 'ai',
         levelCriterion: rubric.label,
         passThreshold: rubric.passThreshold,
         ...cached,
@@ -403,11 +424,12 @@ Tu appliques STRICTEMENT cette grille adaptée à la classe réelle de l'élève
 - Règles impératives : ${rubric.rules}
 Réponds STRICTEMENT en JSON valide avec les clés : passed (boolean), scorePct (entier 0-100), feedback (string), reasoningSteps (string).`;
 
-      const prompt = `Cours : ${courseName || stageTitle}
+      const prompt = `Cours : ${courseName || courseId || stageTitle}${sessionId ? ` (séance ${sessionId})` : ''}
 Niveau exact de l'apprenant : ${stageTitle} (ordre ${stageOrder}, ${learnerAge} ans, palier ${difficultyTier})
 ÉNONCÉ DE L'EXERCICE :
 ${exercisePrompt}
 ${expectedAnswer ? `RÉFÉRENCE PÉDAGOGIQUE (sens, résultat ou norme attendue) : "${expectedAnswer}"` : ''}
+${requiredKeywords.length > 0 ? `MOTS-CLÉS ATTENDUS : ${requiredKeywords.join(', ')}` : ''}
 
 RÉPONSE MANUELLE SAISIE PAR ${learnerName} :
 "${learnerInput}"
@@ -477,11 +499,34 @@ CONSIGNES DE CORRECTION EN TEMPS RÉEL :
       return res.json({
         success: true,
         liveAI: true,
+        gradingSource: 'ai',
         levelCriterion: rubric.label,
         passThreshold: rubric.passThreshold,
         ...payload,
       });
     } catch (error) {
+      // Explicit deterministic rubric fallback only when AI fails and a rubric is provided
+      if (requiredKeywords.length > 0 && expectedAnswer) {
+        const normText = normalizeGradeText(learnerInput);
+        const words = learnerInput.trim().split(/\s+/).filter(Boolean);
+        const matched = requiredKeywords.filter((kw) => normText.includes(normalizeGradeText(kw)));
+        const kwRatio = matched.length / Math.max(1, requiredKeywords.length);
+        const lenOk = words.length >= minWords;
+        const scorePct = Math.max(0, Math.min(100, Math.round((lenOk ? kwRatio : kwRatio * 0.6) * 100)));
+        const passed = scorePct >= rubric.passThreshold;
+        return res.json({
+          success: true,
+          liveAI: false,
+          deterministic: true,
+          gradingSource: 'deterministic_rubric',
+          levelCriterion: rubric.label,
+          passThreshold: rubric.passThreshold,
+          passed,
+          scorePct,
+          feedback: `${passed ? 'Réponse validée' : 'À compléter'} par la grille déterministe (${matched.length}/${requiredKeywords.length} notions clés détectées). Référence : ${expectedAnswer}`,
+          reasoningSteps: `Service IA indisponible temporairement : repli explicite sur la grille par mots-clés (${requiredKeywords.join(', ')}).`,
+        });
+      }
       return sendAiError(res, error, '/api/ai-correct');
     }
   });

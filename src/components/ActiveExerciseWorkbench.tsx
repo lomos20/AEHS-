@@ -256,14 +256,18 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
   const [treeEval, setTreeEval] = useState<DecisionBranchResult | null>(null);
 
   const [blitzActive, setBlitzActive] = useState(false);
-  const [blitzRoundSeed, setBlitzRoundSeed] = useState(1);
+  const [blitzSeed, setBlitzSeed] = useState(1);
+  const [v2Seed, setV2Seed] = useState(1);
   const [blitzSecondsLeft, setBlitzSecondsLeft] = useState(300);
-  const [blitzAnswers, setBlitzAnswers] = useState<Record<number, number>>({});
+  // Store Blitz answers by stable question ID -> exact selected option text (never positional index)
+  const [blitzAnswers, setBlitzAnswers] = useState<Record<string, string>>({});
   const [blitzSubmitted, setBlitzSubmitted] = useState(false);
 
   const shuffledBlitzQuestions = useMemo(() => {
     const bag = new PositionBag();
     return BLITZ_QUESTIONS.map((q, idx) => {
+      const qId = `blitz_${idx}`;
+      const correctOptionText = q.options[q.correct];
       const sh = shuffleQuizQuestionWithBag(
         {
           question: q.q,
@@ -271,22 +275,23 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
           correctIndex: q.correct,
           explanation: q.rule,
         },
-        `blitz_${idx}`,
+        qId,
         'workbench_user',
-        `run_${blitzRoundSeed}`,
+        `run_${blitzSeed}`,
         bag
       );
       return {
+        id: qId,
         q: sh.question,
         options: sh.options,
-        correct: sh.correctIndex,
+        correctOptionText,
         rule: q.rule,
       };
     });
-  }, [blitzRoundSeed]);
+  }, [blitzSeed]);
 
   const v2SampleItems = useMemo<ItemV2[]>(() => {
-    const paramL1 = generateParametricItemsForLevel('stage_u1', `wb_${blitzRoundSeed}`, 2);
+    const paramL1 = generateParametricItemsForLevel('stage_u1', `wb_${v2Seed}`, 2);
     const multiItem: ItemV2 = {
       id: 'wb_v2_multi_syscohada',
       levelId: 'stage_u1',
@@ -332,14 +337,15 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       version: 1,
     };
     return [...paramL1, multiItem, orderItem];
-  }, [blitzRoundSeed]);
+  }, [v2Seed]);
 
   useEffect(() => {
     setMode(defaultMode);
   }, [defaultMode]);
 
   useEffect(() => {
-    if (!blitzActive || blitzSubmitted) return;
+    // Pause Blitz timer whenever the user leaves the Blitz mode tab
+    if (!blitzActive || blitzSubmitted || mode !== 'blitz') return;
     const t = window.setInterval(() => {
       setBlitzSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -350,7 +356,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       });
     }, 1000);
     return () => window.clearInterval(t);
-  }, [blitzActive, blitzSubmitted]);
+  }, [blitzActive, blitzSubmitted, mode]);
 
   const journalCheck = useMemo(() => {
     const engineLines: JournalLine[] = lines.map((l) => ({
@@ -407,7 +413,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
   const blitzMinutes = Math.floor(blitzSecondsLeft / 60);
   const blitzSecs = String(blitzSecondsLeft % 60).padStart(2, '0');
   const blitzScore = shuffledBlitzQuestions.reduce(
-    (sum, item, idx) => sum + (blitzAnswers[idx] === item.correct ? 1 : 0),
+    (sum, item) => sum + (blitzAnswers[item.id] === item.correctOptionText ? 1 : 0),
     0
   );
 
@@ -426,7 +432,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
-            Laboratoires Pratiques Déterministes
+            Laboratoire Économie, Comptabilité & Gestion (Facultatif)
           </div>
           <h3 className="text-lg font-bold text-[#101828] dark:text-[#F1F5F9]">
             Atelier Multi-Formats & Simulation Métier
@@ -819,7 +825,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
             </p>
             <button
               type="button"
-              onClick={() => setBlitzRoundSeed((s) => s + 1)}
+              onClick={() => setV2Seed((s) => s + 1)}
               className="px-3 py-1.5 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] text-xs font-semibold cursor-pointer hover:bg-[#F7F8FA] dark:hover:bg-[#182235] text-[#101828] dark:text-[#F1F5F9] whitespace-nowrap shrink-0"
             >
               Nouvelles variantes
@@ -828,10 +834,13 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
           <div className="space-y-3">
             {v2SampleItems.map((it) => (
               <InteractiveItemV2Card
-                key={`${it.id}_${blitzRoundSeed}`}
+                key={`${it.id}_${v2Seed}`}
                 item={it}
                 learnerId="workbench_user"
-                attemptSeed={blitzRoundSeed}
+                stageId="stage_u1"
+                stageCategory="universite"
+                stageTitle="Licence 1 · Atelier Économie & Gestion"
+                attemptSeed={v2Seed}
                 onScored={(_, res) => {
                   if (res.isCorrect) onRewardCoins?.(10, `Item v2 réussi (${it.skillId})`);
                 }}
@@ -861,7 +870,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                 <button
                   type="button"
                   onClick={() => {
-                    setBlitzRoundSeed((s) => s + 1);
+                    setBlitzSeed((s) => s + 1);
                     setBlitzActive(true);
                     setBlitzSubmitted(false);
                     setBlitzAnswers({});
@@ -879,23 +888,23 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
             <div className="space-y-3">
               {shuffledBlitzQuestions.map((item, qIdx) => (
                 <div
-                  key={qIdx}
+                  key={item.id}
                   className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2 text-[#101828] dark:text-[#F1F5F9]"
                 >
                   <div className="font-bold">
                     {qIdx + 1}. {item.q}
                   </div>
                   <div className="grid grid-cols-1 gap-1.5">
-                    {item.options.map((opt, oIdx) => (
+                    {item.options.map((opt) => (
                       <button
-                        key={oIdx}
+                        key={opt}
                         type="button"
                         disabled={blitzSubmitted}
-                        onClick={() => setBlitzAnswers((p) => ({ ...p, [qIdx]: oIdx }))}
+                        onClick={() => setBlitzAnswers((p) => ({ ...p, [item.id]: opt }))}
                         className={`px-3 py-2 rounded-lg text-left border cursor-pointer ${
-                          blitzSubmitted && oIdx === item.correct
+                          blitzSubmitted && opt === item.correctOptionText
                             ? 'bg-emerald-100 dark:bg-emerald-950/60 border-[#047857] font-semibold'
-                            : blitzAnswers[qIdx] === oIdx
+                            : blitzAnswers[item.id] === opt
                             ? 'bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 border-[#0F4C81] dark:border-[#38BDF8]'
                             : 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C]'
                         }`}
@@ -918,7 +927,7 @@ export const ActiveExerciseWorkbench: React.FC<ActiveExerciseWorkbenchProps> = (
                   onClick={() => {
                     setBlitzSubmitted(true);
                     const finalScore = shuffledBlitzQuestions.reduce(
-                      (s, q, i) => s + (blitzAnswers[i] === q.correct ? 1 : 0),
+                      (s, q) => s + (blitzAnswers[q.id] === q.correctOptionText ? 1 : 0),
                       0
                     );
                     if (finalScore >= 4) onRewardCoins?.(15, `Sprint Blitz réussi (${finalScore}/5)`);
