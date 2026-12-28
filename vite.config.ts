@@ -19,7 +19,7 @@ export default defineConfig(() => {
         },
         manifest: {
           id: '/',
-          name: 'Académie AEHS · Parcours de Vie & Hautes Sciences',
+          name: 'Académie d’Excellence & Hautes Sciences (AEHS)',
           short_name: 'AEHS',
           description:
             'De la 1re Maternelle au Doctorat & Carrière : pratique d’entreprise, QI anti-triche et jury oral en direct.',

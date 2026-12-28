@@ -180,7 +180,7 @@ export function exportSyscohadaPdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.text(
-      'Academie Progressive AEHS - Plan Comptable SYSCOHADA Revise (AUDCIF)',
+      "Academie d'Excellence & Hautes Sciences (AEHS) - Plan Comptable SYSCOHADA Revise (AUDCIF)",
       14,
       pageHeight - 6
     );

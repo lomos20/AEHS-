@@ -56,7 +56,7 @@ jobs:
 
       - name: Build web bundle and sync Capacitor Android
         env:
-          VITE_API_BASE_URL: ${{ inputs.server_url || vars.AEHS_SERVER_URL || 'https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app' }}
+          VITE_API_BASE_URL: ${{ inputs.server_url || vars.AEHS_SERVER_URL || 'https://aehs-edtech.ai.studio' }}
           CAPACITOR_SERVER_URL: ${{ inputs.server_url || vars.AEHS_SERVER_URL || '' }}
         run: |
           bun run build

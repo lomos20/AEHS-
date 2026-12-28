@@ -1,6 +1,10 @@
-# Changelog — Académie Progressive AEHS
+# Changelog — Académie d’Excellence & Hautes Sciences (AEHS)
 
 Toutes les évolutions notables de la plateforme sont documentées chronologiquement dans ce fichier.
+
+## [2026-12-28] — Alignement URL officielle & Identité AEHS
+- Uniformisation du titre officiel **Académie d’Excellence & Hautes Sciences (AEHS)** dans `metadata.json`, `vite.config.ts` (manifeste PWA), `index.html`, `package.json`, `.env.example`, `src/utils/whatsappShare.ts`, `src/utils/syscohadaPdf.ts`, `src/components/AboutAndFeedbackModal.tsx` et la documentation.
+- Remplacement des anciennes URL (`academie-progressive-parcours-entrep.ai.studio`, `ais-pre-*.run.app`, `academie-aehs.edu`) par l’URL officielle publiée `https://aehs-edtech.ai.studio` (surchargeable via `APP_URL` / `VITE_PUBLIC_APP_URL` pour `https://aehs.com` ou `https://aehs.cd` après configuration DNS).
 
 ## [2026-12-27] — Passe d’industrialisation, Accessibilité & Préparation RDC
 

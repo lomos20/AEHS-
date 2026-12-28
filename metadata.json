@@ -1,6 +1,6 @@
 {
-  "name": "Académie Progressive: Parcours Entrepreneurial, Commercial & Universitaire",
-  "description": "Application progressive de la maternelle au doctorat et carrière d'entrepreneur, dirigeant et leader, axée sur l'excellence académique et pratique.",
+  "name": "Académie d’Excellence & Hautes Sciences (AEHS)",
+  "description": "Plateforme éducative souveraine AEHS de la 1re Maternelle au Doctorat et aux carrières de direction : 16 paliers, pratique d'entreprise SYSCOHADA, examens anti-triche et jury oral en direct.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

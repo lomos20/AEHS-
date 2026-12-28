@@ -152,7 +152,7 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
         <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Académie Progressive AEHS · {t.aboutAndFeedbackLabel}
+              AEHS · {t.aboutAndFeedbackLabel}
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
               {ACADEMIC_STAGES.length} paliers complets · 100 % gratuit · RDC &amp; International
@@ -199,7 +199,7 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
                   <span>Notre Mission Éducative Souveraine</span>
                 </div>
                 <p>
-                  L’Académie Progressive AEHS accompagne chaque apprenant de la Petite Section (2 ans) jusqu’aux fonctions de Direction Générale et de Recherche Doctorale à travers 16 paliers, 168 cours et 358 séances structurées.
+                  L’Académie d’Excellence &amp; Hautes Sciences (AEHS) accompagne chaque apprenant de la Petite Section (2 ans) jusqu’aux fonctions de Direction Générale et de Recherche Doctorale à travers 16 paliers, 168 cours et 358 séances structurées.
                 </p>
               </div>
 

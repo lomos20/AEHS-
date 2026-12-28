@@ -1,8 +1,9 @@
-# Académie Progressive AEHS (Académie d’Excellence & Hautes Sciences)
+# Académie d’Excellence & Hautes Sciences (AEHS)
 
 Plateforme éducative souveraine couvrant **de la 1re Maternelle au Doctorat et aux Carrières de Direction** (**16 paliers · 168 cours · 358 séances actives**), conçue pour les apprenants de la RDC et d’Afrique francophone, avec fonctionnement hors-ligne, multilinguisme (`fr`, `en`, `ln`, `sw`), méthode maïeutique en 4 temps, simulateur d’entreprise SYSCOHADA / DGI RDC, répétition espacée SM-2 + Leitner et orchestration IA multi-fournisseurs.
 
-**PWA publiée :** [https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app](https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app)
+**URL officielle (PWA) :** [https://aehs-edtech.ai.studio](https://aehs-edtech.ai.studio) *(domaines personnalisés prévus : `https://aehs.com` / `https://aehs.cd` via DNS)*  
+**Portail Super Admin :** [https://aehs-edtech.ai.studio/admin](https://aehs-edtech.ai.studio/admin) *(ou `https://aehs-edtech.ai.studio/?portal=admin`)*
 
 ---
 
@@ -160,4 +161,4 @@ bun run cap:android
 
 ## Licence & Gouvernance
 
-Projet **Académie Progressive AEHS** — toutes les écritures sensibles (règles Firestore, parrainage, tokens push, économie) sont strictement **server-authoritative** et auditées avant déploiement.
+Projet **Académie d’Excellence & Hautes Sciences (AEHS)** — toutes les écritures sensibles (règles Firestore, parrainage, tokens push, économie) sont strictement **server-authoritative** et auditées avant déploiement.

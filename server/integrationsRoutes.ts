@@ -46,7 +46,7 @@ function getCrossrefUserAgent(): string {
   const contact = getCrossrefContactEmail();
   return contact
     ? `AEHS/1.0 (mailto:${contact})`
-    : "AEHS/1.0 (https://academie-progressive-parcours-entrep.ai.studio)";
+    : `AEHS/1.0 (${process.env.APP_URL?.trim() || "https://aehs-edtech.ai.studio"})`;
 }
 
 async function fetchJsonWithRetry(
