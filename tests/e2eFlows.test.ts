@@ -25,6 +25,22 @@ import {
   AEHS_MONETIZATION_PLANS,
   resolvePolicyCoinBalance,
 } from '../src/config/aehsEconomy.ts';
+import {
+  RDC_MOCK_EXAMS,
+  evaluateRdcMockExam,
+} from '../src/data/rdcMockExams.ts';
+import {
+  STAGE_INTUITION_BANK,
+  combineHybridIntuitionScore,
+  evaluateStageIntuitionDeterministic,
+  getStageIntuitionQuestions,
+} from '../src/data/stageIntuitionBank.ts';
+import { QPUC_PHASES_ORDER, QPUC_QUESTIONS } from '../src/data/qpucQuestions.ts';
+import { buildChatStorageKey } from '../src/utils/chatAutoSave.ts';
+import {
+  buildDefaultCompetitions,
+  migrateStoreData,
+} from '../server/persistentStore.ts';
 import type { MemoryReviewItem, VirtualLifeState } from '../src/types/virtualLife.ts';
 
 const ROOT = process.cwd();
@@ -128,11 +144,11 @@ describe('E2E AEHS Critical User Flows & Roadmap Features', () => {
     assert.equal(failedReset.sm2Repetitions, 0);
   });
 
-  it('2. Daily Streak Multiplier rewards XP up to 1.5x without breaking 0 AC pre-monetization freeze', () => {
+  it('2. Daily Streak Multiplier rewards XP up to 1.5x (7d=1.1, 30d=1.25, 90d=1.5) without breaking 0 AC pre-monetization freeze', () => {
     assert.equal(computeStreakXpMultiplier(1).multiplier, 1);
-    assert.equal(computeStreakXpMultiplier(3).multiplier, 1.15);
-    assert.equal(computeStreakXpMultiplier(7).multiplier, 1.25);
-    assert.equal(computeStreakXpMultiplier(14).multiplier, 1.5);
+    assert.equal(computeStreakXpMultiplier(7).multiplier, 1.1);
+    assert.equal(computeStreakXpMultiplier(30).multiplier, 1.25);
+    assert.equal(computeStreakXpMultiplier(90).multiplier, 1.5);
     assert.equal(AEHS_ECONOMY_MODE, 'pre_monetization_frozen');
     assert.equal(resolvePolicyCoinBalance(999), 0);
   });
@@ -188,14 +204,22 @@ describe('E2E AEHS Critical User Flows & Roadmap Features', () => {
   });
 
   it('6. Server routes, monitoring metrics, feedback endpoint, UI modals and 0 AC safeguards exist', () => {
-    const serverSrc = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
+    const serverParts: string[] = [fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8')];
+    const walkServer = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkServer(full);
+        else if (entry.name.endsWith('.ts')) serverParts.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walkServer(path.join(ROOT, 'server'));
+    const serverSrc = serverParts.join('\n');
     assert.match(serverSrc, /\/api\/metrics/);
     assert.match(serverSrc, /aehs_uptime_seconds/);
     assert.match(serverSrc, /\/api\/feedback/);
     assert.match(serverSrc, /immutable/);
 
-    const orchSrc = fs.readFileSync(path.join(ROOT, 'server/aiOrchestrator.ts'), 'utf8');
-    assert.match(orchSrc, /ALERT_WEBHOOK_URL/);
+    assert.match(serverSrc, /ALERT_WEBHOOK_URL/);
 
     const profileMenuSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProfileMenu.tsx'), 'utf8');
     assert.doesNotMatch(profileMenuSrc, /aehsCoins \?\? 120/);
@@ -217,6 +241,191 @@ describe('E2E AEHS Critical User Flows & Roadmap Features', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'src/components/InteractiveTourModal.tsx')));
     assert.ok(fs.existsSync(path.join(ROOT, 'src/components/AboutAndFeedbackModal.tsx')));
     assert.ok(fs.existsSync(path.join(ROOT, 'README.md')));
+    assert.ok(fs.existsSync(path.join(ROOT, 'CHANGELOG.md')));
     assert.ok(AEHS_MONETIZATION_PLANS.some((p) => p.id === 'gratuit' && p.indicativeMonthlyUsd === 0));
+  });
+
+  it('7. StreakCard & XP multiplier respect 7d/30d/90d thresholds, reduced motion, and 0 AC freeze', () => {
+    assert.equal(computeStreakXpMultiplier(0).multiplier, 1.0);
+    assert.equal(computeStreakXpMultiplier(6).multiplier, 1.0);
+    assert.equal(computeStreakXpMultiplier(7).multiplier, 1.1);
+    assert.equal(computeStreakXpMultiplier(29).multiplier, 1.1);
+    assert.equal(computeStreakXpMultiplier(30).multiplier, 1.25);
+    assert.equal(computeStreakXpMultiplier(89).multiplier, 1.25);
+    assert.equal(computeStreakXpMultiplier(90).multiplier, 1.5);
+    assert.equal(computeStreakXpMultiplier(180).multiplier, 1.5);
+
+    const streakSrc = fs.readFileSync(path.join(ROOT, 'src/components/StreakCard.tsx'), 'utf8');
+    assert.match(streakSrc, /motion-safe:animate-pulse/);
+    assert.match(streakSrc, /0 AC/);
+    assert.match(streakSrc, /isMinorProtected/);
+    assert.match(streakSrc, /aria-live="polite"/);
+    assert.equal(resolvePolicyCoinBalance(500, { isFounderIllustrative: false }), 0);
+  });
+
+  it('8. firestore.rules blocks cross-user pushTokens writes, denies client reads, and gates minors', () => {
+    const rules = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+    const validatorIdx = rules.indexOf('function isValidPushToken(');
+    assert.ok(validatorIdx >= 0, 'isValidPushToken helper must exist in firestore.rules');
+    const validatorBlock = rules.slice(validatorIdx, validatorIdx + 700);
+    assert.match(validatorBlock, /isMinorProtected/);
+    assert.match(validatorBlock, /optIn == false/);
+
+    const pushBlockIdx = rules.indexOf('match /pushTokens/{tokenId}');
+    assert.ok(pushBlockIdx >= 0, 'pushTokens match block must exist in firestore.rules');
+    const pushBlock = rules.slice(pushBlockIdx, pushBlockIdx + 650);
+    assert.match(pushBlock, /allow get, list: if false;/);
+    assert.match(pushBlock, /isOwner\(incoming\(\)\.uid\)/);
+    assert.match(pushBlock, /isValidPushToken\(incoming\(\)\)/);
+
+    const swSrc = fs.readFileSync(path.join(ROOT, 'public/sw-sync-push.js'), 'utf8');
+    assert.match(swSrc, /addEventListener\('sync'/);
+    assert.ok(fs.existsSync(path.join(ROOT, 'public/firebase-messaging-sw.js')));
+  });
+
+  it('9. DRC timed mock exams (ENAFEP, TENAFEP, EXETAT) disable AI during exam and grade deterministically', () => {
+    const codes = RDC_MOCK_EXAMS.map((e) => e.code).sort();
+    assert.deepEqual(codes, ['ENAFEP', 'EXETAT', 'TENAFEP']);
+
+    for (const exam of RDC_MOCK_EXAMS) {
+      assert.equal(exam.aiAssistanceAllowed, false, `${exam.code} must disallow AI assistance`);
+      assert.ok(exam.durationMinutes >= 15, `${exam.code} must define a realistic timer`);
+      assert.ok(exam.questions.length >= 6);
+
+      const perfectAnswers: Record<string, number> = {};
+      for (const q of exam.questions) perfectAnswers[q.id] = q.correctIndex;
+      const evalPerfect = evaluateRdcMockExam(exam, perfectAnswers, 120);
+      assert.equal(evalPerfect.percentage, 100);
+      assert.equal(evalPerfect.passed, true);
+
+      const evalEmpty = evaluateRdcMockExam(exam, {}, 120);
+      assert.equal(evalEmpty.percentage, 0);
+      assert.equal(evalEmpty.passed, false);
+    }
+
+    const modalSrc = fs.readFileSync(path.join(ROOT, 'src/components/RdcMockExamModal.tsx'), 'utf8');
+    assert.match(modalSrc, /exportRdcMockExamPdf/);
+    assert.match(modalSrc, /role="dialog"/);
+    assert.match(modalSrc, /aria-modal="true"/);
+    assert.match(modalSrc, /Escape/);
+    assert.doesNotMatch(modalSrc, /fetch\(['"]\/api\/ai/);
+  });
+
+  it('10. Referral system enforces 0 AC freeze, minor protection, and code splitting is wired', () => {
+    const econRoutes = fs.readFileSync(
+      path.join(ROOT, 'server/routes/economyAdminRoutes.ts'),
+      'utf8'
+    );
+    assert.match(econRoutes, /\/api\/referrals\/me/);
+    assert.match(econRoutes, /\/api\/referrals\/register-invitee/);
+    assert.match(econRoutes, /coinsBalanceAc:\s*0/);
+    assert.match(econRoutes, /coinsCredited:\s*0/);
+    assert.match(econRoutes, /Activées au lancement officiel/i);
+    assert.match(econRoutes, /isMinorProtected/);
+
+    const refPanel = fs.readFileSync(path.join(ROOT, 'src/components/ReferralPanel.tsx'), 'utf8');
+    assert.match(refPanel, /0 AC/);
+    assert.match(refPanel, /activées au lancement officiel/i);
+    assert.match(refPanel, /shareReferralOnWhatsApp/);
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/EnterpriseSimulator'\)/);
+    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/VirtualRepublicHub'\)/);
+    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/LiveJuryModal'\)/);
+    assert.match(appSrc, /subscribeServiceWorkerSyncTrigger/);
+    assert.match(appSrc, /syncSmartPushReminderToServer/);
+
+    assert.ok(fs.existsSync(path.join(ROOT, 'src/components/LearnerProgressDashboard.tsx')));
+    const progressSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/LearnerProgressDashboard.tsx'),
+      'utf8'
+    );
+    assert.doesNotMatch(progressSrc, /fetch\(['"]\/api\/ai/);
+
+    assert.ok(fs.existsSync(path.join(ROOT, '.github/workflows/lighthouse-ci.yml')));
+    const serverLines = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8').split('\n').length;
+    assert.ok(serverLines < 150, `server.ts must stay under 150 lines (got ${serverLines})`);
+  });
+
+  it('11. Stage-entry Socratic intuition covers all 16 stages (5 questions, /100%, hybrid non-AI-exclusive)', () => {
+    assert.equal(Object.keys(STAGE_INTUITION_BANK).length, 16);
+    for (const stage of ACADEMIC_STAGES) {
+      const qs = getStageIntuitionQuestions(stage.id);
+      assert.equal(qs.length, 5, `${stage.id} must have 5 intuition questions`);
+      const sumPts = qs.reduce((acc, q) => acc + q.points, 0);
+      assert.equal(sumPts, 100, `${stage.id} intuition questions must total 100 points`);
+    }
+
+    const m1Qs = getStageIntuitionQuestions('stage_m1');
+    const strongAnswers: Record<string, string> = {};
+    for (const q of m1Qs) strongAnswers[q.id] = q.sampleAnswer;
+    const det = evaluateStageIntuitionDeterministic(m1Qs, strongAnswers);
+    assert.ok(det.scorePct >= 75, `Strong sample answers must score >= 75%, got ${det.scorePct}%`);
+    assert.equal(det.unlocked, true);
+    assert.equal(det.hybridMode, 'deterministic_only');
+
+    // Hybrid scoring strictly caps AI weight at 30% (70% deterministic rubric)
+    const hybrid = combineHybridIntuitionScore(det, 0, 'Test IA sévère');
+    assert.equal(hybrid.hybridMode, 'hybrid_deterministic_ai');
+    assert.equal(hybrid.scorePct, Math.round(det.deterministicScorePct * 0.7));
+    assert.ok(hybrid.scorePct > 0, 'AI alone cannot zero out a strong deterministic score');
+
+    const emptyDet = evaluateStageIntuitionDeterministic(m1Qs, {});
+    assert.equal(emptyDet.scorePct, 0);
+    assert.equal(emptyDet.unlocked, false);
+
+    const classroomSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/ClassroomStudio.tsx'),
+      'utf8'
+    );
+    assert.doesNotMatch(classroomSrc, /setSocraticRevealed\(true\)/);
+  });
+
+  it('12. QPUC competitions, CourseNotebookPanel, chat auto-save, and auto-start Focus mode are active', () => {
+    const defaults = buildDefaultCompetitions();
+    assert.ok(
+      defaults.some((c) => c.id === 'qpuc_champion_2026'),
+      'buildDefaultCompetitions must include qpuc_champion_2026'
+    );
+
+    const legacyStore = {
+      schemaVersion: 1,
+      competitions: {
+        editions: [defaults[0]],
+        registrations: [],
+      },
+    };
+    const { migrated } = migrateStoreData(legacyStore);
+    assert.ok(
+      migrated.competitions.editions.some((e) => e.id === 'qpuc_champion_2026'),
+      'migrateStoreData must non-destructively append qpuc_champion_2026'
+    );
+
+    for (const phase of QPUC_PHASES_ORDER) {
+      assert.ok(
+        QPUC_QUESTIONS.some((q) => q.phase === phase.id),
+        `QPUC phase ${phase.id} must have questions`
+      );
+    }
+
+    assert.equal(
+      buildChatStorageKey('Marie K.', 'aicoach_stage_m1_clarisse'),
+      'aehs_chat_thread_v1_Marie_K__aicoach_stage_m1_clarisse'
+    );
+
+    const aiCoachSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/AiCoachTab.tsx'),
+      'utf8'
+    );
+    assert.match(aiCoachSrc, /saveChatThread/);
+    assert.match(aiCoachSrc, /Sauvegarde auto active/);
+
+    const classroomSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/ClassroomStudio.tsx'),
+      'utf8'
+    );
+    assert.match(classroomSrc, /useState\(true\)/);
+    assert.match(classroomSrc, /CourseNotebookPanel/);
+    assert.match(classroomSrc, /saveChatThread/);
   });
 });

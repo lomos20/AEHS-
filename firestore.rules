@@ -474,6 +474,19 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidPushToken(data) {
+      return data.keys().hasAll(['uid', 'token', 'platform', 'optIn', 'isMinorProtected', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'token', 'platform', 'optIn', 'isMinorProtected', 'language', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.token is string && data.token.size() >= 16 && data.token.size() <= 400
+        && data.platform is string && (data.platform == 'web' || data.platform == 'android')
+        && data.optIn is bool
+        && data.isMinorProtected is bool
+        && (!data.isMinorProtected || data.optIn == false)
+        && (!('language' in data) || (data.language is string && (data.language == 'fr' || data.language == 'en' || data.language == 'ln' || data.language == 'sw')))
+        && data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
       allow list: if false;
@@ -827,6 +840,21 @@ service cloud.firestore {
 
     match /knowledgeCenter/{docId} {
       allow read, write: if false;
+    }
+
+    match /pushTokens/{tokenId} {
+      allow get, list: if false;
+      allow create: if isValidId(tokenId)
+        && isOwner(incoming().uid)
+        && isValidPushToken(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(tokenId)
+        && isOwner(existing().uid)
+        && isOwner(incoming().uid)
+        && incoming().uid == existing().uid
+        && isValidPushToken(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(tokenId) && isOwner(existing().uid);
     }
 
     match /courseVersions/{versionId} {

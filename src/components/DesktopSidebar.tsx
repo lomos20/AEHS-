@@ -12,11 +12,14 @@ import {
   Moon,
   SlidersHorizontal,
   Sun,
+  TrendingUp,
   Trophy,
   User as UserIcon,
   Users,
 } from 'lucide-react';
-import { PRIMARY_TABS, PrimaryTabId, ServiceActionId } from '../config/navigationConfig';
+import { PrimaryTabId, ServiceActionId } from '../config/navigationConfig';
+import { getLocalizedPrimaryTabs } from '../utils/i18n';
+import { useI18n } from '../contexts/I18nContext';
 import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
 import { getRealTimeClockSummary } from '../utils/realTimeCalendar';
 import { sanitizePhotoUrl } from '../firebase';
@@ -33,6 +36,7 @@ interface DesktopSidebarProps {
   onToggleTheme: () => void;
   onOpenAccessibility: () => void;
   onOpenProfile: () => void;
+  onOpenProgressTab?: () => void;
   onlineMembersCount?: number;
   onOpenMembers?: () => void;
   isFounder?: boolean;
@@ -58,16 +62,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onToggleTheme,
   onOpenAccessibility,
   onOpenProfile,
+  onOpenProgressTab,
   onlineMembersCount = 0,
   onOpenMembers,
   isFounder = false,
 }) => {
+  const { t, language } = useI18n();
+  const localizedTabs = getLocalizedPrimaryTabs(language);
   const clock = getRealTimeClockSummary(life.timeZone);
   const safeAvatar = sanitizePhotoUrl(life.photoUrl);
 
   return (
     <aside
-      aria-label="Barre de navigation Atelier AEHS"
+      aria-label={t.navSidebarAria}
       className="hidden md:flex md:flex-col md:w-20 lg:w-[264px] shrink-0 bg-white dark:bg-[#111927] border-r border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-15 h-[calc(100vh-3.75rem)] justify-between p-2.5 lg:p-3.5 overflow-y-auto no-print"
     >
       <div className="space-y-4">
@@ -103,10 +110,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         {/* Primary Workspaces */}
         <div className="space-y-1">
           <div className="hidden lg:block px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475467] dark:text-[#94A3B8]">
-            Espaces de travail
+            {t.spacesLabel}
           </div>
           <nav className="space-y-1">
-            {PRIMARY_TABS.map((tab) => {
+            {localizedTabs.map((tab) => {
               const { Icon } = TAB_ICONS[tab.id];
               const isActive = activeTab === tab.id;
               return (
@@ -152,15 +159,25 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         {/* Atelier Direct Accesses */}
         <div className="hidden lg:block pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
           <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#475467] dark:text-[#94A3B8]">
-            Accès directs Atelier
+            {t.navDirectAccess}
           </div>
+          {onOpenProgressTab && (
+            <button
+              type="button"
+              onClick={onOpenProgressTab}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+            >
+              <TrendingUp className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
+              <span className="truncate">{t.navProgress}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' })}
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
             <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
-            <span className="truncate">Les 16 Paliers</span>
+            <span className="truncate">{t.navStages16}</span>
           </button>
           <button
             type="button"
@@ -168,7 +185,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
             <Bot className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
-            <span className="truncate">Mentorat Maïeutique IA</span>
+            <span className="truncate">{t.navAiMentor}</span>
           </button>
           <button
             type="button"
@@ -176,7 +193,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
             <Briefcase className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
-            <span className="truncate">Stages & Ateliers</span>
+            <span className="truncate">{t.navWorkshops}</span>
           </button>
           <button
             type="button"
@@ -184,7 +201,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
           >
             <Calendar className="w-4 h-4 text-[#475467] dark:text-[#94A3B8] shrink-0" />
-            <span className="truncate">Journal de Parcours</span>
+            <span className="truncate">{t.navJournal}</span>
           </button>
           {onOpenMembers && (
             <button
@@ -194,7 +211,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <Users className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
-                <span className="truncate">Cohorte en ligne</span>
+                <span className="truncate">{t.navCohortOnline}</span>
               </span>
               {onlineMembersCount > 0 && (
                 <span className="font-mono text-[11px] font-bold text-[#047857] dark:text-[#10B981] tabular-nums shrink-0">
@@ -208,7 +225,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         {/* Compact Stage Readout */}
         <div className="hidden lg:block rounded-xl bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] p-3 space-y-2">
           <div className="flex items-center justify-between text-[11px] text-[#475467] dark:text-[#94A3B8]">
-            <span>Maîtrise du palier</span>
+            <span>{t.navStageMastery}</span>
             <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
               {stageProgressPct}%
             </span>
@@ -221,18 +238,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </div>
           <div className="flex items-center justify-between text-[11px] text-[#475467] dark:text-[#94A3B8] tabular-nums">
             <span>
-              Jour {life.virtualDay} · {life.age} ans
+              J{life.virtualDay} · {life.age} ans
             </span>
             <span
               className="inline-flex items-center gap-1 font-mono font-bold text-[#B45309] dark:text-[#F59E0B]"
-              title={
-                isFounder
-                  ? 'Coins illustratifs Fondateur uniquement (non éligibles aux retraits financiers)'
-                  : 'AEHS Coins verrouillés à 0 AC pendant la phase de pré-monétisation (XP utilisés pour la progression)'
-              }
+              title={t.streakZeroAcNotice}
             >
               <Coins className="w-3 h-3" />
-              {life.aehsCoins ?? 0} {isFounder ? 'AC illustratifs' : 'AC'}
+              {life.aehsCoins ?? 0} {isFounder ? 'AC' : 'AC'}
             </span>
           </div>
           <div className="text-[10px] font-mono text-[#475467] dark:text-[#94A3B8] truncate">
@@ -246,16 +259,16 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         <button
           type="button"
           onClick={onOpenAccessibility}
-          title="Confort & Accessibilité"
+          title={t.profileMenuA11y}
           className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#475467] dark:text-[#94A3B8] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
         >
           <SlidersHorizontal className="w-4 h-4 shrink-0" />
-          <span className="hidden lg:inline truncate">Confort & Accessibilité</span>
+          <span className="hidden lg:inline truncate">{t.profileMenuA11y}</span>
         </button>
         <button
           type="button"
           onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          title={theme === 'dark' ? t.lightModeLabel : t.darkModeLabel}
           className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#475467] dark:text-[#94A3B8] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
         >
           {theme === 'dark' ? (
@@ -264,7 +277,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             <Moon className="w-4 h-4 text-[#0F4C81] shrink-0" />
           )}
           <span className="hidden lg:inline truncate">
-            {theme === 'dark' ? 'Mode Clair' : 'Mode Sombre'}
+            {theme === 'dark' ? t.lightModeLabel : t.darkModeLabel}
           </span>
         </button>
       </div>

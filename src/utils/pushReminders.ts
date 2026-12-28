@@ -3,6 +3,7 @@ import { AcademicStage } from '../data/curriculumData';
 
 const PUSH_PREF_KEY = 'aehs_smart_push_enabled_v1';
 const PUSH_LAST_SENT_DAY_KEY = 'aehs_smart_push_last_day_v1';
+const PUSH_TOKEN_CACHE_KEY = 'aehs_fcm_device_token_v1';
 
 export interface SmartStudyReminder {
   id: string;
@@ -13,6 +14,13 @@ export interface SmartStudyReminder {
   body: string;
   summary: string;
   actionLabel: string;
+}
+
+export interface PushRegistrationOutcome {
+  ok: boolean;
+  platform: 'web' | 'android';
+  tokenRegistered: boolean;
+  reason?: string;
 }
 
 function parseIsoDayUtc(dateKey: string): number {
@@ -48,6 +56,213 @@ export async function requestBrowserNotificationPermission(): Promise<'granted' 
     return res === 'granted' ? 'granted' : 'denied';
   } catch {
     return 'denied';
+  }
+}
+
+function makePushTokenDocId(uid: string, token: string): string {
+  let hash = 5381;
+  for (let i = 0; i < token.length; i += 1) {
+    hash = ((hash << 5) + hash) ^ token.charCodeAt(i);
+  }
+  const cleanUid = uid.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+  return `${cleanUid}_${Math.abs(hash >>> 0).toString(36)}`;
+}
+
+async function persistPushTokenServerAndFirestore(params: {
+  idToken: string;
+  uid: string;
+  token: string;
+  platform: 'web' | 'android';
+  optIn: boolean;
+  isMinorProtected: boolean;
+  language: 'fr' | 'en' | 'ln' | 'sw';
+}): Promise<boolean> {
+  if (params.isMinorProtected) return false;
+  try {
+    localStorage.setItem(PUSH_TOKEN_CACHE_KEY, params.token);
+  } catch {}
+
+  let serverOk = false;
+  try {
+    const resp = await fetch('/api/push/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        token: params.token,
+        platform: params.platform,
+        optIn: params.optIn,
+        isMinorProtected: params.isMinorProtected,
+        language: params.language,
+      }),
+    });
+    serverOk = resp.ok;
+  } catch {
+    serverOk = false;
+  }
+
+  try {
+    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const { db } = await import('../firebase');
+    const docId = makePushTokenDocId(params.uid, params.token);
+    await setDoc(doc(db, 'pushTokens', docId), {
+      uid: params.uid,
+      token: params.token.slice(0, 400),
+      platform: params.platform,
+      optIn: params.optIn,
+      isMinorProtected: false,
+      language: params.language,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Firestore write best-effort (owner-write strict rules)
+  }
+
+  return serverOk;
+}
+
+export async function registerDevicePushChannel(params: {
+  uid?: string | null;
+  getIdToken?: () => Promise<string | null>;
+  isMinorProtected: boolean;
+  optIn: boolean;
+  language?: 'fr' | 'en' | 'ln' | 'sw';
+}): Promise<PushRegistrationOutcome> {
+  const language = params.language || 'fr';
+  if (params.isMinorProtected) {
+    setSmartPushEnabled(false);
+    return { ok: false, platform: 'web', tokenRegistered: false, reason: 'minor_protected' };
+  }
+  if (!params.optIn) {
+    setSmartPushEnabled(false);
+    return { ok: true, platform: 'web', tokenRegistered: false, reason: 'opted_out' };
+  }
+
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      const { PushNotifications } = await import('@capacitor/push-notifications');
+      let perm = await PushNotifications.checkPermissions();
+      if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+        perm = await PushNotifications.requestPermissions();
+      }
+      if (perm.receive !== 'granted') {
+        return { ok: false, platform: 'android', tokenRegistered: false, reason: 'permission_denied' };
+      }
+
+      return await new Promise<PushRegistrationOutcome>((resolve) => {
+        let settled = false;
+        const finish = (outcome: PushRegistrationOutcome) => {
+          if (settled) return;
+          settled = true;
+          resolve(outcome);
+        };
+
+        void PushNotifications.addListener('registration', async ({ value }) => {
+          const idToken = params.getIdToken ? await params.getIdToken().catch(() => null) : null;
+          if (params.uid && idToken && value) {
+            const ok = await persistPushTokenServerAndFirestore({
+              idToken,
+              uid: params.uid,
+              token: value,
+              platform: 'android',
+              optIn: true,
+              isMinorProtected: false,
+              language,
+            });
+            finish({ ok, platform: 'android', tokenRegistered: Boolean(value) });
+            return;
+          }
+          finish({ ok: true, platform: 'android', tokenRegistered: Boolean(value), reason: 'local_only' });
+        });
+
+        void PushNotifications.addListener('registrationError', () => {
+          finish({ ok: false, platform: 'android', tokenRegistered: false, reason: 'fcm_android_error' });
+        });
+
+        void PushNotifications.register();
+        setTimeout(() => {
+          finish({ ok: false, platform: 'android', tokenRegistered: false, reason: 'registration_timeout' });
+        }, 7000);
+      });
+    }
+  } catch {
+    // Non-native environment: continue with Web Push / FCM PWA flow
+  }
+
+  const browserPerm = await requestBrowserNotificationPermission();
+  if (browserPerm !== 'granted') {
+    return { ok: false, platform: 'web', tokenRegistered: false, reason: browserPerm };
+  }
+
+  const vapidKey = (import.meta.env?.VITE_FIREBASE_VAPID_KEY as string | undefined)?.trim();
+  if (!vapidKey || typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return { ok: true, platform: 'web', tokenRegistered: false, reason: 'local_notification_only' };
+  }
+
+  try {
+    const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
+    if (!(await isSupported())) {
+      return { ok: true, platform: 'web', tokenRegistered: false, reason: 'fcm_unsupported' };
+    }
+    const { getApp } = await import('firebase/app');
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = getMessaging(getApp());
+    const fcmToken = await getToken(messaging, {
+      vapidKey,
+      serviceWorkerRegistration: registration,
+    });
+    const idToken = params.getIdToken ? await params.getIdToken().catch(() => null) : null;
+    if (fcmToken && params.uid && idToken) {
+      const ok = await persistPushTokenServerAndFirestore({
+        idToken,
+        uid: params.uid,
+        token: fcmToken,
+        platform: 'web',
+        optIn: true,
+        isMinorProtected: false,
+        language,
+      });
+      return { ok, platform: 'web', tokenRegistered: true };
+    }
+    return { ok: true, platform: 'web', tokenRegistered: Boolean(fcmToken), reason: 'no_auth_token' };
+  } catch {
+    return { ok: true, platform: 'web', tokenRegistered: false, reason: 'fcm_web_fallback' };
+  }
+}
+
+export async function syncSmartPushReminderToServer(params: {
+  reminder: SmartStudyReminder;
+  idToken?: string | null;
+  isMinorProtected: boolean;
+  todayIso?: string;
+}): Promise<boolean> {
+  if (params.isMinorProtected || !isSmartPushEnabled() || !params.idToken) return false;
+  const todayIso = params.todayIso || new Date().toISOString().slice(0, 10);
+  try {
+    const lastDay = localStorage.getItem(PUSH_LAST_SENT_DAY_KEY);
+    if (lastDay === todayIso) return false;
+    const resp = await fetch('/api/push/dispatch-reminder', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        isMinorProtected: false,
+        title: params.reminder.title,
+        body: params.reminder.body,
+      }),
+    });
+    if (resp.ok) {
+      localStorage.setItem(PUSH_LAST_SENT_DAY_KEY, todayIso);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
 }
 

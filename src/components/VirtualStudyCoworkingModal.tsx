@@ -19,6 +19,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { VirtualLifeState } from '../types/virtualLife';
+import { buildChatStorageKey, loadSavedChatThread, saveChatThread } from '../utils/chatAutoSave';
 
 interface VirtualStudyCoworkingModalProps {
   life: VirtualLifeState;
@@ -126,15 +127,32 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
   const [completedSessionsCount, setCompletedSessionsCount] = useState<number>(0);
   const [activeRoomTitle, setActiveRoomTitle] = useState('Salon 1 : Réviseurs du Soir (Kinshasa & Diaspora)');
 
-  // Forum state
-  const [messages, setMessages] = useState<ForumMessage[]>(INITIAL_MESSAGES);
+  const forumStorageKey = buildChatStorageKey(life.learnerName || 'guest', 'coworking_forum');
+  const sheetsStorageKey = buildChatStorageKey(life.learnerName || 'guest', 'coworking_sheets');
+
+  // Forum state (auto-persisted)
+  const [messages, setMessages] = useState<ForumMessage[]>(() => {
+    const saved = loadSavedChatThread<ForumMessage>(forumStorageKey);
+    return saved && saved.messages.length > 0 ? saved.messages : INITIAL_MESSAGES;
+  });
   const [newMsgText, setNewMsgText] = useState('');
 
-  // Wiki state
-  const [sheets, setSheets] = useState<RevisionSheet[]>(INITIAL_REVISION_SHEETS);
+  // Wiki state (auto-persisted)
+  const [sheets, setSheets] = useState<RevisionSheet[]>(() => {
+    const saved = loadSavedChatThread<RevisionSheet>(sheetsStorageKey);
+    return saved && saved.messages.length > 0 ? saved.messages : INITIAL_REVISION_SHEETS;
+  });
   const [newSheetTitle, setNewSheetTitle] = useState('');
   const [newSheetSummary, setNewSheetSummary] = useState('');
   const [isAddingSheet, setIsAddingSheet] = useState(false);
+
+  useEffect(() => {
+    saveChatThread(forumStorageKey, messages, 80);
+  }, [forumStorageKey, messages]);
+
+  useEffect(() => {
+    saveChatThread(sheetsStorageKey, sheets, 60);
+  }, [sheetsStorageKey, sheets]);
 
   // Timer tick
   useEffect(() => {

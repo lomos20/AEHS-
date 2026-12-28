@@ -5,6 +5,7 @@ import { ThemePreference } from '../types/virtualLife';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
 import { AEHS_MONETIZATION_PLANS } from '../config/aehsEconomy';
+import { useI18n } from '../contexts/I18nContext';
 import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.jpg';
 import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.jpg';
 import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.jpg';
@@ -52,6 +53,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   authLoading,
   authError,
 }) => {
+  const { t } = useI18n();
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | 'mentions' | null>(null);
   const [activeCycleTab, setActiveCycleTab] = useState<
     'maternelle' | 'primaire' | 'secondaire' | 'universite'
@@ -187,7 +189,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               disabled={authLoading}
               className="min-h-10 px-3 py-2 bg-white dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Connexion
+              {t.landingLoginBtn}
             </button>
             <button
               type="button"
@@ -195,7 +197,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               disabled={authLoading}
               className="min-h-10 px-3.5 py-2 bg-[#0F4C81] hover:bg-[#0B3A63] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-50 text-white dark:text-[#0B111B] text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {authLoading ? 'Chargement...' : "S'inscrire"}
+              {authLoading ? t.landingAuthLoading : t.landingRegisterBtn}
             </button>
           </div>
         </div>
@@ -208,15 +210,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="text-xs font-bold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
-                Académie d’Excellence & Hautes Sciences · Pédagogie Active
+                {t.landingBadge}
               </div>
 
               <h1 className="text-[clamp(2.15rem,4vw,3.35rem)] font-extrabold tracking-tight text-[#101828] dark:text-[#F1F5F9] leading-[1.08] [text-wrap:balance]">
-                Comprendre en pratiquant, de la Maternelle à la Direction Générale.
+                {t.landingHeroTitle}
               </h1>
 
               <p className="text-sm sm:text-base text-[#475467] dark:text-[#94A3B8] leading-relaxed max-w-2xl">
-                Un curriculum souverain de <strong className="text-[#101828] dark:text-[#F1F5F9]">16 paliers et 168 cours</strong> reconstruits autour de la <strong className="text-[#101828] dark:text-[#F1F5F9]">Méthode Maïeutique en 4 Temps</strong> : hypothèse initiale, micro-laboratoires interactifs, cas réels SYSCOHADA/DGI et jurys oraux en direct.
+                {t.landingHeroSubtitle}
               </p>
             </div>
 
@@ -257,7 +259,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <path fill="#FBBC05" d="M5.28 14.25c-.25-.72-.38-1.5-.38-2.25s.13-1.53.38-2.25V6.6H1.14C.41 8.08 0 9.74 0 12s.41 3.92 1.14 5.4l4.14-3.15z" />
                     <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.15 2.68 1.14 6.6l4.14 3.15c.95-2.84 3.6-4.95 6.72-4.95z" />
                   </svg>
-                  <span>{authLoading ? 'Ouverture...' : "S'inscrire avec Google (1re Maternelle)"}</span>
+                  <span>{authLoading ? t.landingAuthLoading : t.landingRegisterBtn}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
@@ -268,7 +270,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="w-full px-5 py-3 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 disabled:opacity-50 text-[#101828] dark:text-[#F1F5F9] text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <User className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
-                  <span>{authLoading ? 'Connexion...' : 'Se connecter à mon dossier à vie'}</span>
+                  <span>{authLoading ? t.landingAuthLoading : t.landingLoginBtn}</span>
                 </button>
               </div>
 
@@ -279,7 +281,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Mode Découverte</span>
+                  <span>{t.landingGuestBtn}</span>
                 </button>
                 <button
                   type="button"
@@ -287,7 +289,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="px-4 py-2.5 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <SearchCheck className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
-                  <span>Vérifier un diplôme</span>
+                  <span>{t.landingVerifyCertBtn}</span>
                 </button>
               </div>
 

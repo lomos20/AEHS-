@@ -50,7 +50,9 @@ import {
   evaluateWeeklyStreakWithGrace,
   computeStreakXpMultiplier,
 } from '../utils/spiralEngine';
-import { getTranslations } from '../utils/i18n';
+import { useI18n } from '../contexts/I18nContext';
+import { StreakCard } from './StreakCard';
+import { LearnerProgressDashboard } from './LearnerProgressDashboard';
 import {
   shareCourseProgressOnWhatsApp,
   shareStreakOnWhatsApp,
@@ -98,6 +100,8 @@ interface HomeDashboardProps {
   onOpenGuidedTour?: () => void;
   onOpenTutorView?: () => void;
   founderUnlimited?: boolean;
+  activeSubTab?: 'overview' | 'progress';
+  onChangeSubTab?: (tab: 'overview' | 'progress') => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -124,7 +128,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenGuidedTour,
   onOpenTutorView,
   founderUnlimited = false,
+  activeSubTab,
+  onChangeSubTab,
 }) => {
+  const { t } = useI18n();
+  const [internalSubTab, setInternalSubTab] = useState<'overview' | 'progress'>('overview');
+  const currentSubTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'overview' | 'progress') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [catchupExpanded, setCatchupExpanded] = useState(false);
   const [quickDictQuery, setQuickDictQuery] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
@@ -186,7 +199,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     referenceDateKey
   );
   const streakMultiplier = computeStreakXpMultiplier(streakData.streakDays);
-  const t = getTranslations(life.accessibilityPrefs?.preferredLanguage);
 
   const fallbackCoverByCategory =
     currentStage.category === 'maternelle' || currentStage.category === 'primaire'
@@ -197,6 +209,49 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* Sub-navigation: Overview / Ma progression */}
+      <div
+        role="tablist"
+        aria-label={t.spacesLabel}
+        className="inline-flex items-center gap-1 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-1 shadow-xs"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currentSubTab === 'overview'}
+          onClick={() => setSubTab('overview')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            currentSubTab === 'overview'
+              ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+              : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+          }`}
+        >
+          {t.overviewTabLabel}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currentSubTab === 'progress'}
+          onClick={() => setSubTab('progress')}
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            currentSubTab === 'progress'
+              ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+              : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+          }`}
+        >
+          {t.myProgressTabLabel}
+        </button>
+      </div>
+
+      {currentSubTab === 'progress' ? (
+        <LearnerProgressDashboard
+          life={life}
+          todayDateKey={referenceDateKey}
+          onContinueLearning={onContinueLearning}
+          onOpenSpacedRepetition={onOpenMemory}
+        />
+      ) : (
+        <>
       {/* POSTE DE PILOTAGE ATELIER — Hero + KPI Strip */}
       <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 sm:p-6 shadow-xs">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
@@ -266,7 +321,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="min-h-[42px] px-5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-sky-300 text-white dark:text-[#0B111B] text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <BookOpen className="w-4 h-4" />
-                <span>Continuer mon atelier maïeutique</span>
+                <span>{t.continueMaieutic}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -281,10 +336,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   })
                 }
                 className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
-                title="Partager sur WhatsApp"
+                title={t.whatsAppShareLabel}
+                aria-label={t.whatsAppShareLabel}
               >
                 <Share2 className="w-4 h-4" />
-                <span>Partager WhatsApp</span>
+                <span>{t.whatsAppShareLabel}</span>
               </button>
 
               {!life.initialDiagnosticDone && (
@@ -294,7 +350,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   className="min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Compass className="w-4 h-4" />
-                  <span>Test initial (15 Q.)</span>
+                  <span>{t.initialTestLabel}</span>
                 </button>
               )}
 
@@ -305,7 +361,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
-                  <span>Parent / Tuteur</span>
+                  <span>{t.tutorDashboardLabel}</span>
                 </button>
               )}
 
@@ -316,7 +372,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Compass className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
-                  <span>Visite guidée</span>
+                  <span>{t.guidedTourLabel}</span>
                 </button>
               )}
             </div>
@@ -325,7 +381,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
               <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-amber-500" /> Série · {streakMultiplier.badgeLabel}
+                <Flame className="w-3.5 h-3.5 text-amber-500" /> {t.streakDaysLabel} · {streakMultiplier.badgeLabel}
               </span>
               <span className="font-mono text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
                 {streakData.streakDays} j ({streakMultiplier.label}) ·{' '}
@@ -333,15 +389,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Heures cumulées</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">{t.hoursCompletedLabel}</span>
               <span className="font-mono text-sm font-bold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">{totalHoursCompleted}h</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Points XP · Semaine</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">{t.xpWeekLabel}</span>
               <span className="font-mono text-sm font-bold text-[#047857] dark:text-emerald-400 tabular-nums">{totalXp} XP · {activeDaysThisWeek}/7 j</span>
             </div>
             <div className="p-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Cours · Pratiques</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">{t.coursesPracticesLabel}</span>
               <span className="font-mono text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                 {life.completedCourseIds.length} c. · {life.completedPracticeIds.length} pr.
               </span>
@@ -349,6 +405,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Dedicated StreakCard with 14-day calendar, animated flame & XP-only multiplier */}
+      <StreakCard
+        activeDateKeys={life.activeDateKeys || [referenceDateKey]}
+        todayDateKey={referenceDateKey}
+        learnerName={life.learnerName || 'Apprenant'}
+        stageTitle={currentStage.title}
+        isMinorProtected={Boolean(life.isMinorProtected)}
+        lowDataMode={Boolean(life.accessibilityPrefs?.lowDataMode)}
+      />
 
       {/* Expandable Academic Catch-Up Alert */}
       {missingSessions.length > 0 && (
@@ -967,6 +1033,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           })()}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 };

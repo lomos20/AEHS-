@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { ACADEMIC_STAGES } from '../data/curriculumData';
+import { useI18n } from '../contexts/I18nContext';
 
 interface AboutAndFeedbackModalProps {
   isOpen: boolean;
@@ -28,25 +29,24 @@ interface ChangelogEntry {
 
 const PUBLIC_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.5 · 2026',
+    date: 'Décembre 2026',
+    title: 'Multilinguisme RDC (FR/EN/LN/SW), Push FCM, Examens Blancs RDC & Performance',
+    items: [
+      'Traduction complète de l’interface en Français, English, Lingala et Kiswahili avec détection automatique.',
+      'Notifications Push FCM réelles (Android + PWA fermée), file IA hors-ligne et Background Sync API.',
+      'Carte Série quotidienne avec multiplicateur XP (x1.1 à x1.5), Onglet Ma progression (0 appel IA) et Examens blancs chronométrés ENAFEP/TENAFEP/EXETAT + export PDF.',
+      'Code splitting React.lazy + Lighthouse CI + capture anonyme d’erreurs frontend.',
+    ],
+  },
+  {
     version: 'v2.4 · 2026',
     date: 'Décembre 2026',
     title: 'Parcours Guidé, SM-2, Multiplicateur de Série & Accessibilité RDC',
     items: [
       'Visite guidée interactive en 5 étapes dès la première ouverture et relançable depuis le menu.',
       'Répétition espacée combinant Boîtes de Leitner et facteur adaptatif SM-2.',
-      'File d’attente IA hors-ligne (reprise automatique dès reconnexion) et rappels intelligents.',
-      'Vue Parent / Tuteur dédiée au suivi des mineurs (< 16 ans) et salons de binôme peer-to-peer.',
-      'Support multilingue (Français, English, Lingala, Kiswahili) et Mode Appareil Léger.',
-    ],
-  },
-  {
-    version: 'v2.3 · 2026',
-    date: 'Novembre 2026',
-    title: 'Souveraineté Pédagogique & Protection Pré-Monétisation',
-    items: [
-      'Gel des AEHS Coins à 0 AC tant que la monétisation reste inactive (100 % gratuit pour tous).',
-      'Validation stricte anti-répétition et équilibrage déterministe PositionBag sur tous les QCM.',
-      'Administration RBAC séparant Super Admin, conformité pays/mineurs et révisions humaines.',
+      'File d’attente IA hors-ligne et vue Parent / Tuteur dédiée au suivi des mineurs (< 16 ans).',
     ],
   },
 ];
@@ -59,6 +59,7 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
   currentStageId = 'stage_m1',
   onClose,
 }) => {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'about' | 'changelog' | 'feedback'>(initialTab);
   const [category, setCategory] = useState('amelioration');
   const [rating, setRating] = useState(5);
@@ -75,6 +76,18 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
       return [];
     }
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -130,22 +143,25 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="À propos, Nouveautés et Feedback AEHS"
+      aria-label={t.aboutAndFeedbackLabel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Académie Progressive AEHS · Mission, Nouveautés &amp; Retours
+              Académie Progressive AEHS · {t.aboutAndFeedbackLabel}
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              {ACADEMIC_STAGES.length} paliers complets · Accès pédagogique 100 % gratuit · RDC &amp; International
+              {ACADEMIC_STAGES.length} paliers complets · 100 % gratuit · RDC &amp; International
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t.a11yClose}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -154,9 +170,9 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
 
         <div className="px-6 py-2.5 bg-[#EFF3F8] dark:bg-[#182235] border-b border-[#D9E1EC] dark:border-[#243146] flex flex-wrap gap-2">
           {[
-            { id: 'about' as const, label: 'Mission & À propos', Icon: Info },
-            { id: 'changelog' as const, label: 'Changelog public', Icon: History },
-            { id: 'feedback' as const, label: 'Feedback in-app', Icon: MessageSquarePlus },
+            { id: 'about' as const, label: t.aboutMissionTab, Icon: Info },
+            { id: 'changelog' as const, label: t.aboutChangelogTab, Icon: History },
+            { id: 'feedback' as const, label: t.aboutFeedbackTab, Icon: MessageSquarePlus },
           ].map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -305,7 +321,7 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
                 className="w-full min-h-10 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{submitting ? 'Envoi...' : 'Envoyer mon feedback'}</span>
+                <span>{submitting ? t.landingAuthLoading : t.feedbackSubmitBtn}</span>
               </button>
 
               {history.length > 0 && (

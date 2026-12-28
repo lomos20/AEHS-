@@ -10,6 +10,7 @@ import { AcademicStage } from '../data/curriculumData';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { DeviceLifecycleCard } from './DeviceLifecycleCard';
 import { detectPreferredLanguage, SUPPORTED_LANGUAGES } from '../utils/i18n';
+import { useI18n } from '../contexts/I18nContext';
 
 interface AccessibilityDrawerProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
   onToggleTheme,
   onManualSyncOffline,
 }) => {
+  const { t, setLanguage } = useI18n();
   const [cacheStats, setCacheStats] = useState<OfflineCacheStats | null>(null);
   const [downloadingBundle, setDownloadingBundle] = useState(false);
   const [syncingQueue, setSyncingQueue] = useState(false);
@@ -108,6 +110,11 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
     onUpdatePrefs({ ...prefs, [key]: !prefs[key] });
   };
 
+  const applyLanguage = (nextLang: AccessibilityPrefs['preferredLanguage']) => {
+    setLanguage(nextLang);
+    onUpdatePrefs({ ...prefs, preferredLanguage: nextLang });
+  };
+
   const handleDownloadBundle = async () => {
     if (!currentStage) return;
     setDownloadingBundle(true);
@@ -150,11 +157,11 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                 id="a11y-drawer-title"
                 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]"
               >
-                Accessibilité &amp; Confort de Lecture
+                {t.a11yTitle}
               </h2>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                 <span id="a11y-drawer-description">
-                  Réglages WCAG sauvegardés automatiquement pour votre confort.
+                  {t.a11ySubtitle}
                 </span>
               </p>
             </div>
@@ -162,7 +169,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              aria-label="Fermer le panneau d’accessibilité"
+              aria-label={t.a11yClose}
               className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#94A3B8] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -182,14 +189,14 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             >
               <div className="pr-3">
                 <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <Type className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" /> Mode Dyslexie
+                  <Type className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" /> {t.a11yDyslexia}
                 </div>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                  Espacement des lettres et interlignage augmentés pour une lecture fluide.
+                  {t.a11yDyslexiaDesc}
                 </p>
               </div>
               <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] shrink-0">
-                {prefs.dyslexiaMode ? 'Actif' : 'Inactif'}
+                {prefs.dyslexiaMode ? t.a11yActive : t.a11yInactive}
               </span>
             </button>
 
@@ -205,14 +212,14 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             >
               <div className="pr-3">
                 <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" /> Mode Daltonien &amp; Contraste Renforcé
+                  <Eye className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" /> {t.a11yColorblind}
                 </div>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                  Contrastes nets WCAG AA et repères textuels systématiques.
+                  {t.a11yColorblindDesc}
                 </p>
               </div>
               <span className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] shrink-0">
-                {prefs.colorblindMode ? 'Actif' : 'Inactif'}
+                {prefs.colorblindMode ? t.a11yActive : t.a11yInactive}
               </span>
             </button>
 
@@ -228,14 +235,14 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             >
               <div className="pr-3">
                 <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <Wifi className="w-4 h-4 text-[#047857] dark:text-emerald-400" /> Mode Appareil Léger &amp; Bas Débit (&lt; 5 Mo)
+                  <Wifi className="w-4 h-4 text-[#047857] dark:text-emerald-400" /> {t.a11yLowData}
                 </div>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                  Optimisé Android entrée de gamme : coupe les animations, réduit les requêtes IA et favorise le cache local.
+                  {t.a11yLowDataDesc}
                 </p>
               </div>
               <span className="text-xs font-bold text-[#047857] dark:text-emerald-400 shrink-0">
-                {prefs.lowDataMode ? 'Actif' : 'Inactif'}
+                {prefs.lowDataMode ? t.a11yActive : t.a11yInactive}
               </span>
             </button>
 
@@ -251,21 +258,21 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             >
               <div className="pr-3">
                 <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#B45309] dark:text-amber-400" /> Mode FALC (Facile à Lire)
+                  <Sparkles className="w-4 h-4 text-[#B45309] dark:text-amber-400" /> {t.a11yFalc}
                 </div>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                  Simplifie la présentation et met l’accent sur les consignes courtes.
+                  {t.a11yFalcDesc}
                 </p>
               </div>
               <span className="text-xs font-bold text-[#B45309] dark:text-amber-400 shrink-0">
-                {prefs.falcMode ? 'Actif' : 'Inactif'}
+                {prefs.falcMode ? t.a11yActive : t.a11yInactive}
               </span>
             </button>
           </div>
 
           <div className="space-y-2">
             <label className="block text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Zoom &amp; Taille du Texte
+              {t.a11yTextSize}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(['normal', 'large', 'xlarge'] as const).map((sc) => (
@@ -292,29 +299,21 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                 htmlFor="a11y-lang-select"
                 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5"
               >
-                <Globe className="w-3.5 h-3.5" /> Langue de Confort (RDC &amp; International)
+                <Globe className="w-3.5 h-3.5" /> {t.a11yLanguageLabel}
               </label>
               <button
                 type="button"
-                onClick={() =>
-                  onUpdatePrefs({
-                    ...prefs,
-                    preferredLanguage: detectPreferredLanguage(),
-                  })
-                }
+                onClick={() => applyLanguage(detectPreferredLanguage())}
                 className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer"
               >
-                Détecter auto
+                {t.a11yAutoDetect}
               </button>
             </div>
             <select
               id="a11y-lang-select"
               value={prefs.preferredLanguage}
               onChange={(e) =>
-                onUpdatePrefs({
-                  ...prefs,
-                  preferredLanguage: e.target.value as AccessibilityPrefs['preferredLanguage'],
-                })
+                applyLanguage(e.target.value as AccessibilityPrefs['preferredLanguage'])
               }
               className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
             >
@@ -331,24 +330,24 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
             onClick={onToggleTheme}
             className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border border-[#D9E1EC] dark:border-[#243146] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
           >
-            Thème actuel : {theme === 'dark' ? 'Sombre (Passer en Clair)' : 'Clair (Passer en Sombre)'}
+            {theme === 'dark' ? t.a11yThemeSwitchLight : t.a11yThemeSwitchDark}
           </button>
 
           {cacheStats && (
             <div className="p-3.5 rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-xs space-y-2.5">
               <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                 <HardDrive className="w-3.5 h-3.5 text-[#047857] dark:text-emerald-400" />
-                <span>Paquets Hors-Ligne ({cacheStats.backend.toUpperCase()})</span>
+                <span>{t.offlineSavedBadge} ({cacheStats.backend.toUpperCase()})</span>
               </div>
               <p className="text-[#475569] dark:text-[#94A3B8] tabular-nums">
                 {formatFrenchCount(cacheStats.cachedStagesCount, 'niveau', 'niveaux')},{' '}
                 {formatFrenchCount(cacheStats.cachedExercisesCount, 'exercice', 'exercices')} (
-                {Math.max(1, Math.round((cacheStats.totalBundleBytes || 0) / 1024))} Ko) et{' '}
-                {formatFrenchCount(cacheStats.cachedNotesCount, 'fiche de cahier', 'fiches de cahier')} stockés.{' '}
+                {Math.max(1, Math.round((cacheStats.totalBundleBytes || 0) / 1024))} Ko) ·{' '}
+                {formatFrenchCount(cacheStats.cachedNotesCount, 'fiche de cahier', 'fiches de cahier')}
                 {cacheStats.pendingMutationsCount > 0 &&
-                  `· ${formatFrenchCount(cacheStats.pendingMutationsCount, 'action en attente de synchro', 'actions en attente de synchro')}`}
+                  ` · ${formatFrenchCount(cacheStats.pendingMutationsCount, 'action en attente', 'actions en attente')}`}
                 {(cacheStats.pendingAiTasksCount || 0) > 0 &&
-                  `· ${formatFrenchCount(cacheStats.pendingAiTasksCount || 0, 'question IA en file hors-ligne', 'questions IA en file hors-ligne')}`}
+                  ` · ${formatFrenchCount(cacheStats.pendingAiTasksCount || 0, 'question IA en file', 'questions IA en file')}`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {currentStage && (
@@ -359,7 +358,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                     className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>{downloadingBundle ? 'Téléchargement...' : 'Télécharger mon palier'}</span>
+                    <span>{downloadingBundle ? t.a11yDownloading : t.a11yDownloadStage}</span>
                   </button>
                 )}
                 {onManualSyncOffline && (
@@ -370,7 +369,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                     className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
-                    <span>Synchroniser</span>
+                    <span>{t.a11ySyncNow}</span>
                   </button>
                 )}
               </div>
@@ -385,7 +384,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
           onClick={onClose}
           className="mt-6 w-full min-h-[44px] py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] text-white text-sm font-semibold cursor-pointer"
         >
-          Appliquer &amp; Fermer
+          {t.a11yApplyClose}
         </button>
       </div>
     </div>

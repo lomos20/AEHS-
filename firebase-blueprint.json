@@ -685,6 +685,21 @@
       },
       "required": ["uid", "threadId", "role", "channel", "content", "modality", "createdAt"]
     },
+    "PushTokenRecord": {
+      "title": "PushTokenRecord",
+      "description": "FCM/Capacitor push notification device registration (owner-write only, client read denied).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "token": { "type": "string", "minLength": 16, "maxLength": 400 },
+        "platform": { "type": "string", "enum": ["web", "android"] },
+        "optIn": { "type": "boolean" },
+        "isMinorProtected": { "type": "boolean" },
+        "language": { "type": "string", "enum": ["fr", "en", "ln", "sw"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "token", "platform", "optIn", "isMinorProtected", "updatedAt"]
+    },
     "ServerAuthoritativeRecord": {
       "title": "ServerAuthoritativeRecord",
       "description": "Read-locked or server-only collection managed through AEHS server APIs & durable store (zero client write).",
@@ -820,6 +835,10 @@
     "/knowledgeCenter/{docId}": {
       "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
       "description": "Server-only Knowledge Center documents & quarantine metadata (no client write)."
+    },
+    "/pushTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/PushTokenRecord" },
+      "description": "Device FCM push tokens (owner write only, client read strictly forbidden)."
     },
     "/courseVersions/{versionId}": {
       "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },

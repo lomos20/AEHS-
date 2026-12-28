@@ -17,7 +17,9 @@ import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
 import { sanitizePhotoUrl } from '../firebase';
 import { ProfileMenu } from './ProfileMenu';
 import { BrandLogo } from './BrandLogo';
-import { PRIMARY_TABS, PrimaryTabId } from '../config/navigationConfig';
+import { PrimaryTabId } from '../config/navigationConfig';
+import { getLocalizedPrimaryTabs } from '../utils/i18n';
+import { useI18n } from '../contexts/I18nContext';
 
 interface TopHeaderProps {
   life: VirtualLifeState;
@@ -80,6 +82,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenTutorView,
   onOpenAboutFeedback,
 }) => {
+  const { t, language } = useI18n();
+  const localizedTabs = getLocalizedPrimaryTabs(language);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const safeAvatar = sanitizePhotoUrl(life.photoUrl);
@@ -104,7 +108,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={onNavigateHome}
             className="flex items-center gap-2.5 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C81] rounded-lg pr-1"
-            aria-label="Aller au poste de pilotage Académie AEHS"
+            aria-label={t.heroSubtitle}
           >
             <BrandLogo sizeClass="w-9 h-9" />
             <div className="hidden xl:flex flex-col text-left leading-tight">
@@ -117,10 +121,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </div>
             {isFounder && (
               <span
-                title="Accès Fondateur illimité vérifié côté serveur (gains illustratifs non financiers)"
+                title={t.founderBadge}
                 className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 text-[#0F4C81] dark:text-[#38BDF8] border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0"
               >
-                Fondateur
+                {t.founderBadge}
               </span>
             )}
           </button>
@@ -129,12 +133,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={onOpenSearch}
             className="h-9 w-9 xl:w-56 xl:px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 dark:hover:border-[#38BDF8]/40 text-[#475467] dark:text-[#94A3B8] flex items-center justify-center xl:justify-between gap-2 transition-colors cursor-pointer shrink-0"
-            aria-label="Rechercher dans l'Atelier AEHS"
-            title="Recherche globale (Ctrl+K)"
+            aria-label={t.searchAria}
+            title={`${t.searchAria} (Ctrl+K)`}
           >
             <span className="flex items-center gap-2 min-w-0">
               <Search className="w-4 h-4 shrink-0 text-[#0F4C81] dark:text-[#38BDF8]" />
-              <span className="hidden xl:inline text-xs truncate">Rechercher...</span>
+              <span className="hidden xl:inline text-xs truncate">{t.searchPlaceholder}</span>
             </span>
             <kbd className="hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded text-[#475467] dark:text-[#94A3B8]">
               Ctrl K
@@ -144,10 +148,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         {/* Center: Clean 5-Workspace Switcher */}
         <nav
-          aria-label="Navigation principale"
+          aria-label={t.navMainAria}
           className="hidden md:flex items-center justify-center flex-1 max-w-xl gap-1"
         >
-          {PRIMARY_TABS.map((tab) => {
+          {localizedTabs.map((tab) => {
             const Icon = CENTER_TAB_ICONS[tab.id];
             const isActive = activeTab === tab.id;
             return (
@@ -191,11 +195,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               type="button"
               onClick={onOpenAdminDashboard}
               className="h-9 px-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3A63] text-white flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              aria-label="Ouvrir le tableau de bord d'administration économique"
-              title="Administration économique & conformité"
+              aria-label={t.governanceLabel}
+              title={t.governanceLabel}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span className="hidden xl:inline">Gouvernance</span>
+              <span className="hidden xl:inline">{t.governanceLabel}</span>
             </button>
           )}
 
@@ -207,8 +211,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 ? 'bg-[#0F4C81] border-[#0F4C81] text-white dark:bg-[#38BDF8] dark:border-[#38BDF8] dark:text-[#0B111B]'
                 : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9]'
             }`}
-            aria-label="Catalogue complet des ateliers"
-            title="Catalogue complet des ateliers"
+            aria-label={t.catalogueShortcutAria}
+            title={t.catalogueShortcutAria}
           >
             <Compass className="w-4 h-4" />
           </button>
@@ -218,8 +222,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               type="button"
               onClick={onOpenVisionModal}
               className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Scanner Visuel IA (Cahiers, calculs & bilans)"
-              title="Scanner Visuel IA (Cahiers, calculs & bilans)"
+              aria-label={t.visionShortcutAria}
+              title={t.visionShortcutAria}
             >
               <Camera className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             </button>
@@ -230,8 +234,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               type="button"
               onClick={onOpenCoworkingModal}
               className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Salons Pomodoro & Forum Modéré"
-              title="Salons Pomodoro & Forum Modéré"
+              aria-label={t.coworkingShortcutAria}
+              title={t.coworkingShortcutAria}
             >
               <Timer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </button>
@@ -241,8 +245,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={onOpenNotifications}
             className="relative w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
-            aria-label={`Notifications (${unreadNotificationsCount})`}
-            title="Notifications académiques"
+            aria-label={`${t.notificationsTitle} (${unreadNotificationsCount})`}
+            title={t.notificationsTitle}
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
@@ -257,7 +261,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               className="h-9 pl-1 pr-2 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 flex items-center gap-2 transition-colors cursor-pointer"
-              aria-label="Ouvrir le menu profil"
+              aria-label={t.openProfileMenu}
               aria-expanded={menuOpen}
             >
               {safeAvatar ? (

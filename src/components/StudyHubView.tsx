@@ -22,7 +22,9 @@ import {
   AcademicStage,
   Course,
 } from '../data/curriculumData';
-import { CareerTrack, VirtualLifeState } from '../types/virtualLife';
+import { CareerTrack, StageIntuitionRecord, VirtualLifeState } from '../types/virtualLife';
+import { StageIntuitionGateModal } from './StageIntuitionGateModal';
+import { getStageIntuitionQuestions } from '../data/stageIntuitionBank';
 import {
   checkCourseSequentialAccess,
   checkServiceAccess,
@@ -61,6 +63,7 @@ interface StudyHubViewProps {
   onCompletePrepTraining?: (prepId: string, stageTitle: string, prepTitle: string) => void;
   onCompleteWealthMilestone?: (wealthId: string, stageTitle: string, wealthTitle: string) => void;
   onOpenEntryDiagnostic?: () => void;
+  onCompleteStageIntuition?: (record: StageIntuitionRecord) => void;
   founderUnlimited?: boolean;
   onRequestIdToken?: () => Promise<string | null>;
 }
@@ -95,12 +98,14 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
   onCompletePrepTraining,
   onCompleteWealthMilestone,
   onOpenEntryDiagnostic,
+  onCompleteStageIntuition,
   founderUnlimited = false,
   onRequestIdToken,
 }) => {
   const [semesterFilter, setSemesterFilter] = useState<'all' | 1 | 2>('all');
   const [expandedCoursePlanId, setExpandedCoursePlanId] = useState<string | null>(null);
   const [cycleFilter, setCycleFilter] = useState<string>('ALL');
+  const [intuitionModalOpen, setIntuitionModalOpen] = useState(false);
   const [evoSpecializations, setEvoSpecializations] = useState<Array<{ id: string; title: string; cycleCadence: string }>>([]);
   const [evoVersions, setEvoVersions] = useState<Array<Record<string, any>>>([]);
   const [evoTopic, setEvoTopic] = useState('');
@@ -523,6 +528,51 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             </section>
           )}
 
+          {/* Déclencheur Socratique unique d'entrée de palier (5 questions, note /100% hybride) */}
+          {!isReviewingPreviousStage && (() => {
+            const stageIntuition = life.stageIntuitionResults?.[viewingStage.id];
+            const intuitionQuestionsCount = getStageIntuitionQuestions(viewingStage.id).length;
+            const intuitionUnlocked = Boolean(stageIntuition?.unlocked);
+            return (
+              <section
+                className={`rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+                  intuitionUnlocked
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-700/60'
+                    : 'bg-[#0F4C81]/6 dark:bg-[#38BDF8]/10 border-[#0F4C81]/30 dark:border-[#38BDF8]/35'
+                }`}
+              >
+                <div className="space-y-1 max-w-2xl">
+                  <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
+                    Déclencheur Socratique d’entrée du palier · {intuitionQuestionsCount} questions · Note /100%
+                  </div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {intuitionUnlocked
+                      ? `Intuitions validées : ${stageIntuition?.scorePct}% (${stageIntuition?.impactLabel})`
+                      : `Avant de débloquer les cours de « ${viewingStage.title} »`}
+                  </h2>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    {intuitionUnlocked
+                      ? `Évaluation enregistrée (${
+                          stageIntuition?.hybridMode === 'hybrid_deterministic_ai'
+                            ? `hybride : grille ${stageIntuition.deterministicScorePct}% + IA ${stageIntuition.aiScorePct}%`
+                            : `grille déterministe ${stageIntuition?.deterministicScorePct}%`
+                        }). Gain : +${stageIntuition?.xpAwarded || 0} XP (0 AC — gel pré-monétisation). Ce test ne se répète pas à chaque chapitre.`
+                      : `Répondez aux ${intuitionQuestionsCount} questions d’intuition de ce nouveau palier. Correction hybride (70 % grille déterministe + 30 % IA optionnelle) avec impact réel sur votre XP et le déblocage des matières.`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIntuitionModalOpen(true)}
+                  className="px-4 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {intuitionUnlocked
+                    ? 'Consulter / Réévaluer'
+                    : `Passer le déclencheur (${intuitionQuestionsCount} questions)`}
+                </button>
+              </section>
+            );
+          })()}
+
           {/* Subject -> Chapter Hierarchy Grid */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
@@ -553,7 +603,18 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                   life.completedCourseIds,
                   founderUnlimited
                 );
-                const isCourseLocked = !founderUnlimited && !isReviewingPreviousStage && !seqAccess.allowed && !isCourseDone;
+                const stageIntuitionDone = Boolean(
+                  life.stageIntuitionResults?.[viewingStage.id]?.unlocked
+                );
+                const isIntuitionGateBlocked =
+                  !founderUnlimited &&
+                  !isReviewingPreviousStage &&
+                  !stageIntuitionDone &&
+                  !isCourseDone &&
+                  sessionsDoneCount === 0;
+                const isCourseLocked =
+                  isIntuitionGateBlocked ||
+                  (!founderUnlimited && !isReviewingPreviousStage && !seqAccess.allowed && !isCourseDone);
 
                 return (
                   <div
@@ -594,7 +655,9 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                         {course.name}
                       </h3>
                       <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
-                        {isCourseLocked && seqAccess.blockingCourse
+                        {isIntuitionGateBlocked
+                          ? 'Complétez d’abord le Déclencheur Socratique du palier (5 questions, note /100%) pour débloquer ce cours.'
+                          : isCourseLocked && seqAccess.blockingCourse
                           ? `Validez d’abord le cours précédent (« ${seqAccess.blockingCourse.name} ») pour débloquer ce cours.`
                           : course.description}
                       </p>
@@ -964,6 +1027,16 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
           }}
         />
       )}
+      <StageIntuitionGateModal
+        isOpen={intuitionModalOpen}
+        stage={viewingStage}
+        learnerName={life.learnerName || 'Apprenant'}
+        existingRecord={life.stageIntuitionResults?.[viewingStage.id]}
+        onClose={() => setIntuitionModalOpen(false)}
+        onComplete={(record) => {
+          onCompleteStageIntuition?.(record);
+        }}
+      />
     </div>
   );
 };

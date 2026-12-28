@@ -281,11 +281,38 @@ export async function listOfflineStageBundles(): Promise<OfflineStageSnapshot[]>
   return map ? Object.values(map).sort((a, b) => (a.stageOrder || 0) - (b.stageOrder || 0)) : [];
 }
 
+export async function registerBackgroundSync(tag: 'aehs-sync-all' | 'aehs-sync-mutations' | 'aehs-sync-ai' = 'aehs-sync-all'): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const syncManager = (reg as ServiceWorkerRegistration & { sync?: { register: (t: string) => Promise<void> } }).sync;
+    if (syncManager && typeof syncManager.register === 'function') {
+      await syncManager.register(tag);
+      return true;
+    }
+  } catch {
+    // Background Sync non supporté sur ce navigateur : fallback sur événement 'online'
+  }
+  return false;
+}
+
+export function subscribeServiceWorkerSyncTrigger(onSyncRequested: () => void): () => void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return () => {};
+  const handler = (event: MessageEvent) => {
+    if (event.data && event.data.type === 'AEHS_TRIGGER_SYNC') {
+      onSyncRequested();
+    }
+  };
+  navigator.serviceWorker.addEventListener('message', handler);
+  return () => navigator.serviceWorker.removeEventListener('message', handler);
+}
+
 export async function enqueueOfflineMutation(mutation: OfflineSyncMutation): Promise<OfflineSyncMutation[]> {
   const current = (await getRecord<OfflineSyncMutation[]>('sync_queue')) || [];
   const filtered = current.filter((m) => m.id !== mutation.id);
   const next = [...filtered, mutation].slice(-100);
   await putRecord('sync_queue', next);
+  void registerBackgroundSync('aehs-sync-all');
   return next;
 }
 
@@ -303,6 +330,7 @@ export async function enqueueOfflineAiTask(task: OfflineAiTask): Promise<Offline
   const filtered = current.filter((t) => t.id !== task.id);
   const next = [...filtered, task].slice(-40);
   await putRecord('ai_queue', next);
+  void registerBackgroundSync('aehs-sync-all');
   return next;
 }
 

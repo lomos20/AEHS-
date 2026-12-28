@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -13,9 +13,10 @@ import {
 } from 'lucide-react';
 import {
   isSmartPushEnabled,
-  requestBrowserNotificationPermission,
+  registerDevicePushChannel,
   setSmartPushEnabled,
 } from '../utils/pushReminders';
+import { useI18n } from '../contexts/I18nContext';
 
 export interface AcademicNotificationItem {
   id: string;
@@ -36,6 +37,9 @@ interface NotificationCenterProps {
   isOpen: boolean;
   onClose: () => void;
   notifications: AcademicNotificationItem[];
+  uid?: string | null;
+  onRequestIdToken?: () => Promise<string | null>;
+  isMinorProtected?: boolean;
 }
 
 const LEVEL_META: Record<
@@ -77,26 +81,87 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   isOpen,
   onClose,
   notifications,
+  uid = null,
+  onRequestIdToken,
+  isMinorProtected = false,
 }) => {
+  const { t, language } = useI18n();
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [pushEnabled, setPushEnabled] = useState<boolean>(() => isSmartPushEnabled());
+  const [pushEnabled, setPushEnabled] = useState<boolean>(() => !isMinorProtected && isSmartPushEnabled());
   const [pushNotice, setPushNotice] = useState<string>('');
+  const [registeringPush, setRegisteringPush] = useState<boolean>(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const node = panelRef.current;
+    node?.focus();
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && node) {
+        const focusable = node.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, onClose]);
 
   const handleToggleSmartPush = async () => {
-    if (pushEnabled) {
+    if (isMinorProtected) {
       setSmartPushEnabled(false);
       setPushEnabled(false);
-      setPushNotice('Rappels navigateur désactivés.');
+      setPushNotice(t.notifPushMinorBlocked);
       return;
     }
-    const perm = await requestBrowserNotificationPermission();
-    setSmartPushEnabled(true);
-    setPushEnabled(true);
-    setPushNotice(
-      perm === 'granted'
-        ? 'Rappels intelligents activés (notifications navigateur autorisées).'
-        : 'Rappels intelligents actifs dans votre centre AEHS (autorisation système facultative).'
-    );
+
+    if (pushEnabled) {
+      await registerDevicePushChannel({
+        uid,
+        getIdToken: onRequestIdToken,
+        isMinorProtected: false,
+        optIn: false,
+        language,
+      });
+      setPushEnabled(false);
+      setPushNotice(t.notifPushTurnedOff);
+      return;
+    }
+
+    setRegisteringPush(true);
+    try {
+      const outcome = await registerDevicePushChannel({
+        uid,
+        getIdToken: onRequestIdToken,
+        isMinorProtected: false,
+        optIn: true,
+        language,
+      });
+      setSmartPushEnabled(true);
+      setPushEnabled(true);
+      setPushNotice(outcome.tokenRegistered ? t.notifPushEnabledOk : t.notifPushInAppOnly);
+    } finally {
+      setRegisteringPush(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -106,10 +171,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
       role="dialog"
       aria-modal="true"
-      aria-label="Notifications académiques"
+      aria-label={t.notificationsTitle}
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="w-full max-w-md bg-white dark:bg-[#111927] border-l border-[#D9E1EC] dark:border-[#243146] h-full flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -119,14 +186,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               <Bell className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
             </span>
             <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Notifications
+              {t.notificationsTitle}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-9 h-9 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors"
-            aria-label="Fermer les notifications"
+            aria-label={t.a11yClose}
           >
             <X className="w-4 h-4" />
           </button>
@@ -137,25 +204,25 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             <div className="min-w-0">
               <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                 <BellRing className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
-                <span>Rappels d’étude intelligents</span>
+                <span>{t.notifPushTitle}</span>
               </div>
               <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                {pushNotice ||
-                  (pushEnabled
-                    ? 'Alerte douce si vous n’avez pas pratiqué depuis 2 jours ou si une fiche SM-2 est due.'
-                    : 'Activez les rappels intelligents selon votre rythme d’étude.')}
+                {isMinorProtected
+                  ? t.notifPushMinorBlocked
+                  : pushNotice || (pushEnabled ? t.notifPushActiveDesc : t.notifPushIdleDesc)}
               </p>
             </div>
             <button
               type="button"
+              disabled={isMinorProtected || registeringPush}
               onClick={handleToggleSmartPush}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
                 pushEnabled
                   ? 'bg-[#047857] text-white'
                   : 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
               }`}
             >
-              {pushEnabled ? 'Actifs' : 'Activer'}
+              {pushEnabled ? t.notifPushActiveBtn : t.notifPushActivate}
             </button>
           </div>
 
@@ -163,10 +230,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             <div className="py-12 text-center space-y-2">
               <ShieldCheck className="w-9 h-9 text-[#047857] dark:text-emerald-400 mx-auto" />
               <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                Tout est à jour
+                {t.notifAllClearTitle}
               </div>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Aucune séance en attente ni alerte académique prioritaire.
+                {t.notifAllClearDesc}
               </p>
             </div>
           ) : (
@@ -216,7 +283,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                         onClick={() => setExpandedId(isExpanded ? null : notif.id)}
                         className="px-3 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#EFF3F8] dark:hover:bg-[#182235]"
                       >
-                        <span>{isExpanded ? 'Masquer les détails' : `Voir les séances (${notif.details!.length})`}</span>
+                        <span>
+                          {isExpanded
+                            ? t.notifHideDetails
+                            : `${t.notifViewDetails} (${notif.details!.length})`}
+                        </span>
                         {isExpanded ? (
                           <ChevronUp className="w-3.5 h-3.5" />
                         ) : (

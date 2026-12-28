@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { ServiceActionId } from '../config/navigationConfig';
+import { useI18n } from '../contexts/I18nContext';
 
 interface TourStep {
   id: string;
@@ -29,7 +30,7 @@ const TOUR_STEPS: TourStep[] = [
     title: 'Poste de Pilotage & Série Quotidienne',
     subtitle: 'Étape 1 sur 5 · XP, Série & Bonus',
     description:
-      'Suivez votre avancement par palier, vos points XP et votre série active avec un jour de grâce hebdomadaire. Enchaînez 3, 7 ou 14 jours pour débloquer jusqu’à 1.5x XP sur chaque séance.',
+      'Suivez votre avancement par palier, vos points XP et votre série active avec un jour de grâce hebdomadaire. Enchaînez 7, 30 ou 90 jours pour débloquer jusqu’à 1.5x XP sur chaque séance.',
     tip: 'Les AEHS Coins restent gelés à 0 AC en phase de pré-monétisation : tout le parcours est 100 % gratuit.',
     Icon: Compass,
     actionLabel: 'Voir le Tableau de Bord',
@@ -94,6 +95,7 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
   onClose,
   onNavigateAction,
 }) => {
+  const { t } = useI18n();
   const [stepIdx, setStepIdx] = useState(0);
 
   useEffect(() => {
@@ -118,7 +120,7 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Visite guidée interactive AEHS"
+      aria-label={t.guidedTourLabel}
     >
       <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-3 bg-[#EFF3F8] dark:bg-[#182235]">
@@ -131,14 +133,14 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
                 {current.subtitle}
               </div>
               <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                Bienvenue {learnerName.split(' ')[0]} · {current.title}
+                {t.greetingPrefix} {learnerName.split(' ')[0]} · {current.title}
               </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer la visite guidée"
+            aria-label={t.a11yClose}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#111927] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -179,7 +181,7 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
               className="min-h-10 px-3.5 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Précédent</span>
+              <span>{t.tourPrevious}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -202,7 +204,7 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
                   onClick={() => setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))}
                   className="min-h-10 px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Suivant</span>
+                  <span>{t.tourNext}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
@@ -211,7 +213,7 @@ export const InteractiveTourModal: React.FC<InteractiveTourModalProps> = ({
                   onClick={onClose}
                   className="min-h-10 px-4 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold cursor-pointer"
                 >
-                  Terminer la visite
+                  {t.tourFinish}
                 </button>
               )}
             </div>

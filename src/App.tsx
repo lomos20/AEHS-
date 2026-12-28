@@ -25,6 +25,7 @@ import {
   JuryArchiveRecord,
   StagePenaltyRecord,
   WeeklyAutoReportEntry,
+  StageIntuitionRecord,
 } from './types/virtualLife';
 import {
   subscribeAuth,
@@ -56,13 +57,10 @@ import { createEnterpriseFromTemplate } from './data/enterpriseTemplates';
 import { LandingPage } from './components/LandingPage';
 import { OnboardingScreen } from './components/OnboardingScreen';
 import { ClassroomStudio } from './components/ClassroomStudio';
-import { StageTransitionExam } from './components/StageTransitionExam';
-import { InternshipsHub, LiveJuryLaunchConfig } from './components/InternshipsHub';
-import { ProfileModal } from './components/ProfileModal';
-import { LiveJuryModal } from './components/LiveJuryModal';
+import type { LiveJuryLaunchConfig } from './components/InternshipsHub';
 import { SecurityShield } from './components/SecurityShield';
-import { SpacedRepetitionModal } from './components/SpacedRepetitionModal';
-import { EnterpriseSimulator } from './components/EnterpriseSimulator';
+import { LoadingSkeleton } from './components/LoadingSkeleton';
+import { useI18n } from './contexts/I18nContext';
 import {
   detectNewlyCompatibleOpportunities,
   NewlyUnlockedOpportunity,
@@ -76,24 +74,17 @@ import {
 import {
   buildSmartStudyReminder,
   dispatchBrowserReminderOncePerDay,
+  syncSmartPushReminderToServer,
 } from './utils/pushReminders';
 import { syncCompetencyProgress } from './utils/learnerRecordSync';
 import { maskEmailForDisplay } from './utils/safetyGuards';
-import { EloquenceArenaModal, EloquenceMode } from './components/EloquenceArenaModal';
-import { HonorsAndVerifyModal } from './components/HonorsAndVerifyModal';
-import { MembersDirectoryModal } from './components/MembersDirectoryModal';
+import type { EloquenceMode } from './components/EloquenceArenaModal';
 import { isPresenceOnline } from './utils/presence';
-import { WeeklyBrainQuizModal } from './components/WeeklyBrainQuizModal';
-import { CurriculumAuditModal } from './components/CurriculumAuditModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
-import { ProfessionalToolsHub, ProfessionalToolTab } from './components/ProfessionalToolsHub';
-import { LibraryAndDocsHub } from './components/LibraryAndDocsHub';
-import { CareerAndJobsHub, CareerTab } from './components/CareerAndJobsHub';
-import { VirtualRepublicHub } from './components/VirtualRepublicHub';
-import { LabsAndGroupHub, LabTab } from './components/LabsAndGroupHub';
-import { DirectorAndAnalyticsModal } from './components/DirectorAndAnalyticsModal';
+import type { ProfessionalToolTab } from './components/ProfessionalToolsHub';
+import type { CareerTab } from './components/CareerAndJobsHub';
+import type { LabTab } from './components/LabsAndGroupHub';
 import { AccessibilityDrawer } from './components/AccessibilityDrawer';
-import { InitialDiagnosticModal } from './components/InitialDiagnosticModal';
 import { TopHeader } from './components/TopHeader';
 import { BrandLogo } from './components/BrandLogo';
 import { MobileNavigation } from './components/MobileNavigation';
@@ -107,12 +98,31 @@ import { StudyHubView } from './components/StudyHubView';
 import { ChallengesHub } from './components/ChallengesHub';
 import { ExploreServicesHub } from './components/ExploreServicesHub';
 import { AiCoachTab } from './components/AiCoachTab';
-import { AdminEconomyDashboard } from './components/AdminEconomyDashboard';
-import { AdminCentralPortal } from './components/AdminCentralPortal';
-import { AiVisionUploadModal } from './components/AiVisionUploadModal';
-import { VirtualStudyCoworkingModal } from './components/VirtualStudyCoworkingModal';
-import { InteractiveTourModal } from './components/InteractiveTourModal';
-import { AboutAndFeedbackModal } from './components/AboutAndFeedbackModal';
+
+const StageTransitionExam = React.lazy(() => import('./components/StageTransitionExam').then((m) => ({ default: m.StageTransitionExam })));
+const InternshipsHub = React.lazy(() => import('./components/InternshipsHub').then((m) => ({ default: m.InternshipsHub })));
+const ProfileModal = React.lazy(() => import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })));
+const LiveJuryModal = React.lazy(() => import('./components/LiveJuryModal').then((m) => ({ default: m.LiveJuryModal })));
+const SpacedRepetitionModal = React.lazy(() => import('./components/SpacedRepetitionModal').then((m) => ({ default: m.SpacedRepetitionModal })));
+const EnterpriseSimulator = React.lazy(() => import('./components/EnterpriseSimulator').then((m) => ({ default: m.EnterpriseSimulator })));
+const EloquenceArenaModal = React.lazy(() => import('./components/EloquenceArenaModal').then((m) => ({ default: m.EloquenceArenaModal })));
+const HonorsAndVerifyModal = React.lazy(() => import('./components/HonorsAndVerifyModal').then((m) => ({ default: m.HonorsAndVerifyModal })));
+const MembersDirectoryModal = React.lazy(() => import('./components/MembersDirectoryModal').then((m) => ({ default: m.MembersDirectoryModal })));
+const WeeklyBrainQuizModal = React.lazy(() => import('./components/WeeklyBrainQuizModal').then((m) => ({ default: m.WeeklyBrainQuizModal })));
+const CurriculumAuditModal = React.lazy(() => import('./components/CurriculumAuditModal').then((m) => ({ default: m.CurriculumAuditModal })));
+const ProfessionalToolsHub = React.lazy(() => import('./components/ProfessionalToolsHub').then((m) => ({ default: m.ProfessionalToolsHub })));
+const LibraryAndDocsHub = React.lazy(() => import('./components/LibraryAndDocsHub').then((m) => ({ default: m.LibraryAndDocsHub })));
+const CareerAndJobsHub = React.lazy(() => import('./components/CareerAndJobsHub').then((m) => ({ default: m.CareerAndJobsHub })));
+const VirtualRepublicHub = React.lazy(() => import('./components/VirtualRepublicHub').then((m) => ({ default: m.VirtualRepublicHub })));
+const LabsAndGroupHub = React.lazy(() => import('./components/LabsAndGroupHub').then((m) => ({ default: m.LabsAndGroupHub })));
+const DirectorAndAnalyticsModal = React.lazy(() => import('./components/DirectorAndAnalyticsModal').then((m) => ({ default: m.DirectorAndAnalyticsModal })));
+const InitialDiagnosticModal = React.lazy(() => import('./components/InitialDiagnosticModal').then((m) => ({ default: m.InitialDiagnosticModal })));
+const AdminEconomyDashboard = React.lazy(() => import('./components/AdminEconomyDashboard').then((m) => ({ default: m.AdminEconomyDashboard })));
+const AdminCentralPortal = React.lazy(() => import('./components/AdminCentralPortal').then((m) => ({ default: m.AdminCentralPortal })));
+const AiVisionUploadModal = React.lazy(() => import('./components/AiVisionUploadModal').then((m) => ({ default: m.AiVisionUploadModal })));
+const VirtualStudyCoworkingModal = React.lazy(() => import('./components/VirtualStudyCoworkingModal').then((m) => ({ default: m.VirtualStudyCoworkingModal })));
+const InteractiveTourModal = React.lazy(() => import('./components/InteractiveTourModal').then((m) => ({ default: m.InteractiveTourModal })));
+const AboutAndFeedbackModal = React.lazy(() => import('./components/AboutAndFeedbackModal').then((m) => ({ default: m.AboutAndFeedbackModal })));
 import {
   PrimaryTabId,
   StudySubView,
@@ -141,6 +151,7 @@ import {
   resolveOfflineSyncConflicts,
   saveOfflineNotebook,
   saveOfflineStageCourses,
+  subscribeServiceWorkerSyncTrigger,
 } from './utils/offlineCache';
 import {
   applyAutomaticDayRollover,
@@ -382,6 +393,8 @@ export default function App() {
     }
     return 'accueil';
   });
+  const { t } = useI18n();
+  const [homeSubTab, setHomeSubTab] = useState<'overview' | 'progress'>('overview');
   const [studySubView, setStudySubView] = useState<StudySubView>('classe');
   const [resourceSubTab, setResourceSubTab] = useState<ResourceSubTab>('library');
   const [plusService, setPlusService] = useState<PlusServiceRoute>('overview');
@@ -920,8 +933,20 @@ export default function App() {
     const reminder = buildSmartStudyReminder(life, st, dueCount);
     if (reminder) {
       dispatchBrowserReminderOncePerDay(reminder);
+      if (firebaseUser?.uid && !life.isMinorProtected) {
+        void firebaseUser
+          .getIdToken()
+          .then((idToken) =>
+            syncSmartPushReminderToServer({
+              reminder,
+              idToken,
+              isMinorProtected: false,
+            })
+          )
+          .catch(() => {});
+      }
     }
-  }, [viewState, life?.virtualDay, life?.currentStageId, life?.memoryReviews?.length]);
+  }, [viewState, life?.virtualDay, life?.currentStageId, life?.memoryReviews?.length, life?.isMinorProtected, firebaseUser?.uid]);
 
   // Auto-sync active stage syllabus & lessons into IndexedDB for offline / low-data mode
   useEffect(() => {
@@ -990,7 +1015,13 @@ export default function App() {
       performOfflineSync();
     };
     window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    const unsubscribeSwSync = subscribeServiceWorkerSyncTrigger(() => {
+      void performOfflineSync();
+    });
+    return () => {
+      window.removeEventListener('online', onOnline);
+      unsubscribeSwSync();
+    };
   }, [viewState, firebaseUser?.uid]);
 
   // Real-Time Automatic Day Rollover based on User's Real Timezone (replaces manual Nouveau jour button)
@@ -1311,34 +1342,38 @@ export default function App() {
         <SecurityShield />
         <OfflineIndicator />
         <PrivacyConsentBanner />
-        <AdminCentralPortal
-          isAuthenticated={Boolean(firebaseUser)}
-          userEmail={firebaseUser?.email || ''}
-          entitlements={serverEntitlements}
-          inviteTokenFromUrl={inviteTokenFromUrl}
-          onSignInGoogle={() => handleGoogleSignIn('login')}
-          onRequestIdToken={requestFreshIdToken}
-          onOpenEconomyDashboard={() => setIsAdminDashboardOpen(true)}
-          onExitPortal={() => {
-            if (typeof window !== 'undefined') {
-              const url = new URL(window.location.href);
-              url.pathname = '/';
-              url.searchParams.delete('portal');
-              url.searchParams.delete('invite');
-              window.history.replaceState({}, '', `${url.pathname}${url.search}`);
-            }
-            setInviteTokenFromUrl('');
-            setIsAdminPortalRoute(false);
-            setIsAdminDashboardOpen(false);
-          }}
-        />
-        {serverEntitlements.canAccessAdminDashboard && (
-          <AdminEconomyDashboard
-            isOpen={isAdminDashboardOpen}
-            onClose={() => setIsAdminDashboardOpen(false)}
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du portail d’administration..." />}>
+          <AdminCentralPortal
+            isAuthenticated={Boolean(firebaseUser)}
+            userEmail={firebaseUser?.email || ''}
             entitlements={serverEntitlements}
+            inviteTokenFromUrl={inviteTokenFromUrl}
+            onSignInGoogle={() => handleGoogleSignIn('login')}
             onRequestIdToken={requestFreshIdToken}
+            onOpenEconomyDashboard={() => setIsAdminDashboardOpen(true)}
+            onExitPortal={() => {
+              if (typeof window !== 'undefined') {
+                const url = new URL(window.location.href);
+                url.pathname = '/';
+                url.searchParams.delete('portal');
+                url.searchParams.delete('invite');
+                window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+              }
+              setInviteTokenFromUrl('');
+              setIsAdminPortalRoute(false);
+              setIsAdminDashboardOpen(false);
+            }}
           />
+        </React.Suspense>
+        {serverEntitlements.canAccessAdminDashboard && isAdminDashboardOpen && (
+          <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau économique..." />}>
+            <AdminEconomyDashboard
+              isOpen={isAdminDashboardOpen}
+              onClose={() => setIsAdminDashboardOpen(false)}
+              entitlements={serverEntitlements}
+              onRequestIdToken={requestFreshIdToken}
+            />
+          </React.Suspense>
         )}
       </>
     );
@@ -1367,19 +1402,27 @@ export default function App() {
           authLoading={authLoading}
           authError={authError}
         />
-        <HonorsAndVerifyModal
-          isOpen={honorsModal.open}
-          onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
-          initialTab={honorsModal.tab === 'portfolio' ? 'portfolio' : 'verify'}
-          initialCertCode={honorsModal.certCode}
-          initialPortfolioUsername={honorsModal.portfolioUsername}
-          isAuthenticated={false}
-        />
-        <AboutAndFeedbackModal
-          isOpen={aboutModal.open}
-          initialTab={aboutModal.tab}
-          onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
-        />
+        {honorsModal.open && (
+          <React.Suspense fallback={<LoadingSkeleton />}>
+            <HonorsAndVerifyModal
+              isOpen={honorsModal.open}
+              onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
+              initialTab={honorsModal.tab === 'portfolio' ? 'portfolio' : 'verify'}
+              initialCertCode={honorsModal.certCode}
+              initialPortfolioUsername={honorsModal.portfolioUsername}
+              isAuthenticated={false}
+            />
+          </React.Suspense>
+        )}
+        {aboutModal.open && (
+          <React.Suspense fallback={<LoadingSkeleton />}>
+            <AboutAndFeedbackModal
+              isOpen={aboutModal.open}
+              initialTab={aboutModal.tab}
+              onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
+            />
+          </React.Suspense>
+        )}
       </>
     );
   }
@@ -2890,6 +2933,56 @@ export default function App() {
     }
   };
 
+  const handleCompleteStageIntuition = async (record: StageIntuitionRecord) => {
+    const prevResults = life.stageIntuitionResults || {};
+    const prevRecord = prevResults[record.stageId];
+    const xpDelta = prevRecord
+      ? Math.max(0, record.xpAwarded - prevRecord.xpAwarded)
+      : record.xpAwarded;
+
+    const nextResults: Record<string, StageIntuitionRecord> = {
+      ...prevResults,
+      [record.stageId]: record,
+    };
+    const nextXp = Math.min(1000000, (life.xpPoints ?? 0) + xpDelta);
+    const journalEntry = {
+      id: `j_intuit_${record.stageId}_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: record.stageTitle,
+      text: `Déclencheur Socratique (${record.stageTitle}) : ${record.scorePct} % (${record.impactLabel})${
+        xpDelta > 0 ? ` — +${xpDelta} XP` : ''
+      }.`,
+    };
+
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            stageIntuitionResults: nextResults,
+            xpPoints: nextXp,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+
+    if (record.unlocked) {
+      setSyncNotice(
+        `Palier « ${record.stageTitle} » débloqué ! Note d’intuition : ${record.scorePct} %${
+          xpDelta > 0 ? ` (+${xpDelta} XP, 0 AC gelés)` : ''
+        }.`
+      );
+    }
+
+    await safeCloudUpdate(
+      {
+        stageIntuitionResults: nextResults,
+        xpPoints: nextXp,
+      },
+      journalEntry
+    );
+  };
+
   const handleUpdateAccessibility = async (prefs: AccessibilityPrefs) => {
     setLife({ ...life, accessibilityPrefs: prefs });
     await safeCloudUpdate({ accessibilityPrefs: prefs });
@@ -3055,6 +3148,25 @@ export default function App() {
       life.completedCourseIds.includes(course.id) ||
       (course.sessions.length > 0 &&
         course.sessions.every((s) => life.completedSessionIds.includes(s.id)));
+    const hasStartedTargetCourse = course.sessions.some((s) =>
+      life.completedSessionIds.includes(s.id)
+    );
+
+    if (
+      !founderUnlimited &&
+      !isReviewingPreviousStage &&
+      !isTargetCourseDone &&
+      !hasStartedTargetCourse &&
+      !life.stageIntuitionResults?.[stageId]?.unlocked
+    ) {
+      setSyncNotice(
+        `Complétez d’abord le Déclencheur Socratique d’entrée (5 questions, note /100%) de « ${targetStage.title} » pour débloquer ses cours.`
+      );
+      setPrimaryTab('etudier');
+      setStudySubView('classe');
+      setViewingStageId(stageId);
+      return;
+    }
 
     if (!founderUnlimited && !isReviewingPreviousStage && !isTargetCourseDone) {
       const seqCheck = checkCourseSequentialAccess(
@@ -3351,40 +3463,44 @@ export default function App() {
           labs_groupe: 'groupe_ia',
         };
         return (
-          <LabsAndGroupHub
-            life={life}
-            initialTab={labMap[plusService]}
-            onRewardCoins={handleRewardCoins}
-            onRequestIdToken={requestFreshIdToken}
-          />
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des laboratoires..." />}>
+            <LabsAndGroupHub
+              life={life}
+              initialTab={labMap[plusService]}
+              onRewardCoins={handleRewardCoins}
+              onRequestIdToken={requestFreshIdToken}
+            />
+          </React.Suspense>
         );
       }
       case 'enterprise':
         return (
-          <EnterpriseSimulator
-            enterprise={
-              life.enterprise || createEnterpriseFromTemplate('commerce_distrib', life.learnerName)
-            }
-            activeEnterpriseId={life.activeEnterpriseId || 'commerce_distrib'}
-            enterprisePortfolio={
-              life.enterprisePortfolio || {
-                commerce_distrib:
-                  life.enterprise ||
-                  createEnterpriseFromTemplate('commerce_distrib', life.learnerName),
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du simulateur d’entreprise..." />}>
+            <EnterpriseSimulator
+              enterprise={
+                life.enterprise || createEnterpriseFromTemplate('commerce_distrib', life.learnerName)
               }
-            }
-            learnerName={life.learnerName}
-            stageTitle={currentStage.title}
-            uid={firebaseUser?.uid || 'guest'}
-            aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
-              isFounderIllustrative: founderUnlimited,
-            })}
-            life={life}
-            onSpendCoins={handleSpendCoins}
-            onAdvanceEnterprise={handleAdvanceEnterprise}
-            onSwitchEnterprise={handleSwitchEnterprise}
-            onUpdateRole={handleUpdateEnterpriseRole}
-          />
+              activeEnterpriseId={life.activeEnterpriseId || 'commerce_distrib'}
+              enterprisePortfolio={
+                life.enterprisePortfolio || {
+                  commerce_distrib:
+                    life.enterprise ||
+                    createEnterpriseFromTemplate('commerce_distrib', life.learnerName),
+                }
+              }
+              learnerName={life.learnerName}
+              stageTitle={currentStage.title}
+              uid={firebaseUser?.uid || 'guest'}
+              aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
+                isFounderIllustrative: founderUnlimited,
+              })}
+              life={life}
+              onSpendCoins={handleSpendCoins}
+              onAdvanceEnterprise={handleAdvanceEnterprise}
+              onSwitchEnterprise={handleSwitchEnterprise}
+              onUpdateRole={handleUpdateEnterpriseRole}
+            />
+          </React.Suspense>
         );
       case 'tools_syscohada':
       case 'tools_calc':
@@ -3414,7 +3530,11 @@ export default function App() {
           tools_juridique: 'modeles_juridiques',
           tools_metiers: 'metiers',
         };
-        return <ProfessionalToolsHub life={life} initialToolTab={toolMap[plusService]} />;
+        return (
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des outils professionnels..." />}>
+            <ProfessionalToolsHub life={life} initialToolTab={toolMap[plusService]} />
+          </React.Suspense>
+        );
       }
       case 'career_search':
       case 'career_analyzer':
@@ -3425,65 +3545,71 @@ export default function App() {
           career_cv: 'cv',
         };
         return (
-          <CareerAndJobsHub
-            life={life}
-            initialTab={careerMap[plusService]}
-            onRequestIdToken={requestFreshIdToken}
-            onNavigateHub={(hub) => {
-              if (hub === 'library') {
-                executeServiceAction({ kind: 'primary', tab: 'ressources', resourceTab: 'library' });
-              } else if (hub === 'labs') {
-                executeServiceAction({ kind: 'route', service: 'labs_sciences' });
-              } else if (hub === 'aicoach') {
-                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' });
-              } else if (hub === 'tools') {
-                executeServiceAction({ kind: 'route', service: 'tools_syscohada' });
-              } else if (hub === 'enterprise') {
-                executeServiceAction({ kind: 'route', service: 'enterprise' });
-              } else if (hub === 'republic') {
-                executeServiceAction({ kind: 'route', service: 'republic' });
-              } else if (hub === 'workshops') {
-                executeServiceAction({ kind: 'route', service: 'workshops' });
-              } else if (hub === 'roadmap') {
-                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' });
-              } else if (hub === 'journal') {
-                executeServiceAction({ kind: 'route', service: 'journal' });
-              } else {
-                executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'classe' });
-              }
-            }}
-          />
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de l’espace carrière..." />}>
+            <CareerAndJobsHub
+              life={life}
+              initialTab={careerMap[plusService]}
+              onRequestIdToken={requestFreshIdToken}
+              onNavigateHub={(hub) => {
+                if (hub === 'library') {
+                  executeServiceAction({ kind: 'primary', tab: 'ressources', resourceTab: 'library' });
+                } else if (hub === 'labs') {
+                  executeServiceAction({ kind: 'route', service: 'labs_sciences' });
+                } else if (hub === 'aicoach') {
+                  executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' });
+                } else if (hub === 'tools') {
+                  executeServiceAction({ kind: 'route', service: 'tools_syscohada' });
+                } else if (hub === 'enterprise') {
+                  executeServiceAction({ kind: 'route', service: 'enterprise' });
+                } else if (hub === 'republic') {
+                  executeServiceAction({ kind: 'route', service: 'republic' });
+                } else if (hub === 'workshops') {
+                  executeServiceAction({ kind: 'route', service: 'workshops' });
+                } else if (hub === 'roadmap') {
+                  executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' });
+                } else if (hub === 'journal') {
+                  executeServiceAction({ kind: 'route', service: 'journal' });
+                } else {
+                  executeServiceAction({ kind: 'primary', tab: 'etudier', studyView: 'classe' });
+                }
+              }}
+            />
+          </React.Suspense>
         );
       }
       case 'republic':
         return (
-          <VirtualRepublicHub
-            life={life}
-            uid={firebaseUser?.uid || 'guest'}
-            onRewardCoins={handleRewardCoins}
-          />
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la République virtuelle..." />}>
+            <VirtualRepublicHub
+              life={life}
+              uid={firebaseUser?.uid || 'guest'}
+              onRewardCoins={handleRewardCoins}
+            />
+          </React.Suspense>
         );
       case 'workshops':
         return (
-          <InternshipsHub
-            life={life}
-            learnerName={life.learnerName}
-            learnerAge={life.age}
-            currentStageId={viewingStage.id}
-            unlockedStageIds={life.unlockedStageIds}
-            completedWorkshopIds={life.completedWorkshopIds}
-            completedTutorialStepIds={life.completedTutorialStepIds || []}
-            completedPrepTrainingIds={life.completedPrepTrainingIds || []}
-            wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
-            passedJuryStageIds={life.passedJuryStageIds}
-            initialTab={workshopsInitialTab}
-            onCompleteWorkshop={handleCompleteWorkshop}
-            onCompleteTutorialStep={handleCompleteTutorialStep}
-            onCompletePrepTraining={handleCompletePrepTraining}
-            onCompleteWealthMilestone={handleCompleteWealthMilestone}
-            onLaunchLiveJury={(cfg) => setLiveJuryConfig(cfg)}
-            onOpenEloquence={() => setIsEloquenceOpen(true)}
-          />
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des ateliers pratiques..." />}>
+            <InternshipsHub
+              life={life}
+              learnerName={life.learnerName}
+              learnerAge={life.age}
+              currentStageId={viewingStage.id}
+              unlockedStageIds={life.unlockedStageIds}
+              completedWorkshopIds={life.completedWorkshopIds}
+              completedTutorialStepIds={life.completedTutorialStepIds || []}
+              completedPrepTrainingIds={life.completedPrepTrainingIds || []}
+              wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
+              passedJuryStageIds={life.passedJuryStageIds}
+              initialTab={workshopsInitialTab}
+              onCompleteWorkshop={handleCompleteWorkshop}
+              onCompleteTutorialStep={handleCompleteTutorialStep}
+              onCompletePrepTraining={handleCompletePrepTraining}
+              onCompleteWealthMilestone={handleCompleteWealthMilestone}
+              onLaunchLiveJury={(cfg) => setLiveJuryConfig(cfg)}
+              onOpenEloquence={() => setIsEloquenceOpen(true)}
+            />
+          </React.Suspense>
         );
       case 'journal':
         return (
@@ -3533,7 +3659,7 @@ export default function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F4C81] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
       >
-        Aller au contenu principal
+        {t.navSkipToContent}
       </a>
       <SecurityShield
         strictExamActive={
@@ -3597,6 +3723,10 @@ export default function App() {
           onToggleTheme={handleToggleTheme}
           onOpenAccessibility={() => setIsAccessibilityOpen(true)}
           onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProgressTab={() => {
+            setHomeSubTab('progress');
+            handleSelectPrimaryTab('accueil');
+          }}
           onlineMembersCount={
             isCloudSynced
               ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
@@ -3732,6 +3862,9 @@ export default function App() {
               onOpenEnterpriseSimulator={() =>
                 executeServiceAction({ kind: 'route', service: 'enterprise' })
               }
+              notebookNotes={life.notebookNotes || []}
+              onSaveNotes={handleSaveNotes}
+              stageIntuitionRecord={life.stageIntuitionResults?.[viewingStage.id]}
               onBack={() => {
                 setActiveCourse(null);
                 setAuditTargetSessionIdx(undefined);
@@ -3776,6 +3909,8 @@ export default function App() {
                 setIsDirectorModalOpen(true);
               }}
               founderUnlimited={founderUnlimited}
+              activeSubTab={homeSubTab}
+              onChangeSubTab={setHomeSubTab}
             />
           ) : primaryTab === 'etudier' ? (
             <StudyHubView
@@ -3798,6 +3933,7 @@ export default function App() {
               onCompletePrepTraining={handleCompletePrepTraining}
               onCompleteWealthMilestone={handleCompleteWealthMilestone}
               onOpenEntryDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+              onCompleteStageIntuition={handleCompleteStageIntuition}
               onRewardCoins={handleRewardCoins}
               onOpenSpacedRepetition={() => executeServiceAction({ kind: 'modal', modal: 'memory' })}
               onOpenPersonalNotebook={() =>
@@ -3814,17 +3950,19 @@ export default function App() {
               onRequestIdToken={requestFreshIdToken}
             />
           ) : primaryTab === 'ressources' ? (
-            <LibraryAndDocsHub
-              life={life}
-              currentStage={currentStage}
-              uid={firebaseUser?.uid || 'guest'}
-              initialTab={resourceSubTab}
-              onAddEnrichment={handleAddEnrichment}
-              onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
-              onSaveNotes={handleSaveNotes}
-              onManualSyncOffline={performOfflineSync}
-              onRequestIdToken={requestFreshIdToken}
-            />
+            <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la bibliothèque..." />}>
+              <LibraryAndDocsHub
+                life={life}
+                currentStage={currentStage}
+                uid={firebaseUser?.uid || 'guest'}
+                initialTab={resourceSubTab}
+                onAddEnrichment={handleAddEnrichment}
+                onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
+                onSaveNotes={handleSaveNotes}
+                onManualSyncOffline={performOfflineSync}
+                onRequestIdToken={requestFreshIdToken}
+              />
+            </React.Suspense>
           ) : primaryTab === 'defis' ? (
             <ChallengesHub
               life={life}
@@ -3932,140 +4070,172 @@ export default function App() {
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
         notifications={notifications}
+        uid={firebaseUser?.uid || null}
+        onRequestIdToken={requestFreshIdToken}
+        isMinorProtected={Boolean(life.isMinorProtected)}
       />
 
-      {/* Profile, CV, LinkedIn & Printable AEHS Certificates Modal */}
-      <ProfileModal
-        isOpen={isProfileOpen}
-        onClose={() => setIsProfileOpen(false)}
-        ownerUid={firebaseUser?.uid || 'guest'}
-        life={life}
-        totalHoursCompleted={totalHoursCompleted}
-        isGoogleLinked={isCloudSynced}
-        userEmail={firebaseUser?.email}
-        onSignOut={handleSignOut}
-        onGoogleLogin={() => handleGoogleSignIn('register')}
-        onUpdateProfile={handleUpdateProfile}
-        onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
-        onUpdateStudyCadence={handleUpdateStudyCadence}
-      />
+      {/* Profile, CV, LinkedIn, Referrals & Printable AEHS Certificates Modal */}
+      {isProfileOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du profil..." />}>
+          <ProfileModal
+            isOpen={isProfileOpen}
+            onClose={() => setIsProfileOpen(false)}
+            ownerUid={firebaseUser?.uid || 'guest'}
+            life={life}
+            totalHoursCompleted={totalHoursCompleted}
+            isGoogleLinked={isCloudSynced}
+            userEmail={firebaseUser?.email}
+            onSignOut={handleSignOut}
+            onGoogleLogin={() => handleGoogleSignIn('register')}
+            onUpdateProfile={handleUpdateProfile}
+            onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
+            onUpdateStudyCadence={handleUpdateStudyCadence}
+            onRequestIdToken={requestFreshIdToken}
+          />
+        </React.Suspense>
+      )}
 
       {/* Weekly Cumulative Brain Reassessment Modal */}
-      <WeeklyBrainQuizModal
-        isOpen={isWeeklyQuizOpen}
-        onClose={() => setIsWeeklyQuizOpen(false)}
-        unlockedStageIds={life.unlockedStageIds}
-        currentStage={currentStage}
-        lastWeeklyQuizAt={life.lastWeeklyQuizAt || Date.now()}
-        weeklyQuizzesCompleted={life.weeklyQuizzesCompleted || 0}
-        weeklyQuizHistory={life.weeklyQuizHistory || []}
-        learnerName={life.learnerName}
-        onCompleteWeeklyQuiz={handleCompleteWeeklyQuiz}
-      />
+      {isWeeklyQuizOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du bilan hebdomadaire..." />}>
+          <WeeklyBrainQuizModal
+            isOpen={isWeeklyQuizOpen}
+            onClose={() => setIsWeeklyQuizOpen(false)}
+            unlockedStageIds={life.unlockedStageIds}
+            currentStage={currentStage}
+            lastWeeklyQuizAt={life.lastWeeklyQuizAt || Date.now()}
+            weeklyQuizzesCompleted={life.weeklyQuizzesCompleted || 0}
+            weeklyQuizHistory={life.weeklyQuizHistory || []}
+            learnerName={life.learnerName}
+            onCompleteWeeklyQuiz={handleCompleteWeeklyQuiz}
+          />
+        </React.Suspense>
+      )}
 
       {/* Spaced Repetition & Cross-Class Recall Modal (auto-mandatory on J+1 / J+3 / J+7 / J+30) */}
-      <SpacedRepetitionModal
-        isOpen={isMemoryOpen}
-        onClose={() => {
-          setIsMemoryOpen(false);
-        }}
-        unlockedStageIds={life.unlockedStageIds}
-        currentStageId={currentStage.id}
-        completedSessionIds={life.completedSessionIds}
-        currentVirtualDay={life.virtualDay}
-        todayDateKey={life.lastRealDateKey || new Date().toISOString().slice(0, 10)}
-        memoryReviews={life.memoryReviews || []}
-        isMandatory={isMandatoryChallengeActive}
-        mandatoryState={
-          life.mandatoryChallengeState || {
-            active: isMandatoryChallengeActive,
-            cycleLabel: activeMandatoryCycleLabel,
-            failureCount: 0,
-            attemptSeed: 0,
-            failedCourseIds: [],
-            failedCourseNames: [],
-            failedStageIds: [],
-            revisionConfirmed: false,
-            consequencesLog: [],
-            triggeredDay: life.virtualDay,
-          }
-        }
-        onMandatoryRevisionClick={handleMandatoryRevisionClick}
-        onMandatoryFail={handleMandatoryFail}
-        onMandatoryPass={handleMandatoryPass}
-        onRecordReviewResult={handleRecordMemoryReviews}
-      />
+      {isMemoryOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement des révisions SM-2..." />}>
+          <SpacedRepetitionModal
+            isOpen={isMemoryOpen}
+            onClose={() => {
+              setIsMemoryOpen(false);
+            }}
+            unlockedStageIds={life.unlockedStageIds}
+            currentStageId={currentStage.id}
+            completedSessionIds={life.completedSessionIds}
+            currentVirtualDay={life.virtualDay}
+            todayDateKey={life.lastRealDateKey || new Date().toISOString().slice(0, 10)}
+            memoryReviews={life.memoryReviews || []}
+            isMandatory={isMandatoryChallengeActive}
+            mandatoryState={
+              life.mandatoryChallengeState || {
+                active: isMandatoryChallengeActive,
+                cycleLabel: activeMandatoryCycleLabel,
+                failureCount: 0,
+                attemptSeed: 0,
+                failedCourseIds: [],
+                failedCourseNames: [],
+                failedStageIds: [],
+                revisionConfirmed: false,
+                consequencesLog: [],
+                triggeredDay: life.virtualDay,
+              }
+            }
+            onMandatoryRevisionClick={handleMandatoryRevisionClick}
+            onMandatoryFail={handleMandatoryFail}
+            onMandatoryPass={handleMandatoryPass}
+            onRecordReviewResult={handleRecordMemoryReviews}
+          />
+        </React.Suspense>
+      )}
 
       {/* Eloquence, Parliamentary Debate & Crisis Press Modal */}
-      <EloquenceArenaModal
-        isOpen={isEloquenceOpen}
-        onClose={() => setIsEloquenceOpen(false)}
-        learnerName={life.learnerName}
-        learnerAge={life.age}
-        stageTitle={currentStage.title}
-        passedModes={life.eloquencePassedModes || []}
-        onPassMode={handlePassEloquenceMode}
-      />
+      {isEloquenceOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’arène d’éloquence..." />}>
+          <EloquenceArenaModal
+            isOpen={isEloquenceOpen}
+            onClose={() => setIsEloquenceOpen(false)}
+            learnerName={life.learnerName}
+            learnerAge={life.age}
+            stageTitle={currentStage.title}
+            passedModes={life.eloquencePassedModes || []}
+            onPassMode={handlePassEloquenceMode}
+          />
+        </React.Suspense>
+      )}
 
       {/* Real-Time Cohort Progress, Live Milestones & Attestation Verification Modal */}
-      <HonorsAndVerifyModal
-        isOpen={honorsModal.open}
-        onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
-        initialTab={honorsModal.tab}
-        initialCertCode={honorsModal.certCode}
-        initialPortfolioUsername={honorsModal.portfolioUsername}
-        isAuthenticated={isCloudSynced}
-        currentUid={firebaseUser?.uid || 'guest'}
-        leaderboardOptIn={Boolean(life.leaderboardOptIn)}
-        isMinorProtected={Boolean(life.isMinorProtected)}
-        isFounderIllustrative={founderUnlimited}
-        aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
-          isFounderIllustrative: founderUnlimited,
-        })}
-        reputationIndices={life.reputationIndices}
-        life={life}
-        currentStageTitle={currentStage.title}
-        totalHours={totalHoursCompleted}
-        attestedStages={ACADEMIC_STAGES.filter(
-          (st) =>
-            st.courses.some((c) => life.completedCourseIds.includes(c.id)) ||
-            life.passedJuryStageIds.includes(st.id) ||
-            (st.order < currentStage.order && life.unlockedStageIds.includes(st.id))
-        ).map((st) => st.title)}
-        onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
-        onPortfolioOptInChange={handlePortfolioOptInChange}
-      />
+      {honorsModal.open && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau d’honneur..." />}>
+          <HonorsAndVerifyModal
+            isOpen={honorsModal.open}
+            onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
+            initialTab={honorsModal.tab}
+            initialCertCode={honorsModal.certCode}
+            initialPortfolioUsername={honorsModal.portfolioUsername}
+            isAuthenticated={isCloudSynced}
+            currentUid={firebaseUser?.uid || 'guest'}
+            leaderboardOptIn={Boolean(life.leaderboardOptIn)}
+            isMinorProtected={Boolean(life.isMinorProtected)}
+            isFounderIllustrative={founderUnlimited}
+            aehsCoins={resolvePolicyCoinBalance(life.aehsCoins, {
+              isFounderIllustrative: founderUnlimited,
+            })}
+            reputationIndices={life.reputationIndices}
+            life={life}
+            currentStageTitle={currentStage.title}
+            totalHours={totalHoursCompleted}
+            attestedStages={ACADEMIC_STAGES.filter(
+              (st) =>
+                st.courses.some((c) => life.completedCourseIds.includes(c.id)) ||
+                life.passedJuryStageIds.includes(st.id) ||
+                (st.order < currentStage.order && life.unlockedStageIds.includes(st.id))
+            ).map((st) => st.title)}
+            onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
+            onPortfolioOptInChange={handlePortfolioOptInChange}
+          />
+        </React.Suspense>
+      )}
 
       {/* Director AI, Parent/Tutor Analytics, Telemetry & Claims Modal */}
-      <DirectorAndAnalyticsModal
-        isOpen={isDirectorModalOpen}
-        onClose={() => setIsDirectorModalOpen(false)}
-        life={life}
-        uid={firebaseUser?.uid || 'guest'}
-        initialTab={directorInitialTab}
-        onApplyDirectorUpdate={handleApplyDirectorUpdate}
-        onOpenInitialDiagnostic={() => setIsInitialDiagnosticOpen(true)}
-        onRequestIdToken={requestFreshIdToken}
-      />
+      {isDirectorModalOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau tuteur..." />}>
+          <DirectorAndAnalyticsModal
+            isOpen={isDirectorModalOpen}
+            onClose={() => setIsDirectorModalOpen(false)}
+            life={life}
+            uid={firebaseUser?.uid || 'guest'}
+            initialTab={directorInitialTab}
+            onApplyDirectorUpdate={handleApplyDirectorUpdate}
+            onOpenInitialDiagnostic={() => setIsInitialDiagnosticOpen(true)}
+            onRequestIdToken={requestFreshIdToken}
+          />
+        </React.Suspense>
+      )}
 
       {/* Community Members & Real-Time Online Presence Modal */}
-      <MembersDirectoryModal
-        isOpen={membersModal.open}
-        onClose={() => setMembersModal((prev) => ({ ...prev, open: false }))}
-        members={presenceMembers}
-        isAuthenticated={isCloudSynced}
-        currentUid={firebaseUser?.uid}
-        initialSearch={membersModal.initialSearch}
-        onOpenPublicPortfolio={(username) =>
-          setHonorsModal({
-            open: true,
-            tab: 'portfolio',
-            certCode: '',
-            portfolioUsername: username,
-          })
-        }
-        onSignInGoogle={() => handleGoogleSignIn('login')}
-      />
+      {membersModal.open && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’annuaire..." />}>
+          <MembersDirectoryModal
+            isOpen={membersModal.open}
+            onClose={() => setMembersModal((prev) => ({ ...prev, open: false }))}
+            members={presenceMembers}
+            isAuthenticated={isCloudSynced}
+            currentUid={firebaseUser?.uid}
+            initialSearch={membersModal.initialSearch}
+            onOpenPublicPortfolio={(username) =>
+              setHonorsModal({
+                open: true,
+                tab: 'portfolio',
+                certCode: '',
+                portfolioUsername: username,
+              })
+            }
+            onSignInGoogle={() => handleGoogleSignIn('login')}
+          />
+        </React.Suspense>
+      )}
 
       {/* Accessibility & Inclusion Drawer */}
       <AccessibilityDrawer
@@ -4080,162 +4250,188 @@ export default function App() {
       />
 
       {/* Adaptive IQ & Merit Stage Promotion Exam Modal */}
-      {nextStage && (
-        <StageTransitionExam
-          isOpen={isExamOpen}
-          onClose={() => setIsExamOpen(false)}
-          currentStage={currentStage}
-          nextStage={nextStage}
-          learnerName={life.learnerName}
-          learnerAge={life.age}
-          isJuryPassed={juryMet}
-          isNextStageAlreadyUnlocked={life.unlockedStageIds.includes(nextStage.id)}
-          onOpenJury={() =>
-            setLiveJuryConfig({
-              id: currentStage.id,
-              category: currentStage.category,
-              stageTitle: currentStage.title,
-              juryTitle:
-                currentStage.juryTitle || `Soutenance Officielle — ${currentStage.title}`,
-              topicPrompt: currentStage.juryTopicPrompt || currentStage.description,
-            })
-          }
-          onPassExam={handlePromoteToNextStage}
-          onExamPenalty={(stageId, scorePct, reason) => {
-            void handleRecordStagePenalty(
-              stageId,
-              'exam_fail',
-              Math.max(5, Math.round((80 - scorePct) / 2)),
-              10,
-              reason
-            );
-          }}
-        />
+      {nextStage && isExamOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’examen de passage..." />}>
+          <StageTransitionExam
+            isOpen={isExamOpen}
+            onClose={() => setIsExamOpen(false)}
+            currentStage={currentStage}
+            nextStage={nextStage}
+            learnerName={life.learnerName}
+            learnerAge={life.age}
+            isJuryPassed={juryMet}
+            isNextStageAlreadyUnlocked={life.unlockedStageIds.includes(nextStage.id)}
+            onOpenJury={() =>
+              setLiveJuryConfig({
+                id: currentStage.id,
+                category: currentStage.category,
+                stageTitle: currentStage.title,
+                juryTitle:
+                  currentStage.juryTitle || `Soutenance Officielle — ${currentStage.title}`,
+                topicPrompt: currentStage.juryTopicPrompt || currentStage.description,
+              })
+            }
+            onPassExam={handlePromoteToNextStage}
+            onExamPenalty={(stageId, scorePct, reason) => {
+              void handleRecordStagePenalty(
+                stageId,
+                'exam_fail',
+                Math.max(5, Math.round((80 - scorePct) / 2)),
+                10,
+                reason
+              );
+            }}
+          />
+        </React.Suspense>
       )}
 
       {/* Live Spoken AI Jury Modal (mandatory for ALL stages + read-only archive after pass) */}
       {liveJuryConfig && (
-        <LiveJuryModal
-          isOpen={Boolean(liveJuryConfig)}
-          onClose={() => setLiveJuryConfig(null)}
-          stageId={liveJuryConfig.id}
-          stageCategory={liveJuryConfig.category}
-          stageTitle={liveJuryConfig.stageTitle}
-          juryTitle={liveJuryConfig.juryTitle}
-          topicPrompt={liveJuryConfig.topicPrompt}
-          courseHighlights={
-            (ACADEMIC_STAGES.find((s) => s.id === liveJuryConfig.id)?.courses || [])
-              .map((c) => c.name)
-              .slice(0, 6)
-          }
-          learnerName={life.learnerName}
-          learnerAge={life.age}
-          isAlreadyPassed={life.passedJuryStageIds.includes(liveJuryConfig.id)}
-          existingRecord={
-            life.progressionRecords?.juryRecordsByStage?.[liveJuryConfig.id] || null
-          }
-          previousAttemptsCount={
-            life.progressionRecords?.juryAttemptsByStage?.[liveJuryConfig.id] || 0
-          }
-          onPassJury={handlePassJury}
-          onSaveJuryRecord={(record) => {
-            void handleSaveJuryRecord(record);
-          }}
-          onPenalty={(stageId, type, pointsPenalty, energyPenalty, reason) => {
-            void handleRecordStagePenalty(stageId, type, pointsPenalty, energyPenalty, reason);
-          }}
-        />
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du jury oral..." />}>
+          <LiveJuryModal
+            isOpen={Boolean(liveJuryConfig)}
+            onClose={() => setLiveJuryConfig(null)}
+            stageId={liveJuryConfig.id}
+            stageCategory={liveJuryConfig.category}
+            stageTitle={liveJuryConfig.stageTitle}
+            juryTitle={liveJuryConfig.juryTitle}
+            topicPrompt={liveJuryConfig.topicPrompt}
+            courseHighlights={
+              (ACADEMIC_STAGES.find((s) => s.id === liveJuryConfig.id)?.courses || [])
+                .map((c) => c.name)
+                .slice(0, 6)
+            }
+            learnerName={life.learnerName}
+            learnerAge={life.age}
+            isAlreadyPassed={life.passedJuryStageIds.includes(liveJuryConfig.id)}
+            existingRecord={
+              life.progressionRecords?.juryRecordsByStage?.[liveJuryConfig.id] || null
+            }
+            previousAttemptsCount={
+              life.progressionRecords?.juryAttemptsByStage?.[liveJuryConfig.id] || 0
+            }
+            onPassJury={handlePassJury}
+            onSaveJuryRecord={(record) => {
+              void handleSaveJuryRecord(record);
+            }}
+            onPenalty={(stageId, type, pointsPenalty, energyPenalty, reason) => {
+              void handleRecordStagePenalty(stageId, type, pointsPenalty, energyPenalty, reason);
+            }}
+          />
+        </React.Suspense>
       )}
 
       {/* Curriculum Compliance & Retroactive Upgrade Audit Modal */}
-      <CurriculumAuditModal
-        isOpen={isAuditModalOpen}
-        onClose={() => setIsAuditModalOpen(false)}
-        stages={ACADEMIC_STAGES}
-        unlockedStageIds={life.unlockedStageIds}
-        completedSessionIds={life.completedSessionIds}
-        currentStageId={life.currentStageId}
-        learnerName={life.learnerName}
-        onOpenSession={handleOpenAuditSession}
-        founderUnlimited={founderUnlimited}
-      />
+      {isAuditModalOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’audit..." />}>
+          <CurriculumAuditModal
+            isOpen={isAuditModalOpen}
+            onClose={() => setIsAuditModalOpen(false)}
+            stages={ACADEMIC_STAGES}
+            unlockedStageIds={life.unlockedStageIds}
+            completedSessionIds={life.completedSessionIds}
+            currentStageId={life.currentStageId}
+            learnerName={life.learnerName}
+            onOpenSession={handleOpenAuditSession}
+            founderUnlimited={founderUnlimited}
+          />
+        </React.Suspense>
+      )}
 
       {/* Initial / Promotion Entry Diagnostic IQ Modal (mandatory on promotion) */}
-      <InitialDiagnosticModal
-        isOpen={isInitialDiagnosticOpen}
-        learnerName={life.learnerName}
-        learnerAge={life.age}
-        currentStage={currentStage}
-        mode={
-          life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
-            ? 'entry_promotion'
-            : 'initial'
-        }
-        isMandatory={
-          !life.initialDiagnosticDone ||
-          life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
-        }
-        onComplete={handleCompleteInitialDiagnostic}
-        onSkip={() => {
-          setDiagnosticDismissedSession(true);
-          setIsInitialDiagnosticOpen(false);
-        }}
-      />
+      {isInitialDiagnosticOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du diagnostic initial..." />}>
+          <InitialDiagnosticModal
+            isOpen={isInitialDiagnosticOpen}
+            learnerName={life.learnerName}
+            learnerAge={life.age}
+            currentStage={currentStage}
+            mode={
+              life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
+                ? 'entry_promotion'
+                : 'initial'
+            }
+            isMandatory={
+              !life.initialDiagnosticDone ||
+              life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
+            }
+            onComplete={handleCompleteInitialDiagnostic}
+            onSkip={() => {
+              setDiagnosticDismissedSession(true);
+              setIsInitialDiagnosticOpen(false);
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Server-Gated Economic, Compliance & Fraud Admin Dashboard */}
-      {serverEntitlements.canAccessAdminDashboard && (
-        <AdminEconomyDashboard
-          isOpen={isAdminDashboardOpen}
-          onClose={() => setIsAdminDashboardOpen(false)}
-          entitlements={serverEntitlements}
-          onRequestIdToken={requestFreshIdToken}
-        />
+      {serverEntitlements.canAccessAdminDashboard && isAdminDashboardOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau économique..." />}>
+          <AdminEconomyDashboard
+            isOpen={isAdminDashboardOpen}
+            onClose={() => setIsAdminDashboardOpen(false)}
+            entitlements={serverEntitlements}
+            onRequestIdToken={requestFreshIdToken}
+          />
+        </React.Suspense>
       )}
 
       {/* Multimodal Gemini Vision Modal for notebooks, math calculations & SYSCOHADA balance sheets */}
       {isVisionModalOpen && (
-        <AiVisionUploadModal
-          onClose={() => setIsVisionModalOpen(false)}
-          learnerName={life.learnerName}
-          stageTitle={currentStage.title}
-        />
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du scanner..." />}>
+          <AiVisionUploadModal
+            onClose={() => setIsVisionModalOpen(false)}
+            learnerName={life.learnerName}
+            stageTitle={currentStage.title}
+          />
+        </React.Suspense>
       )}
 
       {/* Synchronized Coworking Pomodoro Study Rooms, Peer Learning & Wiki */}
       {isCoworkingModalOpen && (
-        <VirtualStudyCoworkingModal
-          life={life}
-          onClose={() => setIsCoworkingModalOpen(false)}
-          onRewardCoins={(amount, reason) => void handleRewardCoins(amount, reason)}
-        />
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement du salon coworking..." />}>
+          <VirtualStudyCoworkingModal
+            life={life}
+            onClose={() => setIsCoworkingModalOpen(false)}
+            onRewardCoins={(amount, reason) => void handleRewardCoins(amount, reason)}
+          />
+        </React.Suspense>
       )}
 
       {/* 5-Step Interactive Guided Tour Modal */}
-      <InteractiveTourModal
-        isOpen={isGuidedTourOpen}
-        learnerName={life.learnerName}
-        onClose={() => {
-          setIsGuidedTourOpen(false);
-          try {
-            localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
-          } catch {}
-        }}
-        onNavigateAction={(action) => {
-          setIsGuidedTourOpen(false);
-          try {
-            localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
-          } catch {}
-          executeServiceAction(action);
-        }}
-      />
+      {isGuidedTourOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de la visite guidée..." />}>
+          <InteractiveTourModal
+            isOpen={isGuidedTourOpen}
+            learnerName={life.learnerName}
+            onClose={() => {
+              setIsGuidedTourOpen(false);
+              try {
+                localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
+              } catch {}
+            }}
+            onNavigateAction={(action) => {
+              setIsGuidedTourOpen(false);
+              try {
+                localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
+              } catch {}
+              executeServiceAction(action);
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* About, Public Changelog & In-App Feedback Modal */}
-      <AboutAndFeedbackModal
-        isOpen={aboutModal.open}
-        initialTab={aboutModal.tab}
-        currentStageId={currentStage.id}
-        onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
-      />
+      {aboutModal.open && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement..." />}>
+          <AboutAndFeedbackModal
+            isOpen={aboutModal.open}
+            initialTab={aboutModal.tab}
+            currentStageId={currentStage.id}
+            onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 }

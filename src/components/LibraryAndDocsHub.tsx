@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { AuthorshipAndJusticePanel } from './CivicAndFieldLabPanel';
-import { AcademicResearchPanel } from './AcademicResearchPanel';
+import { LoadingSkeleton } from './LoadingSkeleton';
+
+const AcademicResearchPanel = React.lazy(() =>
+  import('./AcademicResearchPanel').then((m) => ({ default: m.AcademicResearchPanel }))
+);
 import {
   BookOpen,
   Search,
@@ -1528,7 +1532,11 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
         </div>
       )}
 
-      {activeTab === 'research' && <AcademicResearchPanel />}
+      {activeTab === 'research' && (
+        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du module de recherche..." />}>
+          <AcademicResearchPanel />
+        </React.Suspense>
+      )}
 
       <AuthorshipAndJusticePanel
         stageTitle={currentStage?.title || 'Académie AEHS'}

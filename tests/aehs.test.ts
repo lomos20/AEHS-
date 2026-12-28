@@ -1457,7 +1457,16 @@ describe('Chantiers 1–18 : Tronc Unique, Boucle Spirale, Graphe & Moteur Compt
 
     const adminCategory = SERVICE_CATEGORIES.find((c) => c.id === 'admin');
     assert.equal(adminCategory?.title, 'Gouvernance IA & Qualité Académique');
-    const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+    const serverFiles: string[] = [fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8')];
+    const walkServer = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkServer(full);
+        else if (entry.name.endsWith('.ts')) serverFiles.push(fs.readFileSync(full, 'utf8'));
+      }
+    };
+    walkServer(path.resolve(process.cwd(), 'server'));
+    const serverSrc = serverFiles.join('\n');
     assert.equal(serverSrc.includes('/api/ai-contest'), true);
     assert.equal(serverSrc.includes('/api/observability-summary'), true);
     assert.equal(serverSrc.includes('UNVERIFIED_REGULATORY_MESSAGE'), true);

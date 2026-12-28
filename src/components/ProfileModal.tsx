@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { ACADEMIC_STAGES, SECONDARY_OPTIONS, AcademicStage, SkillDomain } from '../data/curriculumData';
 import { VirtualLifeState } from '../types/virtualLife';
 import { BrandLogo } from './BrandLogo';
 import { AcademicArchivePanel } from './AcademicArchivePanel';
+import { ReferralPanel } from './ReferralPanel';
+import { useI18n } from '../contexts/I18nContext';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { maskEmailForDisplay } from '../utils/safetyGuards';
 import { buildLearnerDiagnosticSnapshot, DURABLE_MASTERY_LABELS } from '../utils/adaptiveLearningEngine';
@@ -62,6 +64,7 @@ interface ProfileModalProps {
     studyCadence: NonNullable<VirtualLifeState['studyCadence']>;
     justifiedPause: NonNullable<VirtualLifeState['justifiedPause']>;
   }) => void;
+  onRequestIdToken?: () => Promise<string | null>;
 }
 
 const CAREER_LABELS: Record<string, string> = {
@@ -83,8 +86,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onUpdateProfile,
   onToggleLeaderboardOptIn,
   onUpdateStudyCadence,
+  onRequestIdToken,
 }) => {
-  const [activeTab, setActiveTab] = useState<'account' | 'cv' | 'analytics' | 'certificates' | 'archives'>('account');
+  const { t } = useI18n();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [activeTab, setActiveTab] = useState<'account' | 'cv' | 'analytics' | 'certificates' | 'archives' | 'referral'>('account');
   const [sessionsPerWeek, setSessionsPerWeek] = useState<3 | 4 | 5>(life.studyCadence?.sessionsPerWeek || 4);
   const [minutesPerSession, setMinutesPerSession] = useState<25 | 30 | 35 | 40 | 45>(life.studyCadence?.minutesPerSession || 35);
   const [remindersEnabled, setRemindersEnabled] = useState<boolean>(life.studyCadence?.remindersEnabled ?? true);
@@ -341,13 +347,53 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }, 300);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const node = dialogRef.current;
+    node?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && node) {
+        const focusable = node.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, onClose]);
+
   const safePreviewPhoto = sanitizePhotoUrl(editingPhotoUrl);
   const safeSavedPhoto = sanitizePhotoUrl(life.photoUrl);
   const safeSavedLinkedin = sanitizeLinkedinUrl(life.linkedinUrl);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Dossier de ${life.learnerName}`}
+        className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-xl"
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between no-print">
           <div className="flex items-center gap-3">
@@ -396,7 +442,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            Profil & Identité
+            {t.profileTabAccount}
           </button>
           <button
             type="button"
@@ -410,7 +456,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            CV Officiel & LinkedIn
+            {t.profileTabCv}
           </button>
           <button
             type="button"
@@ -424,7 +470,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            Parcours & Analytique
+            {t.profileTabAnalytics}
           </button>
           <button
             type="button"
@@ -435,7 +481,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            Brevets & Diplômes ({earnedStages.length})
+            {t.profileTabCerts} ({earnedStages.length})
           </button>
           <button
             type="button"
@@ -446,7 +492,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
             }`}
           >
-            Archives & Notes
+            {t.profileTabArchives}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('referral')}
+            className={`py-3 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'referral'
+                ? 'border-[#0F4C81] dark:border-[#38BDF8] text-[#0F4C81] dark:text-[#38BDF8]'
+                : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+            }`}
+          >
+            {t.profileTabReferral}
           </button>
         </div>
 
@@ -1407,6 +1464,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               currentStage={
                 ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0]
               }
+            />
+          )}
+
+          {activeTab === 'referral' && (
+            <ReferralPanel
+              learnerName={life.learnerName || 'Apprenant'}
+              localUid={ownerUid}
+              isMinorProtected={Boolean(life.isMinorProtected)}
+              onRequestIdToken={onRequestIdToken}
             />
           )}
         </div>

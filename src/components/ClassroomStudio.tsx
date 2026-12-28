@@ -5,8 +5,10 @@ import { LessonExercise } from '../data/curriculumTypes';
 import { speakFrench, stopSpeech, isSpeechSupported } from '../utils/speech';
 import { ProtectedTextCanvas } from './ProtectedTextCanvas';
 import { ScratchpadCalculator } from './ScratchpadCalculator';
+import { CourseNotebookPanel } from './CourseNotebookPanel';
 import { CourseVisualCard } from './CourseVisualCard';
 import { VoiceMicButton } from './VoiceMicButton';
+import { useI18n } from '../contexts/I18nContext';
 import { getDetailedLectureNotes } from '../utils/lectureNotesProvider';
 import { generateVariableExercises } from '../utils/variableExercises';
 import { formatFocusDuration, formatFrenchCount } from '../utils/frenchGrammar';
@@ -95,6 +97,8 @@ import {
   Target,
   X,
   Share2,
+  NotebookPen,
+  ShieldCheck,
 } from 'lucide-react';
 import { shareCourseProgressOnWhatsApp } from '../utils/whatsappShare';
 
@@ -103,7 +107,15 @@ import {
   CurriculumEnrichment,
   LearningTrack,
   MasteryStatus,
+  NotebookNote,
+  StageIntuitionRecord,
 } from '../types/virtualLife';
+import {
+  buildChatStorageKey,
+  clearChatThread,
+  loadSavedChatThread,
+  saveChatThread,
+} from '../utils/chatAutoSave';
 import { getRealTimeClockSummary } from '../utils/realTimeCalendar';
 import { buildSpiralSessionPlan, getStrategyEncouragement, SpiralMicroStep } from '../utils/spiralEngine';
 import { searchContextualDictionary } from '../data/contextualDictionary';
@@ -278,6 +290,9 @@ interface ClassroomStudioProps {
   onCompletePrepTraining?: (prepId: string, stageTitle: string, prepTitle: string) => void;
   onCompleteWealthMilestone?: (wealthId: string, stageTitle: string, wealthTitle: string) => void;
   onOpenEnterpriseSimulator?: () => void;
+  notebookNotes?: NotebookNote[];
+  onSaveNotes?: (nextNotes: NotebookNote[]) => void;
+  stageIntuitionRecord?: StageIntuitionRecord;
   onBack: () => void;
 }
 
@@ -312,8 +327,12 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
   onCompletePrepTraining,
   onCompleteWealthMilestone,
   onOpenEnterpriseSimulator,
+  notebookNotes = [],
+  onSaveNotes,
+  stageIntuitionRecord,
   onBack,
 }) => {
+  const { t } = useI18n();
   const firstUnfinishedIdx = course.sessions.findIndex(
     (s) => !completedSessionIds.includes(s.id)
   );
@@ -343,8 +362,9 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     }
   }, [initialSessionIdx, course.id, maxUnlockedSessionIdx]);
 
-  // Persistent interactive scratchpad & calculator modal state
+  // Persistent interactive scratchpad & calculator + course notebook panel state
   const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
+  const [isNotebookOpen, setIsNotebookOpen] = useState(false);
 
   // Tabs: 'plan' (Plan complet du cours), 'cours' (Manuel & Notes), 'exercices' (Série 6+ exercices), 'simulateur' (Pratique)
   const [studyTab, setStudyTab] = useState<'plan' | 'cours' | 'exercices' | 'simulateur'>(() => {
@@ -353,13 +373,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
   });
   const [readingFontSize, setReadingFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
 
-  // Mode Focus & Niveau programmé par l'IA & Correction 7 étapes
-  const [focusMode, setFocusMode] = useState(false);
+  // Mode Focus démarre automatiquement dès l'entrée dans le cours
+  const [focusMode, setFocusMode] = useState(true);
   const [focusPaused, setFocusPaused] = useState(false);
   const [focusSeconds, setFocusSeconds] = useState(0);
   const [distractionCount, setDistractionCount] = useState(0);
   const [focusBonusActive, setFocusBonusActive] = useState(true);
-  const [focusNotice, setFocusNotice] = useState<{ kind: 'reward' | 'penalty' | 'info'; text: string } | null>(null);
+  const [focusNotice, setFocusNotice] = useState<{ kind: 'reward' | 'penalty' | 'info'; text: string } | null>({
+    kind: 'info',
+    text: 'Mode Focus démarré automatiquement dès votre entrée dans le cours.',
+  });
   const lastBonusTickRef = useRef(0);
   const distractionRef = useRef(0);
   const focusSecondsRef = useRef(0);
@@ -403,8 +426,6 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
       }
     >
   >({});
-  const [socraticHypothesis, setSocraticHypothesis] = useState<string>('');
-  const [socraticRevealed, setSocraticRevealed] = useState<boolean>(false);
   const [feynmanDraft, setFeynmanDraft] = useState<string>('');
 
   useEffect(() => {
@@ -626,12 +647,51 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     return `Bonjour ${learnerName}. Cette séance de « ${course.name} » (${course.totalHours}h) regroupe les notions clés, un exemple guidé et des exercices adaptatifs. Sollicitez-moi pour approfondir un point précis.`;
   };
 
+  const mentorThreadKey = buildChatStorageKey(
+    learnerName || 'guest',
+    `classroom_${course.id}_${activeSession.id}`
+  );
   const [messages, setMessages] = useState<
     { sender: 'user' | 'teacher'; text: string; reasoningSummary?: string; isError?: boolean }[]
-  >([{ sender: 'teacher', text: getInitialGreeting() }]);
+  >(() => {
+    const saved = loadSavedChatThread<{
+      sender: 'user' | 'teacher';
+      text: string;
+      reasoningSummary?: string;
+      isError?: boolean;
+    }>(mentorThreadKey);
+    return saved && saved.messages.length > 0
+      ? saved.messages
+      : [{ sender: 'teacher', text: getInitialGreeting() }];
+  });
+  const [chatLastSavedAt, setChatLastSavedAt] = useState<number | null>(null);
   const [expandedReasonIdx, setExpandedReasonIdx] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [loadingAI, setLoadingAI] = useState(false);
+
+  // Restore saved course mentor chat whenever switching course/session
+  useEffect(() => {
+    const saved = loadSavedChatThread<{
+      sender: 'user' | 'teacher';
+      text: string;
+      reasoningSummary?: string;
+      isError?: boolean;
+    }>(mentorThreadKey);
+    if (saved && saved.messages.length > 0) {
+      setMessages(saved.messages);
+      setChatLastSavedAt(saved.savedAtMs);
+      return;
+    }
+    setMessages([{ sender: 'teacher', text: getInitialGreeting() }]);
+    setChatLastSavedAt(null);
+  }, [mentorThreadKey]);
+
+  // Auto-save course mentor discussion on every turn
+  useEffect(() => {
+    if (!messages || messages.length === 0) return;
+    const savedAt = saveChatThread(mentorThreadKey, messages, 60);
+    if (savedAt) setChatLastSavedAt(savedAt);
+  }, [mentorThreadKey, messages]);
 
   useEffect(() => {
     const saved = loadSessionDrillState(course.id, activeSession.id);
@@ -662,9 +722,19 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     setContestTicketId(null);
     setContestReason('');
     setContestError(null);
-    setSocraticHypothesis('');
-    setSocraticRevealed(false);
     setFeynmanDraft('');
+    // Auto-start and reset Mode Focus cleanly on every course/session access
+    setFocusMode(true);
+    setFocusPaused(false);
+    setFocusSeconds(0);
+    setDistractionCount(0);
+    distractionRef.current = 0;
+    lastBonusTickRef.current = 0;
+    setFocusBonusActive(true);
+    setFocusNotice({
+      kind: 'info',
+      text: 'Mode Focus démarré automatiquement dès l’entrée dans la séance.',
+    });
     stopSpeech();
     setIsSpeaking(false);
   }, [activeSession.id, course.id, isSessionDone, learnerName]);
@@ -1904,7 +1974,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
             className="px-3.5 py-2 bg-[#F7F8FA] dark:bg-[#182235] hover:bg-[#EDF1F7] dark:hover:bg-[#1E2B42] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Catalogue</span>
+            <span>{t.backToCatalogue}</span>
           </button>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#475467] dark:text-[#94A3B8]">
@@ -1913,7 +1983,13 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               <span className="font-mono tabular-nums">{course.code}</span>
               <span aria-hidden="true">·</span>
               <span className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold">
-                Pédagogie Maïeutique AEHS
+                {t.maieuticTag}
+              </span>
+              <span
+                className="inline-flex items-center rounded-md border border-[#BFD9F2] dark:border-[#264366] bg-[#EBF3FA] dark:bg-[#162B44] px-2 py-0.5 text-[10px] font-bold text-[#0F4C81] dark:text-[#38BDF8]"
+                aria-label={t.courseLanguageBadge}
+              >
+                {t.courseLanguageBadge}
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-[#101828] dark:text-[#F1F5F9] mt-0.5 truncate">
@@ -2305,6 +2381,16 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   <span>Brouillon</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => setIsNotebookOpen(true)}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 bg-[#EBF3FA] dark:bg-[#162B44] hover:border-[#0F4C81] text-[#0F4C81] dark:text-[#38BDF8] border border-[#0F4C81]/30 dark:border-[#38BDF8]/35"
+                  title="Ouvrir mon bloc-notes personnel pour enregistrer mes explications"
+                >
+                  <NotebookPen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bloc-notes</span>
+                </button>
+
                 <div className="flex items-center gap-1.5 text-xs font-mono text-[#475467] dark:text-[#94A3B8] tabular-nums whitespace-nowrap bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] px-3 py-2 rounded-lg">
                   <Clock className="w-4 h-4 shrink-0" />
                   <span>{activeSession.durationHours}h</span>
@@ -2663,43 +2749,23 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                   </div>
                 )}
 
-                {/* Temps 1 — Déclencheur Socratique & Hypothèse */}
-                <div className="rounded-xl bg-[#0F4C81]/5 dark:bg-[#38BDF8]/10 border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Rappel du Déclencheur Socratique validé au début du palier */}
+                <div className="rounded-xl bg-[#0F4C81]/5 dark:bg-[#38BDF8]/10 border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 p-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5 max-w-2xl">
                     <div className="text-xs font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider flex items-center gap-1.5">
                       <HelpCircle className="w-4 h-4" />
-                      <span>Temps 1 · Déclencheur Socratique (avant le cours)</span>
+                      <span>Cap d’ouverture du palier · {stage.title}</span>
                     </div>
-                    {socraticRevealed && (
-                      <span className="text-[11px] font-semibold text-[#047857] dark:text-[#10B981]">
-                        Intuition posée — comparez avec l’analyse ci-dessous
-                      </span>
-                    )}
+                    <p className="text-xs text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
+                      {activeSession.socraticHook ||
+                        `Question fil rouge : comment l’enjeu « ${activeSession.objective} » transforme-t-il votre compréhension de « ${course.name} » ?`}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-[#101828] dark:text-[#F1F5F9] leading-relaxed">
-                    {activeSession.socraticHook ||
-                      `À votre avis, pourquoi l’enjeu « ${activeSession.objective} » change-t-il concrètement les résultats de « ${course.name} » ?`}
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      value={socraticHypothesis}
-                      onChange={(e) => setSocraticHypothesis(e.target.value)}
-                      placeholder={
-                        stage.category === 'maternelle'
-                          ? 'Dis ton idée en quelques mots...'
-                          : 'Notez votre hypothèse initiale en 1 phrase avant de lire...'
-                      }
-                      className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-lg text-[#101828] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#0F4C81]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setSocraticRevealed(true)}
-                      className="px-3.5 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      Valider mon intuition
-                    </button>
-                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 text-[#047857] dark:text-[#10B981] shrink-0">
+                    {stageIntuitionRecord?.unlocked
+                      ? `Intuition du palier : ${stageIntuitionRecord.scorePct} %`
+                      : 'Déclencheur socratique posé au début du palier uniquement'}
+                  </span>
                 </div>
 
                 {/* Introduction concise de la séance */}
@@ -4665,16 +4731,35 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         {/* Right Zone: Maieutic Mentor Rail — exclu pendant les exercices */}
         {studyTab !== 'exercices' && (
           <div className="lg:col-span-4 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 space-y-4">
-            <div className="pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C] flex items-center justify-between">
+            <div className="pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C] flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-bold text-[#101828] dark:text-[#F1F5F9] flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
                   <span>{stage.teacherTitle.split('·')[0].trim()}</span>
                 </div>
-                <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] mt-0.5">
-                  Mentor Socratique & Vérificateur Feynman
+                <div className="text-[11px] text-[#047857] dark:text-emerald-300 mt-0.5 flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>
+                    Sauvegarde auto
+                    {chatLastSavedAt
+                      ? ` · ${new Date(chatLastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : ''}
+                  </span>
                 </div>
               </div>
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearChatThread(mentorThreadKey);
+                    setMessages([{ sender: 'teacher', text: getInitialGreeting() }]);
+                    setChatLastSavedAt(null);
+                  }}
+                  className="text-[10px] font-semibold text-[#64748B] hover:text-rose-600 cursor-pointer shrink-0"
+                >
+                  Effacer
+                </button>
+              )}
             </div>
 
             <div className="text-[11px] text-[#475467] dark:text-[#94A3B8] bg-[#F7F8FA] dark:bg-[#0B111B] p-2.5 rounded-lg border border-[#E2E6EC] dark:border-[#1F2A3C] leading-relaxed">
@@ -4966,6 +5051,17 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         onClose={() => setIsScratchpadOpen(false)}
         courseTitle={course.name}
         sessionTitle={activeSession.title}
+      />
+
+      {/* Visible Course Bloc-Notes synced with global notebookNotes */}
+      <CourseNotebookPanel
+        isOpen={isNotebookOpen}
+        onClose={() => setIsNotebookOpen(false)}
+        courseId={course.id}
+        courseName={course.name}
+        sessionTitle={activeSession.title}
+        notes={notebookNotes}
+        onSaveNotes={onSaveNotes}
       />
     </div>
   );

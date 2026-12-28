@@ -44,3 +44,14 @@ export function shareDiplomaOnWhatsApp(params: {
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
 }
+
+export function shareReferralOnWhatsApp(params: {
+  referralCode: string;
+  learnerName?: string;
+}) {
+  const url = `${getAppBaseUrl()}/?ref=${encodeURIComponent(params.referralCode)}`;
+  const text = `🎓 *Invitation Académie Progressive AEHS*\n\nRejoins-moi pour progresser sur les 16 paliers (de la Maternelle à la Maîtrise SYSCOHADA & Sciences) !\n\nCode de parrainage : *${params.referralCode}*\n👉 ${url}\n\n_(Récompenses en AEHS Coins gelées à 0 AC jusqu'au lancement officiel.)_`;
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+  window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+}
+

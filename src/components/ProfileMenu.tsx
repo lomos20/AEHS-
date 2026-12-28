@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
+import { useI18n } from '../contexts/I18nContext';
 
 interface ProfileMenuProps {
   life: VirtualLifeState;
@@ -46,10 +47,11 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
   onLinkGoogle,
   onSignOut,
 }) => {
+  const { t } = useI18n();
   return (
     <div
       role="menu"
-      aria-label="Menu compte apprenant"
+      aria-label={t.openProfileMenu}
       className="absolute right-0 top-12 w-72 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-xl p-2 z-50 space-y-1"
     >
       <div className="px-3 py-2.5 border-b border-[#D9E1EC] dark:border-[#243146] space-y-1">
@@ -68,7 +70,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
         {life.isMinorProtected && (
           <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 pt-0.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Mode Enfant protégé actif</span>
+            <span>{t.minorProtectedBadge}</span>
           </div>
         )}
       </div>
@@ -81,7 +83,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
         <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] flex items-center justify-center shrink-0">
           <User className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
         </span>
-        <span>Mon Profil, CV & Attestations</span>
+        <span>{t.profileMenuAccount}</span>
       </button>
 
       <button
@@ -92,7 +94,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
         <span className="w-8 h-8 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-center shrink-0">
           <SlidersHorizontal className="w-4 h-4 text-[#0F172A] dark:text-[#F1F5F9]" />
         </span>
-        <span>Confort, Accessibilité & Hors-ligne</span>
+        <span>{t.profileMenuA11y}</span>
       </button>
 
       {onOpenTutorView && (
@@ -107,7 +109,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] flex items-center justify-center shrink-0">
             <Users className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           </span>
-          <span>Tableau Parent / Tuteur</span>
+          <span>{t.profileMenuTutor}</span>
         </button>
       )}
 
@@ -123,7 +125,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] flex items-center justify-center shrink-0">
             <Compass className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           </span>
-          <span>Relancer la visite guidée (5 étapes)</span>
+          <span>{t.profileMenuTour}</span>
         </button>
       )}
 
@@ -139,7 +141,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span className="w-8 h-8 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-center shrink-0">
             <Info className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           </span>
-          <span>À propos, Nouveautés & Feedback</span>
+          <span>{t.profileMenuAbout}</span>
         </button>
       )}
 
@@ -158,7 +160,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
             <Moon className="w-4 h-4 text-[#0F172A]" />
           )}
         </span>
-        <span>{theme === 'dark' ? 'Activer le mode clair' : 'Activer le mode sombre'}</span>
+        <span>{theme === 'dark' ? t.lightModeLabel : t.darkModeLabel}</span>
       </button>
 
       {!isCloudSynced ? (
@@ -170,12 +172,12 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4 text-amber-500" />
           </span>
-          <span>Lier mon compte Google (Cloud)</span>
+          <span>{t.linkGoogleLabel}</span>
         </button>
       ) : (
         <div className="px-3 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
           <Cloud className="w-3.5 h-3.5" />
-          <span>Sauvegarde Cloud synchronisée</span>
+          <span>{t.cloudSyncedLabel}</span>
         </div>
       )}
 
@@ -188,7 +190,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
             <LogOut className="w-4 h-4" />
           </span>
-          <span>Fermer la session</span>
+          <span>{t.signOutLabel}</span>
         </button>
       </div>
     </div>

@@ -248,6 +248,7 @@ export interface VirtualLifeState {
     untilIso: string;
   };
   progressionRecords?: ProgressionRecordsMeta;
+  stageIntuitionResults?: Record<string, StageIntuitionRecord>;
   journal: LifeJournalEntry[];
 }
 
@@ -451,4 +452,20 @@ export interface PublicPortfolioRecord {
   isMinor: boolean;
   optIn: boolean;
   updatedAtMs: number;
+}
+
+export interface StageIntuitionRecord {
+  stageId: string;
+  stageTitle: string;
+  scorePct: number;
+  deterministicScorePct: number;
+  aiScorePct?: number;
+  hybridMode: 'deterministic_only' | 'hybrid_deterministic_ai';
+  xpAwarded: number;
+  impactLabel: string;
+  impactSummary: string;
+  aiSummary?: string;
+  answers: Record<string, string>;
+  unlocked: boolean;
+  completedAtIso: string;
 }

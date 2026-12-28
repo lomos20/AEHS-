@@ -37,7 +37,11 @@ import { SoftwareSupplyChainPanel } from './SoftwareSupplyChainPanel';
 import { ScratchpadCalculator } from './ScratchpadCalculator';
 import { exportSyscohadaPdf } from '../utils/syscohadaPdf';
 import { RdcTaxAndZlecafSimulator } from './RdcTaxAndZlecafSimulator';
-import { BusinessAcademyHub } from './BusinessAcademyHub';
+import { LoadingSkeleton } from './LoadingSkeleton';
+
+const BusinessAcademyHub = React.lazy(() =>
+  import('./BusinessAcademyHub').then((m) => ({ default: m.BusinessAcademyHub }))
+);
 
 interface LegalModelDoc {
   id: string;
@@ -1187,7 +1191,9 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       )}
 
       {activeToolTab === 'business_academy' && (
-        <BusinessAcademyHub />
+        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la Business Academy..." />}>
+          <BusinessAcademyHub />
+        </React.Suspense>
       )}
 
       {activeToolTab === 'suite_office_en' && (

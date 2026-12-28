@@ -533,6 +533,27 @@ export function buildDefaultCompetitions(): CompetitionEditionRecord[] {
       sponsorIsolatedFromJury: true,
       status: 'ouvert',
     },
+    {
+      id: 'qpuc_champion_2026',
+      title: 'Questions pour un Champion AEHS',
+      frequency: 'mensuel',
+      category: 'Initiation',
+      specialty: 'RDC, OHADA, Sciences, Logique & Culture Générale',
+      minStageOrder: 1,
+      minMasteryPct: 0,
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: 1000,
+      periodLabel: 'Édition Ouverte Mensuelle',
+      rulesSummary: 'Format en 3 manches chronométrées : 9 Points Gagnants, 4 à la Suite et Face à Face à indices progressifs. Zéro aide IA pendant l’épreuve.',
+      gradingMethod: 'Barème déterministe immédiat en points (0 AC — XP et palmarès uniquement).',
+      juryLabel: 'Commission Quiz & Culture AEHS',
+      rewardType: 'Titre Champion de la session, XP de progression et classement tableau d’honneur (gel 0 AC)',
+      financiallyFunded: false,
+      sponsorName: 'Programme Académique Interne AEHS',
+      sponsorIsolatedFromJury: true,
+      status: 'ouvert',
+    },
   ];
 }
 
@@ -922,10 +943,17 @@ export function migrateStoreData(raw: unknown): {
       jobs: Array.isArray(src.knowledgeCenter?.jobs) ? src.knowledgeCenter!.jobs : [],
     },
     competitions: {
-      editions:
-        Array.isArray(src.competitions?.editions) && src.competitions!.editions.length > 0
+      editions: (() => {
+        const existing = Array.isArray(src.competitions?.editions)
           ? src.competitions!.editions
-          : base.competitions.editions,
+          : [];
+        if (existing.length === 0) return base.competitions.editions;
+        const existingIds = new Set(existing.map((e) => e.id));
+        const missingDefaults = base.competitions.editions.filter(
+          (def) => !existingIds.has(def.id)
+        );
+        return [...existing, ...missingDefaults];
+      })(),
       registrations: Array.isArray(src.competitions?.registrations) ? src.competitions!.registrations : [],
     },
     careers: {

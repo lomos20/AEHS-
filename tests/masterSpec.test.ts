@@ -31,6 +31,20 @@ import {
 import { createMasterRouter, type VerifiedClaimsShape } from '../server/masterRoutes.ts';
 import type { VirtualLifeState } from '../src/types/virtualLife.ts';
 
+function readAllServerSources(): string {
+  const root = process.cwd();
+  const parts = [fs.readFileSync(path.resolve(root, 'server.ts'), 'utf8')];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.ts')) parts.push(fs.readFileSync(full, 'utf8'));
+    }
+  };
+  walk(path.resolve(root, 'server'));
+  return parts.join('\n');
+}
+
 function makeLearnerLife(overrides: Partial<VirtualLifeState> = {}): VirtualLifeState {
   const now = Date.now();
   return {
@@ -214,8 +228,8 @@ describe('Cahier des charges maître AEHS — Suite obligatoire 19.3 & Non-régr
     assert.equal(ROLE_PERMISSIONS_V2.support_moderator.includes('manage_team'), false);
 
     // Le endpoint historique sans invitation /api/admin/team/assign doit être définitivement désactivé (410)
-    const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
-    assert.match(serverSrc, /app\.post\(["']\/api\/admin\/team\/assign["']/);
+    const serverSrc = readAllServerSources();
+    assert.match(serverSrc, /(?:app|router)\.post\(["']\/api\/admin\/team\/assign["']/);
     assert.match(serverSrc, /res\.status\(410\)/);
   });
 
@@ -301,7 +315,7 @@ describe('Cahier des charges maître AEHS — Suite obligatoire 19.3 & Non-régr
     // Toute relecture avec la même clé est détectée sans double crédit
     assert.equal(state.economySeenKeys.filter((k) => k === key).length, 1);
 
-    const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+    const serverSrc = readAllServerSources();
     assert.match(serverSrc, /existingEntry|economySeenKeys\.includes|idempotentReplay/);
 
     // Conciliation 30 AC/mois sans double comptage avec le parrainage (20.3)
@@ -764,7 +778,7 @@ describe('Cahier des charges maître AEHS — Suite obligatoire 19.3 & Non-régr
     }
 
     // 5. Cloisonnement anti-injection et profil niveau dans jobs-search & businessAcademyRoutes
-    const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+    const serverSrc = readAllServerSources();
     assert.match(serverSrc, /\/api\/jobs-search[\s\S]*getLevelProfile[\s\S]*wrapUntrustedLearnerInput/);
     const bizSrc = fs.readFileSync(path.resolve(process.cwd(), 'server/businessAcademyRoutes.ts'), 'utf8');
     assert.match(bizSrc, /wrapUntrustedDocumentData/);

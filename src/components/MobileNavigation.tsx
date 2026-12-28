@@ -1,6 +1,8 @@
 import React from 'react';
 import { BookOpen, Home, LayoutGrid, Library, Trophy } from 'lucide-react';
-import { PRIMARY_TABS, PrimaryTabId } from '../config/navigationConfig';
+import { PrimaryTabId } from '../config/navigationConfig';
+import { getLocalizedPrimaryTabs } from '../utils/i18n';
+import { useI18n } from '../contexts/I18nContext';
 
 interface MobileNavigationProps {
   activeTab: PrimaryTabId;
@@ -21,18 +23,21 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
   onSelectTab,
   challengesBadgeCount = 0,
 }) => {
+  const { t, language } = useI18n();
+  const localizedTabs = getLocalizedPrimaryTabs(language);
+
   return (
     <nav
-      aria-label="Navigation principale mobile"
+      aria-label={t.navMobileAria}
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe no-print"
     >
       <div className="grid grid-cols-5 min-h-16">
-        {PRIMARY_TABS.map((tab) => {
+        {localizedTabs.map((tab) => {
           const Icon = TAB_ICONS[tab.id];
           const isActive = activeTab === tab.id;
           const accessibleLabel =
             tab.id === 'defis' && challengesBadgeCount > 0
-              ? `${tab.label}, ${challengesBadgeCount} ${challengesBadgeCount === 1 ? 'défi' : 'défis'} à relever`
+              ? `${tab.label} (${challengesBadgeCount})`
               : tab.label;
           return (
             <button

@@ -38,6 +38,12 @@ import {
   OfflineAiTask,
   removeOfflineAiTask,
 } from '../utils/offlineCache';
+import {
+  buildChatStorageKey,
+  clearChatThread,
+  loadSavedChatThread,
+  saveChatThread,
+} from '../utils/chatAutoSave';
 
 interface AiCoachTabProps {
   life: VirtualLifeState;
@@ -113,28 +119,64 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
   );
   const [expandedExplainIdx, setExpandedExplainIdx] = useState<number | null>(null);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      sender: 'ai',
-      personaLabel: 'Conseil des Professeurs IA AEHS',
-      text: `Bonjour ${life.learnerName} ! Choisissez un mode de diagnostic ci-dessous ou posez une question à votre professeur spécialisé. En mode « Transmettre à l’IA » (Étape 4 AEHS), expliquez une notion avec vos mots pour prouver votre maîtrise.`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      reasoning: 'Accueil calibré selon le LevelProfile du palier actif.',
-      sources: [`Programme AEHS — ${currentStage.title}`],
-    },
-  ]);
+  const buildWelcomeMessage = (pid: string): ChatMessage => ({
+    sender: 'ai',
+    personaLabel:
+      pid === 'clarisse' ? 'Madame Clarisse · Maîtresse IA' : 'Conseil des Professeurs IA AEHS',
+    text:
+      pid === 'clarisse'
+        ? `Bonjour ${life.learnerName} ! Je suis Madame Clarisse. Toutes nos discussions sont sauvegardées automatiquement pour ne rien perdre. Quelle notion veux-tu explorer aujourd’hui ?`
+        : `Bonjour ${life.learnerName} ! Choisissez un mode de diagnostic ci-dessous ou posez une question à votre professeur spécialisé. En mode « Transmettre à l’IA » (Étape 4 AEHS), expliquez une notion avec vos mots pour prouver votre maîtrise.`,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    reasoning: 'Accueil calibré selon le LevelProfile du palier actif.',
+    sources: [`Programme AEHS — ${currentStage.title}`],
+  });
+
+  const activeThreadStorageKey = buildChatStorageKey(
+    life.learnerName || 'guest',
+    `aicoach_${currentStage.id}_${personaId}`
+  );
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const saved = loadSavedChatThread<ChatMessage>(
+      buildChatStorageKey(life.learnerName || 'guest', `aicoach_${currentStage.id}_${defaultPersona}`)
+    );
+    return saved && saved.messages.length > 0 ? saved.messages : [buildWelcomeMessage(defaultPersona)];
+  });
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
   const [inputQuery, setInputQuery] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [loading, setLoading] = useState(false);
   const [pendingAiQueue, setPendingAiQueue] = useState<OfflineAiTask[]>([]);
   const [replayingQueue, setReplayingQueue] = useState(false);
 
+  // Restore saved thread immediately whenever the user switches persona (e.g. Madame Clarisse) or stage
+  useEffect(() => {
+    const saved = loadSavedChatThread<ChatMessage>(activeThreadStorageKey);
+    if (saved && saved.messages.length > 0) {
+      setMessages(saved.messages);
+      setLastAutoSavedAt(saved.savedAtMs);
+      return;
+    }
+    setMessages([buildWelcomeMessage(personaId)]);
+    setLastAutoSavedAt(null);
+  }, [activeThreadStorageKey]);
+
+  // Auto-save every single message change immediately to localStorage
+  useEffect(() => {
+    if (!messages || messages.length === 0) return;
+    const savedAt = saveChatThread(activeThreadStorageKey, messages, 60);
+    if (savedAt) setLastAutoSavedAt(savedAt);
+  }, [activeThreadStorageKey, messages]);
+
+  // Also hydrate remote turns when authenticated and local thread only has the welcome message
   useEffect(() => {
     let active = true;
     void fetchRecentChatHistory(24).then((turns) => {
       if (!active || turns.length === 0) return;
+      const expectedThreadId = `professor_${currentStage.id}_${personaId}`;
       const relevant = turns
-        .filter((t) => t.channel === 'professor')
+        .filter((t) => t.channel === 'professor' && (!t.threadId || t.threadId === expectedThreadId))
         .slice(0, 12)
         .reverse();
       if (relevant.length === 0) return;
@@ -155,7 +197,7 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [currentStage.id, personaId]);
 
   const refreshPendingAiQueue = async () => {
     const items = await listOfflineAiTasks();
@@ -714,7 +756,31 @@ export const AiCoachTab: React.FC<AiCoachTabProps> = ({
         ))}
       </div>
 
-      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-6 min-h-[400px] max-h-[600px] flex flex-col justify-between shadow-xs">
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-4 min-h-[400px] max-h-[600px] flex flex-col justify-between shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#D9E1EC] dark:border-[#243146] text-[11px] text-[#475569] dark:text-[#94A3B8]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>
+              Sauvegarde auto active
+              {lastAutoSavedAt
+                ? ` · ${new Date(lastAutoSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                : ''}
+            </span>
+          </span>
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                clearChatThread(activeThreadStorageKey);
+                setMessages([buildWelcomeMessage(personaId)]);
+                setLastAutoSavedAt(null);
+              }}
+              className="text-[11px] font-semibold text-[#64748B] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+            >
+              Effacer cette discussion
+            </button>
+          )}
+        </div>
         <div className="space-y-4 overflow-y-auto pr-2 flex-1">
           {messages.map((msg, idx) => (
             <div

@@ -185,9 +185,9 @@ export function computeStreakXpMultiplier(streakDays: number): {
   badgeLabel: string;
 } {
   const days = Math.max(0, Math.round(streakDays || 0));
-  if (days >= 14) return { multiplier: 1.5, label: '1.5x', badgeLabel: 'Flamme Or · +50% XP' };
-  if (days >= 7) return { multiplier: 1.25, label: '1.25x', badgeLabel: 'Série 7j+ · +25% XP' };
-  if (days >= 3) return { multiplier: 1.15, label: '1.15x', badgeLabel: 'Élan 3j+ · +15% XP' };
+  if (days >= 90) return { multiplier: 1.5, label: '1.5x', badgeLabel: 'Flamme Or 90j+ · +50% XP' };
+  if (days >= 30) return { multiplier: 1.25, label: '1.25x', badgeLabel: 'Série 30j+ · +25% XP' };
+  if (days >= 7) return { multiplier: 1.1, label: '1.1x', badgeLabel: 'Élan 7j+ · +10% XP' };
   return { multiplier: 1.0, label: '1.0x', badgeLabel: 'Rythme Standard · 1.0x XP' };
 }
 

@@ -31,6 +31,11 @@ import {
   type ServerEntitlements,
 } from '../config/aehsEconomy';
 import { EconomyMarketPanel } from './EconomyMarketPanel';
+import { useI18n } from '../contexts/I18nContext';
+import { RDC_MOCK_EXAMS, type RdcMockExamDefinition } from '../data/rdcMockExams';
+import { RdcMockExamModal } from './RdcMockExamModal';
+import { ReferralPanel } from './ReferralPanel';
+import { QuestionsPourUnChampionModal } from './QuestionsPourUnChampionModal';
 
 interface ChallengesHubProps {
   life: VirtualLifeState;
@@ -91,7 +96,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
   entitlements = DEFAULT_ORDINARY_ENTITLEMENTS,
   onRequestIdToken,
 }) => {
+  const { t } = useI18n();
   const [showBlitz, setShowBlitz] = useState(false);
+  const [activeMockExam, setActiveMockExam] = useState<RdcMockExamDefinition | null>(null);
+  const [qpucOpen, setQpucOpen] = useState(false);
   const [compEditions, setCompEditions] = useState<Array<Record<string, any>>>([]);
   const [myCompRegs, setMyCompRegs] = useState<Array<Record<string, any>>>([]);
   const [compNotice, setCompNotice] = useState<string | null>(null);
@@ -155,10 +163,10 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
       <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8]">
-            Évaluations, Examens QI, Jurys & Distinctions Atelier
+            {t.challengesHeaderSub}
           </div>
           <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            Défis & Certifications Académiques
+            {t.challengesTitle}
           </h1>
           <p className="text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
             {formatFrenchCount(life.passedJuryStageIds.length, 'jury validé', 'jurys validés')} ·{' '}
@@ -184,12 +192,71 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           {honorsAccess.allowed ? <Trophy className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
           <span>
             {honorsAccess.allowed
-              ? 'Tableau d’honneur'
+              ? t.honorRollBtn
               : life.isMinorProtected
               ? 'Tableau protégé (13+)'
               : `Tableau (Palier ${honorsAccess.requiredStageOrder})`}
           </span>
         </button>
+      </section>
+
+      {/* SECTION: EXAMENS BLANCS CHRONOMÉTRÉS (RDC: ENAFEP / TENAFEP / EXETAT) */}
+      <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-5 space-y-4 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wide text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
+              <Timer className="w-4 h-4" aria-hidden="true" />
+              <span>RDC · ENAFEP · TENAFEP · EXETAT</span>
+            </div>
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
+              {t.rdcMockExamSectionTitle}
+            </h2>
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              {t.rdcMockExamSectionDesc}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>IA désactivée en épreuve</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {RDC_MOCK_EXAMS.map((exam) => (
+            <div
+              key={exam.code}
+              className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-extrabold text-[#0F4C81] dark:text-[#38BDF8]">
+                    {exam.code}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    {exam.durationMinutes} min · {exam.questions.length} Q.
+                  </span>
+                </div>
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {exam.levelLabel}
+                </h3>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  {exam.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveMockExam(exam)}
+                aria-label={`${t.rdcMockExamLaunchLabel} ${exam.code}`}
+                className="w-full min-h-[38px] px-3 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {t.rdcMockExamLaunchLabel} {exam.code}
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* SECTION 1: EXAMENS & ÉPREUVES */}
@@ -731,6 +798,12 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           </div>
         </div>
 
+        <ReferralPanel
+          learnerName={life.learnerName || 'Apprenant'}
+          isMinorProtected={Boolean(life.isMinorProtected)}
+          onRequestIdToken={onRequestIdToken}
+        />
+
         <EconomyMarketPanel
           entitlements={entitlements}
           isMinorProtected={Boolean(life.isMinorProtected)}
@@ -761,6 +834,29 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           </div>
         )}
 
+        {/* Featured playable Questions pour un Champion card */}
+        <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-700/50 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 max-w-2xl">
+            <div className="text-xs font-bold uppercase text-[#B45309] dark:text-[#F59E0B] flex items-center gap-1.5">
+              <Trophy className="w-4 h-4" />
+              <span>Format TV interactif · Sans aide IA</span>
+            </div>
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Questions pour un Champion AEHS (9 Points Gagnants · 4 à la Suite · Face à Face)
+            </div>
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              Buzzer, chrono, indices progressifs de 4 à 1 point. Thèmes RDC, OHADA, sciences et logique. Récompense en XP uniquement (0 AC gelés).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQpucOpen(true)}
+            className="px-4 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Jouer maintenant
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {compEditions.map((ed) => {
             const reg = myCompRegs.find((r) => r.editionId === ed.id);
@@ -781,6 +877,15 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                 <div className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
                   Règlement : {ed.rulesSummary} · Inscrits : {ed.registeredCount || 0} / {ed.maxCapacity}
                 </div>
+                {ed.id === 'qpuc_champion_2026' && (
+                  <button
+                    type="button"
+                    onClick={() => setQpucOpen(true)}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold cursor-pointer mr-2"
+                  >
+                    Lancer l’arène QPUC
+                  </button>
+                )}
                 {!reg ? (
                   <button
                     type="button"
@@ -856,6 +961,20 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           })}
         </div>
       </section>
+
+      {activeMockExam && (
+        <RdcMockExamModal
+          exam={activeMockExam}
+          learnerName={life.learnerName || 'Candidat'}
+          onClose={() => setActiveMockExam(null)}
+        />
+      )}
+
+      <QuestionsPourUnChampionModal
+        isOpen={qpucOpen}
+        learnerName={life.learnerName || 'Champion'}
+        onClose={() => setQpucOpen(false)}
+      />
     </div>
   );
 };
