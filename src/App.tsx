@@ -28,8 +28,12 @@ import {
   StageIntuitionRecord,
 } from './types/virtualLife';
 import {
+  auth,
   subscribeAuth,
   signInWithGooglePopup,
+  signInWithGoogleRedirect,
+  consumeGoogleRedirectResult,
+  isRunningInIframe,
   signOutUser,
   loadCloudLife,
   createCloudLife,
@@ -354,14 +358,29 @@ export default function App() {
       Boolean(params.get('invite')?.trim())
     );
   });
+  const isAdminPortalRouteRef = useRef<boolean>(isAdminPortalRoute);
+  useEffect(() => {
+    isAdminPortalRouteRef.current = isAdminPortalRoute;
+  }, [isAdminPortalRoute]);
+  const isAdminUrlActive = (): boolean => {
+    if (isAdminPortalRouteRef.current) return true;
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      window.location.pathname === '/admin' ||
+      params.get('portal') === 'admin' ||
+      Boolean(params.get('invite')?.trim())
+    );
+  };
   const [inviteTokenFromUrl, setInviteTokenFromUrl] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('invite')?.trim() || '';
   });
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const requestFreshIdToken = async (): Promise<string | null> => {
+  const requestFreshIdToken = async (forceRefresh = false): Promise<string | null> => {
     try {
-      return firebaseUser ? await firebaseUser.getIdToken() : null;
+      const current = auth.currentUser || firebaseUser;
+      return current ? await current.getIdToken(forceRefresh) : null;
     } catch {
       return null;
     }
@@ -370,6 +389,9 @@ export default function App() {
   const [serverEntitlements, setServerEntitlements] = useState<ServerEntitlements>(
     DEFAULT_ORDINARY_ENTITLEMENTS
   );
+  const [entitlementsLoading, setEntitlementsLoading] = useState(false);
+  const [entitlementsError, setEntitlementsError] = useState<string | null>(null);
+  const entitlementsReqIdRef = useRef(0);
   const founderUnlimited = serverEntitlements.isFounder;
   const [authInitializing, setAuthInitializing] = useState(true);
   const [authIntent, setAuthIntent] = useState<'login' | 'register' | null>(null);
@@ -631,18 +653,13 @@ export default function App() {
           setViewingStageId(normalized.currentStageId);
           setViewState('app');
           setSyncNotice(null);
+        } else if (isAdminUrlActive()) {
+          // Portail administratif séparé : conserver la session Google pour les administrateurs ou invités sans profil apprenant
+          setLife(null);
+          setSyncNotice(null);
         } else if (triggeredByUserAction || authIntentRef.current !== null) {
           setLife(null);
           setViewState('onboarding');
-          setSyncNotice(null);
-        } else if (
-          typeof window !== 'undefined' &&
-          (window.location.pathname === '/admin' ||
-            new URLSearchParams(window.location.search).get('portal') === 'admin' ||
-            Boolean(new URLSearchParams(window.location.search).get('invite')?.trim()))
-        ) {
-          // Portail administratif séparé : conserver la session Google pour les administrateurs ou invités sans profil apprenant
-          setLife(null);
           setSyncNotice(null);
         } else {
           // À l'ouverture de l'application : si aucun dossier AEHS n'est encore créé,
@@ -675,50 +692,143 @@ export default function App() {
     }
   };
 
+  const fetchServerEntitlements = async (
+    user: User,
+    options?: { forceRefreshFirst?: boolean; maxRetries?: number }
+  ): Promise<ServerEntitlements | null> => {
+    const reqId = ++entitlementsReqIdRef.current;
+    const maxRetries = options?.maxRetries ?? 2;
+    setEntitlementsLoading(true);
+    setEntitlementsError(null);
+
+    let forceTokenRefresh = Boolean(options?.forceRefreshFirst);
+    let lastError = '';
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+      try {
+        const idToken = await user.getIdToken(forceTokenRefresh);
+        const entResp = await fetch('/api/auth/entitlements', {
+          headers: { Authorization: `Bearer ${idToken}` },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!entResp.ok) {
+          lastError = `HTTP ${entResp.status}`;
+          forceTokenRefresh = true;
+          if (attempt < maxRetries) {
+            await new Promise((r) => window.setTimeout(r, attempt === 0 ? 350 : 850));
+            continue;
+          }
+          break;
+        }
+        const entData = (await entResp.json()) as Partial<ServerEntitlements> & {
+          verified?: boolean;
+        };
+        // Server returns 200 with verified:false if the ID token couldn't be cryptographically verified (e.g. rotated cert/expired token)
+        if (entData.verified !== true && attempt < maxRetries) {
+          lastError = 'Vérification du jeton Google en cours de renouvellement.';
+          forceTokenRefresh = true;
+          await new Promise((r) => window.setTimeout(r, attempt === 0 ? 350 : 850));
+          continue;
+        }
+        const resolved: ServerEntitlements = {
+          ...DEFAULT_ORDINARY_ENTITLEMENTS,
+          ...entData,
+          isFounder: entData.isFounder === true,
+          unlimitedAccess: entData.unlimitedAccess === true,
+          allStagesUnlocked: entData.allStagesUnlocked === true,
+          coinRestrictionsBypassed: entData.coinRestrictionsBypassed === true,
+          illustrativeCoinsOnly: entData.illustrativeCoinsOnly === true,
+          isSuperAdmin: entData.isSuperAdmin === true,
+          teamRole: entData.teamRole ?? null,
+          canAccessAdminDashboard: entData.canAccessAdminDashboard === true,
+          adminPermissions: Array.isArray(entData.adminPermissions)
+            ? entData.adminPermissions.filter((p): p is string => typeof p === 'string')
+            : [],
+        };
+        if (reqId === entitlementsReqIdRef.current) {
+          setServerEntitlements(resolved);
+          if (entData.verified !== true) {
+            setEntitlementsError(
+              'Le serveur n’a pas encore pu confirmer la signature de votre jeton Google. Cliquez sur « Réessayer la vérification ».'
+            );
+          } else {
+            setEntitlementsError(null);
+          }
+          setEntitlementsLoading(false);
+        }
+        return resolved;
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'Erreur réseau';
+        forceTokenRefresh = true;
+        if (attempt < maxRetries) {
+          await new Promise((r) => window.setTimeout(r, attempt === 0 ? 350 : 850));
+          continue;
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }
+
+    if (reqId === entitlementsReqIdRef.current) {
+      setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+      setEntitlementsError(
+        `Impossible de vérifier vos droits administrateur auprès du serveur (${lastError || 'délai dépassé'}). Vérifiez la connexion et réessayez.`
+      );
+      setEntitlementsLoading(false);
+    }
+    return null;
+  };
+
   // Strict Google Account Gate + Real-Time Cloud Profile Sync + Guest Mode Support
   useEffect(() => {
+    let active = true;
+    // Complete any mobile redirect sign-in returned by Google before settling auth state
+    consumeGoogleRedirectResult()
+      .then(async (redirectUser) => {
+        if (!active || !redirectUser) return;
+        setAuthError(null);
+        setFirebaseUser(redirectUser);
+        await fetchServerEntitlements(redirectUser, { forceRefreshFirst: true });
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const parsed = parseGoogleAuthError(err);
+        if (parsed.code) {
+          setAuthError(parsed.message);
+        }
+      });
+
     const unsubscribe = subscribeAuth(async (user) => {
+      if (!active) return;
       setFirebaseUser(user);
       if (user) {
-        try {
-          const idToken = await user.getIdToken();
-          const entResp = await fetch('/api/auth/entitlements', {
-            headers: { Authorization: `Bearer ${idToken}` },
-            cache: 'no-store',
-          });
-          if (entResp.ok) {
-            const entData = (await entResp.json()) as Partial<ServerEntitlements>;
-            setServerEntitlements({
-              ...DEFAULT_ORDINARY_ENTITLEMENTS,
-              ...entData,
-              isFounder: entData.isFounder === true,
-              unlimitedAccess: entData.unlimitedAccess === true,
-              allStagesUnlocked: entData.allStagesUnlocked === true,
-              coinRestrictionsBypassed: entData.coinRestrictionsBypassed === true,
-              illustrativeCoinsOnly: entData.illustrativeCoinsOnly === true,
-              isSuperAdmin: entData.isSuperAdmin === true,
-              teamRole: entData.teamRole ?? null,
-              canAccessAdminDashboard: entData.canAccessAdminDashboard === true,
-              adminPermissions: Array.isArray(entData.adminPermissions)
-                ? entData.adminPermissions.filter((p): p is string => typeof p === 'string')
-                : [],
-            });
-          } else {
-            setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
-          }
-        } catch {
-          setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+        setAuthError(null);
+        const onAdminRoute = isAdminUrlActive();
+        await fetchServerEntitlements(user);
+        if (onAdminRoute) {
+          // Portail d'administration isolé : ne jamais bloquer l'accès admin par un chargement Firestore apprenant
+          setLife(null);
+          setCloudLoadError(null);
+          setSyncNotice(null);
+          setAuthInitializing(false);
+          return;
         }
         await resolveAuthenticatedUser(user, authIntentRef.current !== null);
         setAuthInitializing(false);
       } else {
+        entitlementsReqIdRef.current += 1;
         setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
+        setEntitlementsLoading(false);
+        setEntitlementsError(null);
         setCloudLoadError(null);
         // No user logged in: check if guest mode was active with saved life
         try {
           const isGuest = localStorage.getItem(GUEST_MODE_KEY) === 'true';
           const guestRaw = localStorage.getItem(GUEST_STORAGE_KEY);
-          if (isGuest && guestRaw) {
+          if (isGuest && guestRaw && !isAdminUrlActive()) {
             const parsed = normalizeLocalLife(JSON.parse(guestRaw) as VirtualLifeState);
             setLife(parsed);
             setViewingStageId(parsed.currentStageId);
@@ -735,7 +845,10 @@ export default function App() {
         setAuthInitializing(false);
       }
     });
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -1146,21 +1259,38 @@ export default function App() {
   };
 
   const handleGoogleSignIn = async (intent: 'login' | 'register' = 'login') => {
+    if (authLoading) return;
     setAuthIntent(intent);
     authIntentRef.current = intent;
     setAuthLoading(true);
     setAuthError(null);
+    setEntitlementsError(null);
     setCloudLoadError(null);
-    const previousUid = firebaseUser?.uid || null;
     try {
       const signedInUser = await signInWithGooglePopup();
-      if (signedInUser.uid === previousUid && signedInUser.emailVerified) {
+      setFirebaseUser(signedInUser);
+      await fetchServerEntitlements(signedInUser, { forceRefreshFirst: true });
+      if (!isAdminUrlActive()) {
         await resolveAuthenticatedUser(signedInUser, true);
       }
     } catch (err: unknown) {
       const parsed = parseGoogleAuthError(err);
-      console.warn('Google Sign-In warning:', parsed.code, parsed.message);
-      setAuthError(parsed.message);
+      // Mobile browsers outside an iframe often block popups on first tap: automatically fall back to redirect
+      if (parsed.isPopupBlocked && !isRunningInIframe()) {
+        try {
+          await signInWithGoogleRedirect();
+          return;
+        } catch (redirectErr: unknown) {
+          const parsedRedirect = parseGoogleAuthError(redirectErr);
+          console.warn('Google Redirect Sign-In warning:', parsedRedirect.code, parsedRedirect.message);
+          setAuthError(parsedRedirect.message);
+          return;
+        }
+      }
+      if (parsed.code !== 'auth/cancelled-popup-request') {
+        console.warn('Google Sign-In warning:', parsed.code, parsed.message);
+        setAuthError(parsed.message);
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -1305,7 +1435,7 @@ export default function App() {
     );
   }
 
-  if (cloudLoadError && firebaseUser) {
+  if (cloudLoadError && firebaseUser && !isAdminPortalRoute) {
     return (
       <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl p-8 text-center space-y-4 shadow-sm">
@@ -1348,7 +1478,20 @@ export default function App() {
             userEmail={firebaseUser?.email || ''}
             entitlements={serverEntitlements}
             inviteTokenFromUrl={inviteTokenFromUrl}
+            authLoading={authLoading}
+            authError={authError}
+            entitlementsLoading={entitlementsLoading}
+            entitlementsError={entitlementsError}
             onSignInGoogle={() => handleGoogleSignIn('login')}
+            onRetryEntitlements={() => {
+              const current = auth.currentUser || firebaseUser;
+              if (current) {
+                void fetchServerEntitlements(current, { forceRefreshFirst: true });
+              }
+            }}
+            onSignOut={() => {
+              void handleSignOut();
+            }}
             onRequestIdToken={requestFreshIdToken}
             onOpenEconomyDashboard={() => setIsAdminDashboardOpen(true)}
             onExitPortal={() => {

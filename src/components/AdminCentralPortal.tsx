@@ -16,6 +16,7 @@ import {
   History,
   Lock,
   LogIn,
+  LogOut,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
@@ -46,8 +47,14 @@ interface AdminCentralPortalProps {
   userEmail: string;
   entitlements: ServerEntitlements;
   inviteTokenFromUrl: string;
+  authLoading?: boolean;
+  authError?: string | null;
+  entitlementsLoading?: boolean;
+  entitlementsError?: string | null;
   onSignInGoogle: () => void;
-  onRequestIdToken: () => Promise<string | null>;
+  onRetryEntitlements?: () => void;
+  onSignOut?: () => void;
+  onRequestIdToken: (forceRefresh?: boolean) => Promise<string | null>;
   onOpenEconomyDashboard: () => void;
   onExitPortal: () => void;
 }
@@ -76,7 +83,13 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
   userEmail,
   entitlements,
   inviteTokenFromUrl,
+  authLoading = false,
+  authError = null,
+  entitlementsLoading = false,
+  entitlementsError = null,
   onSignInGoogle,
+  onRetryEntitlements,
+  onSignOut,
   onRequestIdToken,
   onOpenEconomyDashboard,
   onExitPortal,
@@ -134,8 +147,8 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
   const [partnerBudget, setPartnerBudget] = useState(500);
   const [partnerNonInterference, setPartnerNonInterference] = useState(true);
 
-  const authHeaders = useCallback(async () => {
-    const token = await onRequestIdToken();
+  const authHeaders = useCallback(async (forceRefresh = false) => {
+    const token = await onRequestIdToken(forceRefresh);
     if (!token) return null;
     const h: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -146,11 +159,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
     return h;
   }, [mfaConfirmed, onRequestIdToken, reauthConfirmed]);
 
-  const loadAllPortalData = useCallback(async () => {
+  const loadAllPortalData = useCallback(async (isRetry = false) => {
     if (!entitlements.canAccessAdminDashboard) return;
     setLoading(true);
     try {
-      const headers = await authHeaders();
+      const headers = await authHeaders(isRetry);
       if (!headers) return;
 
       const [ovRes, appRes, discRes, evoRes, kcRes, carRes, partRes, audRes, obsRes, migRes] =
@@ -166,6 +179,12 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
           fetch('/api/observability-summary', { cache: 'no-store' }),
           fetch('/api/admin/migrations/status', { headers, cache: 'no-store' }),
         ]);
+
+      // Single automatic retry with forced ID token refresh if the server rejected a stale token
+      if (!isRetry && (ovRes.status === 401 || appRes.status === 401 || audRes.status === 401)) {
+        await loadAllPortalData(true);
+        return;
+      }
 
       if (ovRes.ok) {
         const d = await ovRes.json();
@@ -241,6 +260,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
       kind: 'ok',
       text: data.message || 'Invitation acceptée. Activation finale requise par le Super Administrateur.',
     });
+    onRetryEntitlements?.();
   };
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
@@ -391,7 +411,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
           </div>
         )}
 
-        {/* Gate 1: Signed out or non-admin */}
+        {/* Gate 1: Signed out */}
         {!isAuthenticated ? (
           <div className="max-w-md mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
             <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 mx-auto flex items-center justify-center text-cyan-400 shadow-xl">
@@ -403,24 +423,97 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                 Ce portail de commandement exige une accréditation Super Admin ou rôle délégué avec vérification cryptographique côté serveur.
               </p>
             </div>
+            {authError && (
+              <div className="rounded-xl bg-rose-950/70 border border-rose-500/40 px-4 py-3 text-left text-xs text-rose-200 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={onSignInGoogle}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 text-xs font-black tracking-wide uppercase shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+              disabled={authLoading}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-60 disabled:cursor-wait text-slate-950 text-xs font-black tracking-wide uppercase shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
             >
-              <LogIn className="w-4 h-4" /> S’authentifier avec Google (MFA)
+              {authLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" /> Connexion Google en cours...
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" /> S’authentifier avec Google (MFA)
+                </>
+              )}
             </button>
+          </div>
+        ) : entitlementsLoading && !entitlements.canAccessAdminDashboard ? (
+          <div className="max-w-md mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-4 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 mx-auto flex items-center justify-center text-cyan-400">
+              <RefreshCw className="w-7 h-7 animate-spin" />
+            </div>
+            <h2 className="text-base font-black text-white">Vérification sécurisée en cours...</h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Contrôle cryptographique des accréditations pour <span className="text-slate-200 font-semibold">{userEmail}</span>.
+            </p>
           </div>
         ) : !entitlements.canAccessAdminDashboard ? (
           <div className="max-w-lg mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
             <div className="flex items-center gap-3 text-rose-400">
               <ShieldAlert className="w-6 h-6 shrink-0" />
               <div>
-                <h2 className="text-base font-bold text-white">Accès non activé ({userEmail})</h2>
-                <p className="text-xs text-slate-400">Votre compte ne possède pas de rôle administrateur actif.</p>
+                <h2 className="text-base font-bold text-white">
+                  {entitlementsError
+                    ? `Vérification temporairement interrompue (${userEmail})`
+                    : `Accès non activé (${userEmail})`}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {entitlementsError
+                    ? 'Une erreur réseau ou de jeton a empêché la confirmation serveur de vos droits.'
+                    : 'Votre compte ne possède pas de rôle administrateur actif.'}
+                </p>
               </div>
             </div>
-            <div className="space-y-3 pt-2 border-t border-slate-800">
+
+            {entitlementsError && (
+              <div className="rounded-xl bg-amber-950/60 border border-amber-500/40 px-4 py-3 text-xs text-amber-200 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>{entitlementsError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2.5">
+              {onRetryEntitlements && (
+                <button
+                  type="button"
+                  onClick={onRetryEntitlements}
+                  disabled={entitlementsLoading}
+                  className="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-60 text-slate-950 text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className={`w-4 h-4 ${entitlementsLoading ? 'animate-spin' : ''}`} />
+                  Réessayer la vérification
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onSignInGoogle}
+                disabled={authLoading}
+                className="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4 text-cyan-400" />
+                {authLoading ? 'Ouverture...' : 'Changer de compte Google'}
+              </button>
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" /> Déconnexion
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-slate-800">
               <p className="text-xs text-slate-300">
                 Vous possédez un jeton d’invitation nominatif ? Saisissez-le ci-dessous pour l’activer :
               </p>

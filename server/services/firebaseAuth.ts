@@ -81,25 +81,41 @@ export function resolveCountryRuleServer(code?: string): CountryComplianceRule {
 const GOOGLE_SECURETOKEN_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 let cachedCerts: { certs: Record<string, string>; expiresAtMs: number } | null = null;
+let certsFetchInFlight: Promise<Record<string, string>> | null = null;
 
-async function getFirebasePublicCerts(): Promise<Record<string, string>> {
-  if (cachedCerts && Date.now() < cachedCerts.expiresAtMs) {
+async function getFirebasePublicCerts(forceRefresh = false): Promise<Record<string, string>> {
+  if (!forceRefresh && cachedCerts && Date.now() < cachedCerts.expiresAtMs) {
     return cachedCerts.certs;
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const resp = await fetch(GOOGLE_SECURETOKEN_CERTS_URL, { signal: controller.signal });
-    if (!resp.ok) throw new Error(`CERTS_HTTP_${resp.status}`);
-    const certs = (await resp.json()) as Record<string, string>;
-    const cc = resp.headers.get('cache-control') || '';
-    const maxAgeMatch = cc.match(/max-age=(\d+)/i);
-    const ttlMs = maxAgeMatch ? Math.min(Number(maxAgeMatch[1]) * 1000, 6 * 3600 * 1000) : 3600 * 1000;
-    cachedCerts = { certs, expiresAtMs: Date.now() + Math.max(60_000, ttlMs) };
-    return certs;
-  } finally {
-    clearTimeout(timer);
+  if (certsFetchInFlight) {
+    return certsFetchInFlight;
   }
+
+  certsFetchInFlight = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const resp = await fetch(GOOGLE_SECURETOKEN_CERTS_URL, { signal: controller.signal });
+      if (!resp.ok) throw new Error(`CERTS_HTTP_${resp.status}`);
+      const certs = (await resp.json()) as Record<string, string>;
+      const cc = resp.headers.get('cache-control') || '';
+      const maxAgeMatch = cc.match(/max-age=(\d+)/i);
+      const ttlMs = maxAgeMatch ? Math.min(Number(maxAgeMatch[1]) * 1000, 6 * 3600 * 1000) : 3600 * 1000;
+      cachedCerts = { certs, expiresAtMs: Date.now() + Math.max(60_000, ttlMs) };
+      return certs;
+    } catch (err) {
+      // Stale-if-error fallback to avoid transient outages blocking valid logins
+      if (cachedCerts && Object.keys(cachedCerts.certs).length > 0) {
+        return cachedCerts.certs;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      certsFetchInFlight = null;
+    }
+  })();
+
+  return certsFetchInFlight;
 }
 
 export interface VerifiedFirebaseClaims {
@@ -153,14 +169,19 @@ export async function verifyFirebaseIdToken(req: express.Request): Promise<Verif
     typeof payload.exp !== 'number' ||
     payload.exp <= nowSec ||
     typeof payload.iat !== 'number' ||
-    payload.iat > nowSec + 30
+    payload.iat > nowSec + 120
   ) {
     return null;
   }
 
   try {
-    const certs = await getFirebasePublicCerts();
-    const pem = certs[header.kid];
+    let certs = await getFirebasePublicCerts(false);
+    let pem = certs[header.kid];
+    if (!pem) {
+      // Google rotates signing keys periodically; force a single refresh on unknown kid
+      certs = await getFirebasePublicCerts(true);
+      pem = certs[header.kid];
+    }
     if (!pem) return null;
 
     const verifier = crypto.createVerify('RSA-SHA256');
