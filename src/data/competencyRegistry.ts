@@ -1,4 +1,4 @@
-import type { VirtualLifeState } from '../types/virtualLife';
+import type { VirtualLifeState } from '../types/virtualLife.ts';
 
 export const COMPETENCY_REGISTRY_VERSION = '2026.1';
 

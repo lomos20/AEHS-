@@ -1,4 +1,4 @@
-import { AcademicStage, SecondaryOption } from './curriculumTypes';
+import type { AcademicStage, SecondaryOption } from './curriculumTypes.ts';
 
 const IMG_COMMERCE = '/src/assets/images/stage_atelier_commerce_1798223000104.jpg';
 

@@ -1,5 +1,5 @@
-import type { VirtualLifeState } from '../types/virtualLife';
-import { getStageOrderFromId } from '../utils/competencyGating';
+import type { VirtualLifeState } from '../types/virtualLife.ts';
+import { getStageOrderFromId } from '../utils/competencyGating.ts';
 
 export interface AdminPrepStageModule {
   id: string;

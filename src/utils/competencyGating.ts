@@ -1,5 +1,5 @@
-import { VirtualLifeState } from '../types/virtualLife';
-import { AcademicStage } from '../data/curriculumData';
+import type { VirtualLifeState } from '../types/virtualLife.ts';
+import type { AcademicStage } from '../data/curriculumData.ts';
 
 export interface CompetencyRequirement {
   id: string;

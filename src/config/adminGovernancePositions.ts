@@ -1,7 +1,7 @@
-import type { AdminSeatType, AdminTeamRole } from './aehsEconomy';
-import type { VirtualLifeState } from '../types/virtualLife';
-import { getStageOrderFromId } from '../utils/competencyGating';
-import { getCompletedAdminPrepIds } from '../data/adminPrepTrack';
+import type { AdminSeatType, AdminTeamRole } from './aehsEconomy.ts';
+import type { VirtualLifeState } from '../types/virtualLife.ts';
+import { getStageOrderFromId } from '../utils/competencyGating.ts';
+import { getCompletedAdminPrepIds } from '../data/adminPrepTrack.ts';
 
 export interface UltraHardQuestion {
   id: string;

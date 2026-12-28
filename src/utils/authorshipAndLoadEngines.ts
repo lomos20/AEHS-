@@ -1,4 +1,4 @@
-import type { MemoryReviewItem, VirtualLifeState } from '../types/virtualLife';
+import type { MemoryReviewItem, VirtualLifeState } from '../types/virtualLife.ts';
 
 // ---------------------------------------------------------------------------
 // 1. Intellectual Authorship Ledger (non-punitive transparency ledger)
