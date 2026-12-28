@@ -42,6 +42,8 @@ import {
 import { AiDiagnosticsPanel } from './AiDiagnosticsPanel';
 import { AdminHrLabPanel } from './AdminHrLabPanel';
 import { AdminGovernanceVotesPanel } from './AdminGovernanceVotesPanel';
+import { AdminGovernanceExtendedPanel } from './AdminGovernanceExtendedPanel';
+import { ADMIN_ORG_POSITIONS } from '../config/adminGovernancePositions';
 
 interface AdminCentralPortalProps {
   isAuthenticated: boolean;
@@ -62,6 +64,7 @@ interface AdminCentralPortalProps {
 
 type PortalTab =
   | 'responsibilities'
+  | 'org_bureau_recruitment'
   | 'votes_novel'
   | 'approvals'
   | 'discipline'
@@ -734,6 +737,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
               {(
                 [
                   { id: 'responsibilities', label: '10 Responsabilités & Équipe', Icon: Users },
+                  { id: 'org_bureau_recruitment', label: 'Bureau, Postes, Recrutement & Contrôle', Icon: ShieldCheck },
                   { id: 'votes_novel', label: 'Votes & Concours IA', Icon: Sparkles },
                   { id: 'ai_diagnostics', label: 'Diagnostic IA (6 moteurs)', Icon: Cpu },
                   { id: 'approvals', label: 'Double Validation', Icon: ShieldCheck },
@@ -824,16 +828,24 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                           onChange={(e) => setInvRole(e.target.value as Exclude<AdminTeamRole, 'super_admin'>)}
                           className="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 focus:outline-none focus:border-cyan-500"
                         >
-                          <option value="operations_director">Direction des opérations</option>
-                          <option value="pedagogical_director">Direction pédagogique</option>
-                          <option value="exams_certifications">Examens &amp; certifications</option>
-                          <option value="fraud_analyst">Discipline &amp; anti-fraude</option>
-                          <option value="finance_manager">Direction financière</option>
-                          <option value="compliance_officer">Conformité &amp; protection</option>
-                          <option value="security_it">Sécurité &amp; informatique</option>
-                          <option value="research_knowledge">Recherche &amp; connaissances</option>
-                          <option value="partnerships_dev">Partenariats &amp; développement</option>
-                          <option value="support_moderator">Support &amp; réclamations</option>
+                          <optgroup label="Bureau d’Administration & Cadres Permanents">
+                            {Object.values(ADMIN_ORG_POSITIONS)
+                              .filter((p) => p.role !== 'super_admin' && p.seatCategory === 'permanent')
+                              .map((p) => (
+                                <option key={p.role} value={p.role}>
+                                  {p.title}{p.isBureauMember ? ' [Bureau]' : ''}
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Postes Non Permanents, Assistants & Collaborateurs">
+                            {Object.values(ADMIN_ORG_POSITIONS)
+                              .filter((p) => p.seatCategory === 'non_permanent')
+                              .map((p) => (
+                                <option key={p.role} value={p.role}>
+                                  {p.title} [Non Permanent]
+                                </option>
+                              ))}
+                          </optgroup>
                         </select>
                       </div>
                       <button
@@ -1604,6 +1616,16 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             {/* TAB 8: ADMIN HR LABORATORY (81) */}
             {tab === 'hr_lab' && (
               <AdminHrLabPanel authHeaders={authHeaders} />
+            )}
+
+            {/* TAB 9: BUREAU, EXPANDED POSITIONS, RECRUITMENT & TOTAL SURVEILLANCE */}
+            {tab === 'org_bureau_recruitment' && (
+              <AdminGovernanceExtendedPanel
+                authHeaders={authHeaders}
+                entitlements={entitlements}
+                mfaConfirmed={mfaConfirmed}
+                onTeamChanged={loadAllPortalData}
+              />
             )}
           </>
         )}

@@ -29,6 +29,7 @@ interface GlobalSearchProps {
   currentUid?: string;
   onOpenMembers?: (initialSearch?: string) => void;
   canAccessAdminDashboard?: boolean;
+  founderUnlimited?: boolean;
 }
 
 interface SearchHit {
@@ -55,6 +56,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   currentUid,
   onOpenMembers,
   canAccessAdminDashboard = false,
+  founderUnlimited = false,
 }) => {
   const [queryText, setQueryText] = useState('');
   const [filterKind, setFilterKind] = useState<'all' | 'members' | 'courses' | 'services' | 'notes'>('all');
@@ -73,6 +75,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
     const q = queryText.trim().toLowerCase();
     const results: SearchHit[] = [];
 
+    const membersAccess = checkServiceAccess(
+      { kind: 'modal', modal: 'members' },
+      life,
+      currentStage,
+      { founderUnlimited }
+    );
+
     // 0. Members & live online status (searchable by name, @username or stage)
     if ((filterKind === 'all' || filterKind === 'members') && onOpenMembers && members.length > 0) {
       const nowMs = Date.now();
@@ -88,11 +97,16 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
           id: `member_${rec.uid}`,
           kindLabel: `Membre${isSelf ? ' (Vous)' : ''} · ${online ? 'En ligne' : 'Hors ligne'}`,
           title: `${displayName}${!rec.isMinor && rec.username ? ` (@${rec.username})` : ''}`,
-          subtitle: `${rec.stageTitle || 'Académie AEHS'} · ${formatPresenceStatus(rec, nowMs)}`,
+          subtitle: membersAccess.allowed
+            ? `${rec.stageTitle || 'Académie AEHS'} · ${formatPresenceStatus(rec, nowMs)}`
+            : `Verrouillé · Débloqué au ${membersAccess.requiredStageTitle}`,
           iconName: 'Users',
+          locked: !membersAccess.allowed,
+          lockLabel: membersAccess.allowed ? undefined : `Palier ${membersAccess.requiredStageOrder}`,
           statusDotOnline: online,
           avatarInitials: getMemberInitials(displayName),
           onSelect: () => {
+            if (!membersAccess.allowed) return;
             onOpenMembers(rec.isMinor ? '' : rec.displayLabel);
             onClose();
           },
@@ -112,6 +126,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             const access = checkServiceAccess(item.action, life, currentStage, {
               minAge: item.minAge,
               adminOnly: item.adminOnly,
+              founderUnlimited,
               serverAdminVerified: canAccessAdminDashboard,
             });
             results.push({
@@ -137,34 +152,65 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
 
     // 2. Courses, Chapters & Exercises across current & previous stages (never future stages)
     if (filterKind === 'all' || filterKind === 'courses') {
-      const isStageOpen = (s: AcademicStage) => s.order <= currentStage.order;
+      const isStageOpen = (s: AcademicStage) => founderUnlimited || s.order <= currentStage.order;
       const openStages = ACADEMIC_STAGES.filter((s) => isStageOpen(s)).sort(
         (a, b) => b.order - a.order
       );
 
       for (const stage of openStages) {
         const isPastStage = stage.order < currentStage.order;
+        const isEntryDiagnosticPending =
+          !founderUnlimited &&
+          !isPastStage &&
+          life.progressionRecords?.pendingEntryDiagnosticStageId === stage.id;
+        const stageIntuitionDone = Boolean(life.stageIntuitionResults?.[stage.id]?.unlocked);
+
         for (const course of stage.courses) {
           const isCourseDone =
             life.completedCourseIds.includes(course.id) ||
             (course.sessions.length > 0 &&
               course.sessions.every((s) => life.completedSessionIds.includes(s.id)));
+          const hasStartedCourse = course.sessions.some((s) =>
+            life.completedSessionIds.includes(s.id)
+          );
+          const isIntuitionGateBlocked =
+            !founderUnlimited &&
+            !isPastStage &&
+            !stageIntuitionDone &&
+            !isCourseDone &&
+            !hasStartedCourse;
 
           const seqAccess =
-            isPastStage || isCourseDone
+            founderUnlimited || isPastStage || isCourseDone
               ? { allowed: true, courseIndex: 0, blockingCourse: undefined, reason: undefined }
               : checkCourseSequentialAccess(
                   stage,
                   course.id,
                   life.completedSessionIds,
-                  life.completedCourseIds
+                  life.completedCourseIds,
+                  founderUnlimited
                 );
+
+          const isCourseGateLocked =
+            isEntryDiagnosticPending || isIntuitionGateBlocked || !seqAccess.allowed;
+          const courseLockLabel = isEntryDiagnosticPending
+            ? 'Test QI requis'
+            : isIntuitionGateBlocked
+            ? 'Déclencheur requis'
+            : !seqAccess.allowed
+            ? 'Cours requis'
+            : undefined;
+          const courseLockReason = isEntryDiagnosticPending
+            ? `Verrouillé · Passez d’abord le test QI d’entrée (${stage.title})`
+            : isIntuitionGateBlocked
+            ? `Verrouillé · Complétez d’abord le Déclencheur Socratique (${stage.title})`
+            : `Verrouillé · Validez d’abord « ${seqAccess.blockingCourse?.name} »`;
 
           const firstUnfinishedIdx = course.sessions.findIndex(
             (s) => !life.completedSessionIds.includes(s.id)
           );
           const maxUnlockedSessionIdx =
-            isPastStage || isCourseDone || firstUnfinishedIdx === -1
+            founderUnlimited || isPastStage || isCourseDone || firstUnfinishedIdx === -1
               ? Math.max(0, course.sessions.length - 1)
               : firstUnfinishedIdx;
 
@@ -180,14 +226,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
               id: `course_${stage.id}_${course.id}`,
               kindLabel: `Cours · ${stage.title}${isPastStage ? ' (Révision)' : isCourseDone ? ' (Validé)' : ''}`,
               title: course.name,
-              subtitle: seqAccess.allowed
+              subtitle: !isCourseGateLocked
                 ? `${course.code} · ${course.totalHours}h · ${formatFrenchCount(course.sessions.length, 'chapitre')}`
-                : `Verrouillé · Validez d’abord « ${seqAccess.blockingCourse?.name} »`,
+                : courseLockReason,
               iconName: 'BookOpen',
-              locked: !seqAccess.allowed,
-              lockLabel: seqAccess.allowed ? undefined : 'Cours requis',
+              locked: isCourseGateLocked,
+              lockLabel: courseLockLabel,
               onSelect: () => {
-                if (!seqAccess.allowed) return;
+                if (isCourseGateLocked) return;
                 onOpenCourseSession(stage.id, course);
                 onClose();
               },
@@ -198,22 +244,23 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             course.sessions.forEach((ses, sIdx) => {
               const sesDone = life.completedSessionIds.includes(ses.id);
               const sesLocked =
-                !seqAccess.allowed || (!isPastStage && !isCourseDone && sIdx > maxUnlockedSessionIdx && !sesDone);
+                isCourseGateLocked ||
+                (!founderUnlimited && !isPastStage && !isCourseDone && sIdx > maxUnlockedSessionIdx && !sesDone);
               const sesHay = `${ses.title} ${ses.objective} ${ses.checkQuestion}`.toLowerCase();
               if (sesHay.includes(q)) {
                 results.push({
                   id: `ses_${ses.id}`,
                   kindLabel: `Chapitre & Exercices · ${course.code}`,
                   title: ses.title,
-                  subtitle: !seqAccess.allowed
-                    ? `Verrouillé · Validez d’abord « ${seqAccess.blockingCourse?.name} »`
+                  subtitle: isCourseGateLocked
+                    ? courseLockReason
                     : sesLocked
                     ? `Verrouillé · Validez d’abord la Séance ${maxUnlockedSessionIdx + 1}`
                     : `${stage.title} · ${ses.objective}`,
                   iconName: 'Compass',
                   locked: sesLocked,
-                  lockLabel: !seqAccess.allowed
-                    ? 'Cours requis'
+                  lockLabel: isCourseGateLocked
+                    ? courseLockLabel
                     : sesLocked
                     ? 'Séance requise'
                     : undefined,
@@ -237,7 +284,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
         tab: 'ressources',
         resourceTab: 'notebook',
       };
-      const noteAccess = checkServiceAccess(noteAction, life, currentStage);
+      const noteAccess = checkServiceAccess(noteAction, life, currentStage, { founderUnlimited });
       for (const note of life.notebookNotes || []) {
         const hay = `${note.title} ${note.content} ${note.tags.join(' ')}`.toLowerCase();
         if (!q || hay.includes(q)) {
@@ -265,7 +312,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
         tab: 'ressources',
         resourceTab: 'documents',
       };
-      const docAccess = checkServiceAccess(docAction, life, currentStage);
+      const docAccess = checkServiceAccess(docAction, life, currentStage, { founderUnlimited });
       for (const docItem of life.curriculumEnrichments || []) {
         const hay = `${docItem.title} ${docItem.summary} ${docItem.sourceFileName}`.toLowerCase();
         if (!q || hay.includes(q)) {
@@ -297,6 +344,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
     queryText,
     filterKind,
     adminAllowed,
+    founderUnlimited,
     life,
     currentStage,
     realAge,

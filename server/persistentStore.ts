@@ -292,6 +292,110 @@ export interface SponsorPartnerRecord {
   createdAtIso: string;
 }
 
+export type AdminRecruitmentStage =
+  | 'non_permanent_vote'
+  | 'ultra_hard_test'
+  | 'permanent_vote'
+  | 'super_admin_decision'
+  | 'hired_non_permanent'
+  | 'promoted_permanent'
+  | 'rejected_non_permanent'
+  | 'rejected_test'
+  | 'rejected_permanent'
+  | 'rejected_super_admin';
+
+export interface AdminRecruitmentBallot {
+  voterEmail: string;
+  voterName: string;
+  voterRole: Exclude<AdminTeamRole, 'super_admin'>;
+  seatType: 'permanent' | 'non_permanent';
+  weightSnapshot: number;
+  choice: 'pour' | 'contre' | 'neutre';
+  comment?: string;
+  castAtIso: string;
+}
+
+export interface AdminRecruitmentApplication {
+  id: string;
+  applicantUid: string;
+  applicantEmail: string;
+  applicantName: string;
+  targetRole: Exclude<AdminTeamRole, 'super_admin'>;
+  source: 'direct_application' | 'ai_proposal_accepted';
+  aiCapacityScorePct: number;
+  aiProposalSummary?: string;
+  cvSummary: string;
+  motivationLetter: string;
+  eligibilitySnapshot: {
+    stageOrder: number;
+    masteryPct: number;
+    completedCoursesCount: number;
+    passedJuriesCount: number;
+    inefficiencyPoints: number;
+    completedAdminPrepIds: string[];
+  };
+  status: AdminRecruitmentStage;
+  nonPermanentBallots: AdminRecruitmentBallot[];
+  nonPermanentQuorumBypassNote?: string;
+  nonPermanentOutcome?: 'approved' | 'rejected';
+  ultraHardTestResult?: {
+    submittedAtIso: string;
+    scorePct: number;
+    correctCount: number;
+    totalQuestions: number;
+    passed: boolean;
+  };
+  permanentBallots: AdminRecruitmentBallot[];
+  permanentOutcome?: 'approved' | 'rejected';
+  superAdminDecision?: 'approve' | 'reject';
+  superAdminDecidedByEmail?: string;
+  superAdminDecisionNote?: string;
+  superAdminDecidedAtIso?: string;
+  generatedInviteToken?: string;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface AdminEffortMetricRecord {
+  email: string;
+  displayName: string;
+  role: Exclude<AdminTeamRole, 'super_admin'>;
+  reviewsOrActionsCount: number;
+  votesCastCount: number;
+  slaPct: number;
+  errorRatePct: number;
+  activeDaysThisMonth: number;
+  effortPct: number;
+  retentionStatus: 'conforme' | 'avertissement' | 'risque_revocation';
+  retentionNotes: string[];
+  updatedAtIso: string;
+}
+
+export interface UserActivitySurveillanceEntry {
+  id: string;
+  uid: string;
+  email?: string;
+  learnerName: string;
+  stageId: string;
+  stageOrder: number;
+  category:
+    | 'session'
+    | 'exam'
+    | 'jury'
+    | 'demotion'
+    | 'prep_admin'
+    | 'job_search'
+    | 'cv_gap'
+    | 'recruitment'
+    | 'enterprise'
+    | 'system';
+  action: string;
+  detail: string;
+  inefficiencyPoints: number;
+  riskFlag: 'normal' | 'warning' | 'critical';
+  createdAtIso: string;
+}
+
 export interface PersistentServerStore {
   schemaVersion: number;
   lastMigratedAtIso: string;
@@ -333,6 +437,9 @@ export interface PersistentServerStore {
       source: 'ai_council' | 'curated_engine';
       actorEmail: string;
     }>;
+    recruitmentApplications: AdminRecruitmentApplication[];
+    adminEffortMetrics: Record<string, AdminEffortMetricRecord>;
+    userActivitySurveillance: UserActivitySurveillanceEntry[];
     geminiModelOverride?: string;
     providerModelOverrides?: Partial<Record<string, string>>;
   };
@@ -915,6 +1022,9 @@ export function createInitialPersistentStore(): PersistentServerStore {
       ],
       governanceVotes: [],
       novelProposalLog: [],
+      recruitmentApplications: [],
+      adminEffortMetrics: {},
+      userActivitySurveillance: [],
     },
     evolution: {
       specializations: buildDefaultPermanentSpecializations(),
@@ -1197,6 +1307,17 @@ export function migrateStoreData(raw: unknown): {
         : [],
       novelProposalLog: Array.isArray((src.adminGovernance as any)?.novelProposalLog)
         ? (src.adminGovernance as any).novelProposalLog
+        : [],
+      recruitmentApplications: Array.isArray((src.adminGovernance as any)?.recruitmentApplications)
+        ? (src.adminGovernance as any).recruitmentApplications
+        : [],
+      adminEffortMetrics:
+        (src.adminGovernance as any)?.adminEffortMetrics &&
+        typeof (src.adminGovernance as any).adminEffortMetrics === 'object'
+          ? (src.adminGovernance as any).adminEffortMetrics
+          : {},
+      userActivitySurveillance: Array.isArray((src.adminGovernance as any)?.userActivitySurveillance)
+        ? (src.adminGovernance as any).userActivitySurveillance
         : [],
     },
     evolution: {

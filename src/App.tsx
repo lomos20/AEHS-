@@ -81,6 +81,11 @@ import {
   syncSmartPushReminderToServer,
 } from './utils/pushReminders';
 import { syncCompetencyProgress } from './utils/learnerRecordSync';
+import {
+  applyDemotionToLifeState,
+  evaluateInefficiencyStatus,
+  type DemotionTriggerSource,
+} from './config/stageDemotionRules';
 import { maskEmailForDisplay } from './utils/safetyGuards';
 import type { EloquenceMode } from './components/EloquenceArenaModal';
 import { isPresenceOnline } from './utils/presence';
@@ -1186,6 +1191,18 @@ export default function App() {
     const stObj =
       ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
 
+    if (primaryTab === 'etudier' && studySubView !== 'classe') {
+      const studyTabAccess = checkServiceAccess(
+        { kind: 'primary', tab: 'etudier', studyView: studySubView },
+        life,
+        stObj,
+        { founderUnlimited }
+      );
+      if (!studyTabAccess.allowed) {
+        setStudySubView('classe');
+      }
+    }
+
     if (primaryTab === 'plus' && plusService !== 'overview') {
       const routeAccess = checkServiceAccess(
         { kind: 'route', service: plusService },
@@ -1233,17 +1250,54 @@ export default function App() {
     ) {
       setIsDirectorModalOpen(false);
     }
+    if (
+      isVisionModalOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'vision_ia' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsVisionModalOpen(false);
+    }
+    if (
+      isCoworkingModalOpen &&
+      !checkServiceAccess({ kind: 'modal', modal: 'coworking_study' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setIsCoworkingModalOpen(false);
+    }
+    if (
+      membersModal.open &&
+      !checkServiceAccess({ kind: 'modal', modal: 'members' }, life, stObj, { founderUnlimited }).allowed
+    ) {
+      setMembersModal({ open: false, initialSearch: '' });
+    }
+    if (honorsModal.open) {
+      const honorsModalType =
+        honorsModal.tab === 'verify'
+          ? 'verify_cert'
+          : honorsModal.tab === 'portfolio'
+          ? 'portfolio'
+          : 'honors';
+      if (
+        !checkServiceAccess({ kind: 'modal', modal: honorsModalType }, life, stObj, { founderUnlimited }).allowed
+      ) {
+        setHonorsModal({ open: false, tab: 'leaderboard', certCode: '', portfolioUsername: '' });
+      }
+    }
   }, [
     viewState,
     life,
     founderUnlimited,
     primaryTab,
+    studySubView,
     plusService,
     resourceSubTab,
     isMemoryOpen,
     isWeeklyQuizOpen,
     isEloquenceOpen,
     isDirectorModalOpen,
+    isVisionModalOpen,
+    isCoworkingModalOpen,
+    membersModal.open,
+    honorsModal.open,
+    honorsModal.tab,
   ]);
 
   const handleToggleTheme = async () => {
@@ -1691,6 +1745,54 @@ export default function App() {
     );
   };
 
+  const trackUserActivity = (params: {
+    category:
+      | 'session'
+      | 'exam'
+      | 'jury'
+      | 'demotion'
+      | 'prep_admin'
+      | 'job_search'
+      | 'cv_gap'
+      | 'recruitment'
+      | 'enterprise'
+      | 'system';
+    action: string;
+    detail: string;
+    stageId?: string;
+    stageOrder?: number;
+    inefficiencyPoints?: number;
+    riskFlag?: 'normal' | 'warning' | 'critical';
+  }) => {
+    const targetStageObj =
+      ACADEMIC_STAGES.find((s) => s.id === (params.stageId || life.currentStageId)) || currentStage;
+    void (async () => {
+      try {
+        const token = firebaseUser?.emailVerified ? await requestFreshIdToken(false) : null;
+        await fetch('/api/activity/track', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            uid: firebaseUser?.uid || 'guest',
+            learnerName: life.learnerName,
+            stageId: targetStageObj.id,
+            stageOrder: params.stageOrder ?? targetStageObj.order,
+            category: params.category,
+            action: params.action,
+            detail: params.detail,
+            inefficiencyPoints: params.inefficiencyPoints ?? life.progressionRecords?.inefficiencyPoints ?? 0,
+            riskFlag: params.riskFlag || 'normal',
+          }),
+        });
+      } catch {
+        // Non-blocking activity tracking
+      }
+    })();
+  };
+
   const handleCompleteSession = async (
     course: Course,
     sessionId: string,
@@ -1891,6 +1993,13 @@ export default function App() {
         'study'
       );
     }
+    trackUserActivity({
+      category: 'session',
+      action: allCourseSessionsDone ? 'COURS_VALIDE' : 'SEANCE_VALIDEE',
+      detail: `${course.name} · Séance ${sessionId} (${durationHours}h)`,
+      stageId: viewingStage.id,
+      stageOrder: viewingStage.order,
+    });
   };
 
   const handleCompletePractice = async (courseId: string) => {
@@ -2117,18 +2226,90 @@ export default function App() {
       text: `Défi obligatoire ${nextMandatoryState.cycleLabel} échoué — ${consequenceMsg}`,
     };
 
-    setLife((prev) =>
-      prev
+    const baseFailedLife: VirtualLifeState = {
+      ...life,
+      dailyEnergy: nextEnergy,
+      aehsCoins: nextCoins,
+      skills: nextSkills,
+      mandatoryChallengeState: nextMandatoryState,
+      journal: [journalEntry, ...life.journal].slice(0, 200),
+    };
+
+    const evalDemotion = founderUnlimited
+      ? null
+      : evaluateInefficiencyStatus(baseFailedLife, {
+          source: 'mandatory_revision_fail',
+          reason: `Échec révision obligatoire ${nextMandatoryState.cycleLabel} (${scorePct}%)`,
+        });
+
+    if (
+      evalDemotion &&
+      (evalDemotion.decision === 'standard_demotion' || evalDemotion.decision === 'severe_demotion')
+    ) {
+      const { nextLife, demotionEvent } = applyDemotionToLifeState(baseFailedLife, {
+        targetStageId: evalDemotion.targetStage.id,
+        tier: evalDemotion.decision === 'severe_demotion' ? 'severe' : 'standard',
+        reason: evalDemotion.summary,
+        triggeredCriteria: evalDemotion.triggeredCriteria,
+        inefficiencyPointsAtDemotion: evalDemotion.nextInefficiencyPoints,
+        triggeredBy: 'system_rules',
+      });
+      setLife(nextLife);
+      setViewingStageId(nextLife.currentStageId);
+      setIsMemoryOpen(false);
+      setActiveCourse(null);
+      setSyncNotice(evalDemotion.summary);
+      await safeCloudUpdate(
+        {
+          age: nextLife.age,
+          schoolYear: nextLife.schoolYear,
+          currentStageId: nextLife.currentStageId,
+          unlockedStageIds: nextLife.unlockedStageIds,
+          dailyEnergy: nextLife.dailyEnergy,
+          aehsCoins: nextCoins,
+          skills: nextSkills,
+          mandatoryChallengeState: nextMandatoryState,
+          progressionRecords: nextLife.progressionRecords,
+        },
+        nextLife.journal[0]
+      );
+      trackUserActivity({
+        category: 'demotion',
+        action: 'RETROGRADATION_AUTOMATIQUE',
+        detail: `${demotionEvent.fromStageId} → ${demotionEvent.toStageId} : ${evalDemotion.summary}`,
+        stageId: nextLife.currentStageId,
+        inefficiencyPoints: evalDemotion.nextInefficiencyPoints,
+        riskFlag: 'critical',
+      });
+      return;
+    }
+
+    const nextMeta = {
+      ...(baseFailedLife.progressionRecords || {}),
+      inefficiencyPoints:
+        evalDemotion?.nextInefficiencyPoints ??
+        (baseFailedLife.progressionRecords?.inefficiencyPoints || 0),
+      consecutiveFailures:
+        evalDemotion?.nextConsecutiveFailures ??
+        (baseFailedLife.progressionRecords?.consecutiveFailures || 0),
+      ...(evalDemotion?.decision === 'warning'
         ? {
-            ...prev,
-            dailyEnergy: nextEnergy,
-            aehsCoins: nextCoins,
-            skills: nextSkills,
-            mandatoryChallengeState: nextMandatoryState,
-            journal: [journalEntry, ...prev.journal].slice(0, 200),
+            lastDemotionAlert: {
+              id: `warn_${Date.now()}`,
+              fromStageId: life.currentStageId,
+              toStageId: life.currentStageId,
+              tier: 'warning' as const,
+              reason: evalDemotion.summary,
+              createdAtIso: new Date().toISOString(),
+            },
           }
-        : prev
-    );
+        : {}),
+    };
+
+    setLife({
+      ...baseFailedLife,
+      progressionRecords: nextMeta,
+    });
 
     await safeCloudUpdate(
       {
@@ -2136,9 +2317,17 @@ export default function App() {
         aehsCoins: nextCoins,
         skills: nextSkills,
         mandatoryChallengeState: nextMandatoryState,
+        progressionRecords: nextMeta,
       },
       journalEntry
     );
+    trackUserActivity({
+      category: 'exam',
+      action: 'REVISION_OBLIGATOIRE_ECHOUEE',
+      detail: consequenceMsg,
+      inefficiencyPoints: nextMeta.inefficiencyPoints,
+      riskFlag: nextMeta.inefficiencyPoints >= 2 ? 'warning' : 'normal',
+    });
   };
 
   const handleMandatoryRevisionClick = (courseId: string, stageId: string) => {
@@ -2548,6 +2737,68 @@ export default function App() {
     );
   };
 
+  const handleCompleteAdminPrep = async (
+    prepId: string,
+    prepTitle: string,
+    xpReward: number
+  ) => {
+    const existingLegacy = Array.isArray(life.completedPrepTrainingIds)
+      ? life.completedPrepTrainingIds
+      : [];
+    const existingAdmin = Array.isArray(life.progressionRecords?.completedAdminPrepIds)
+      ? life.progressionRecords!.completedAdminPrepIds!
+      : [];
+    if (existingAdmin.includes(prepId) && existingLegacy.includes(prepId)) return;
+
+    const updatedAdminPrepIds = Array.from(new Set([...existingAdmin, prepId])).slice(0, 20);
+    const updatedLegacyPrepIds = Array.from(new Set([...existingLegacy, prepId])).slice(0, 40);
+    const nextXp = Math.min(1000000, (life.xpPoints ?? 0) + Math.max(15, xpReward));
+    const updatedSkills = {
+      ...life.skills,
+      economie: Math.min(100, Math.round(life.skills.economie + 2)),
+      social: Math.min(100, Math.round(life.skills.social + 2)),
+    };
+    const nextMeta = {
+      ...(life.progressionRecords || {}),
+      completedAdminPrepIds: updatedAdminPrepIds,
+    };
+    const journalEntry: LifeJournalEntry = {
+      id: `j_admp_${Date.now()}`,
+      age: life.age,
+      day: life.virtualDay,
+      stageTitle: 'Préparation Administration AEHS',
+      text: `Module préparatoire administration validé (${prepId}) : ${prepTitle} (+${xpReward} XP).`,
+    };
+
+    setLife((prev) =>
+      prev
+        ? {
+            ...prev,
+            completedPrepTrainingIds: updatedLegacyPrepIds,
+            xpPoints: nextXp,
+            skills: updatedSkills,
+            progressionRecords: nextMeta,
+            journal: [journalEntry, ...prev.journal].slice(0, 200),
+          }
+        : prev
+    );
+
+    await safeCloudUpdate(
+      {
+        completedPrepTrainingIds: updatedLegacyPrepIds,
+        xpPoints: nextXp,
+        skills: updatedSkills,
+        progressionRecords: nextMeta,
+      },
+      journalEntry
+    );
+    trackUserActivity({
+      category: 'prep_admin',
+      action: 'MODULE_PREPA_ADMIN_VALIDE',
+      detail: `${prepId} — ${prepTitle}`,
+    });
+  };
+
   const handleCompleteWealthMilestone = async (
     wealthId: string,
     stageTitle: string,
@@ -2705,7 +2956,7 @@ export default function App() {
       reason,
       createdAtIso: new Date().toISOString(),
     };
-    const nextMeta = {
+    const prevMeta = {
       ...(life.progressionRecords || {}),
       stagePenalties: [newPenalty, ...(life.progressionRecords?.stagePenalties || [])].slice(0, 40),
     };
@@ -2717,16 +2968,108 @@ export default function App() {
       stageTitle: currentStage.title,
       text: `Pénalité académique (-${pointsPenalty} pts, -${energyPenalty}% énergie) : ${reason}`,
     };
-    setLife({
+
+    const updatedBaseLife: VirtualLifeState = {
       ...life,
       dailyEnergy: nextEnergy,
+      progressionRecords: prevMeta,
+      journal: [journalEntry, ...life.journal].slice(0, 200),
+    };
+
+    const triggerSource: DemotionTriggerSource =
+      type === 'exam_fail'
+        ? 'exam_fail'
+        : type === 'jury_fail'
+        ? 'jury_fail'
+        : type === 'jury_abandon'
+        ? 'jury_abandon'
+        : type === 'mandatory_revision_fail'
+        ? 'mandatory_revision_fail'
+        : 'quiz_fail';
+
+    const evalDemotion = founderUnlimited
+      ? null
+      : evaluateInefficiencyStatus(updatedBaseLife, {
+          source: triggerSource,
+          reason,
+        });
+
+    if (
+      evalDemotion &&
+      (evalDemotion.decision === 'standard_demotion' || evalDemotion.decision === 'severe_demotion')
+    ) {
+      const { nextLife, demotionEvent } = applyDemotionToLifeState(updatedBaseLife, {
+        targetStageId: evalDemotion.targetStage.id,
+        tier: evalDemotion.decision === 'severe_demotion' ? 'severe' : 'standard',
+        reason: evalDemotion.summary,
+        triggeredCriteria: evalDemotion.triggeredCriteria,
+        inefficiencyPointsAtDemotion: evalDemotion.nextInefficiencyPoints,
+        triggeredBy: 'system_rules',
+      });
+      setLife(nextLife);
+      setViewingStageId(nextLife.currentStageId);
+      setActiveCourse(null);
+      setIsExamOpen(false);
+      setSyncNotice(evalDemotion.summary);
+      await safeCloudUpdate(
+        {
+          age: nextLife.age,
+          schoolYear: nextLife.schoolYear,
+          currentStageId: nextLife.currentStageId,
+          unlockedStageIds: nextLife.unlockedStageIds,
+          dailyEnergy: nextLife.dailyEnergy,
+          progressionRecords: nextLife.progressionRecords,
+        },
+        nextLife.journal[0]
+      );
+      trackUserActivity({
+        category: 'demotion',
+        action: 'RETROGRADATION_AUTOMATIQUE',
+        detail: `${demotionEvent.fromStageId} → ${demotionEvent.toStageId} : ${evalDemotion.summary}`,
+        stageId: nextLife.currentStageId,
+        inefficiencyPoints: evalDemotion.nextInefficiencyPoints,
+        riskFlag: 'critical',
+      });
+      return;
+    }
+
+    const nextMeta = {
+      ...prevMeta,
+      inefficiencyPoints: evalDemotion?.nextInefficiencyPoints ?? (prevMeta.inefficiencyPoints || 0),
+      consecutiveFailures: evalDemotion?.nextConsecutiveFailures ?? (prevMeta.consecutiveFailures || 0),
+      ...(evalDemotion?.decision === 'warning'
+        ? {
+            lastDemotionAlert: {
+              id: `warn_${Date.now()}`,
+              fromStageId: life.currentStageId,
+              toStageId: life.currentStageId,
+              tier: 'warning' as const,
+              reason: evalDemotion.summary,
+              createdAtIso: new Date().toISOString(),
+            },
+          }
+        : {}),
+    };
+
+    setLife({
+      ...updatedBaseLife,
       progressionRecords: nextMeta,
-      journal: [journalEntry, ...life.journal],
     });
+    if (evalDemotion?.decision === 'warning') {
+      setSyncNotice(evalDemotion.summary);
+    }
     await safeCloudUpdate(
       { dailyEnergy: nextEnergy, progressionRecords: nextMeta },
       journalEntry
     );
+    trackUserActivity({
+      category: type === 'exam_fail' ? 'exam' : 'jury',
+      action: `PENALITE_${type.toUpperCase()}`,
+      detail: reason,
+      stageId,
+      inefficiencyPoints: nextMeta.inefficiencyPoints,
+      riskFlag: nextMeta.inefficiencyPoints >= 2 ? 'warning' : 'normal',
+    });
   };
 
   const handleSaveJuryRecord = async (record: JuryArchiveRecord) => {
@@ -2755,6 +3098,9 @@ export default function App() {
     const nextMeta = {
       ...(life.progressionRecords || {}),
       pendingEntryDiagnosticStageId: nextStage.id,
+      inefficiencyPoints: 0,
+      consecutiveFailures: 0,
+      lastDemotionAlert: null,
     };
 
     const journalEntry = {
@@ -2798,6 +3144,14 @@ export default function App() {
       `Promu(e) par mérite en ${nextStage.title} après obtention de "${currentStage.milestoneTitle}".`,
       'promotion'
     );
+    trackUserActivity({
+      category: 'exam',
+      action: 'PROMOTION_CLASSE_SUPERIEURE',
+      detail: `${currentStage.id} -> ${nextStage.id}`,
+      stageId: nextStage.id,
+      stageOrder: nextStage.order,
+      inefficiencyPoints: 0,
+    });
   };
 
   const handlePassJury = async (
@@ -2812,9 +3166,12 @@ export default function App() {
       langage: Math.min(100, Math.round(life.skills.langage + 5)),
       social: Math.min(100, Math.round(life.skills.social + 4)),
     };
+    const reducedIneff = Math.max(0, (life.progressionRecords?.inefficiencyPoints || 0) - 2);
     const nextMeta = record
       ? {
           ...(life.progressionRecords || {}),
+          inefficiencyPoints: reducedIneff,
+          consecutiveFailures: 0,
           juryAttemptsByStage: {
             ...(life.progressionRecords?.juryAttemptsByStage || {}),
             [targetId]: record.attemptsCount,
@@ -2824,7 +3181,11 @@ export default function App() {
             [targetId]: record,
           },
         }
-      : life.progressionRecords;
+      : {
+          ...(life.progressionRecords || {}),
+          inefficiencyPoints: reducedIneff,
+          consecutiveFailures: 0,
+        };
 
     const journalEntry = {
       id: `j_jury_${Date.now()}`,
@@ -2838,7 +3199,7 @@ export default function App() {
       ...life,
       passedJuryStageIds: updatedJuries,
       skills: updatedSkills,
-      ...(nextMeta ? { progressionRecords: nextMeta } : {}),
+      progressionRecords: nextMeta,
       journal: [journalEntry, ...life.journal],
     });
 
@@ -2846,7 +3207,7 @@ export default function App() {
       {
         passedJuryStageIds: updatedJuries,
         skills: updatedSkills,
-        ...(nextMeta ? { progressionRecords: nextMeta } : {}),
+        progressionRecords: nextMeta,
       },
       journalEntry
     );
@@ -2855,6 +3216,12 @@ export default function App() {
       `Soutenance orale admise devant les 3 membres du Jury IA (${scoreOn20}/20).`,
       'jury'
     );
+    trackUserActivity({
+      category: 'jury',
+      action: 'JURY_ORAL_REUSSI',
+      detail: `${targetId} (${scoreOn20}/20)`,
+      inefficiencyPoints: reducedIneff,
+    });
   };
 
   const handleCompleteWorkshop = async (workshopId: string, stageTitle: string) => {
@@ -3701,7 +4068,9 @@ export default function App() {
             <CareerAndJobsHub
               life={life}
               initialTab={careerMap[plusService]}
+              founderUnlimited={founderUnlimited}
               onRequestIdToken={requestFreshIdToken}
+              onCompleteAdminPrep={handleCompleteAdminPrep}
               onNavigateHub={(hub) => {
                 if (hub === 'library') {
                   executeServiceAction({ kind: 'primary', tab: 'ressources', resourceTab: 'library' });
@@ -3754,10 +4123,13 @@ export default function App() {
               wealthMilestonesCompleted={life.wealthMilestonesCompleted || []}
               passedJuryStageIds={life.passedJuryStageIds}
               initialTab={workshopsInitialTab}
+              founderUnlimited={founderUnlimited}
               onCompleteWorkshop={handleCompleteWorkshop}
               onCompleteTutorialStep={handleCompleteTutorialStep}
               onCompletePrepTraining={handleCompletePrepTraining}
               onCompleteWealthMilestone={handleCompleteWealthMilestone}
+              onCompleteAdminPrep={handleCompleteAdminPrep}
+              onRequestIdToken={requestFreshIdToken}
               onLaunchLiveJury={(cfg) => setLiveJuryConfig(cfg)}
               onOpenEloquence={() => setIsEloquenceOpen(true)}
             />
@@ -3836,6 +4208,7 @@ export default function App() {
       >
         <TopHeader
           life={life}
+          currentStage={currentStage}
           currentStageTitle={currentStage.title}
           activeTab={primaryTab}
           onSelectTab={handleSelectPrimaryTab}
@@ -3858,10 +4231,20 @@ export default function App() {
             setIsAdminPortalRoute(true);
             setIsAdminDashboardOpen(true);
           }}
-          onOpenVisionModal={() => setIsVisionModalOpen(true)}
-          onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
+          onOpenVisionModal={() => executeServiceAction({ kind: 'modal', modal: 'vision_ia' })}
+          onOpenCoworkingModal={() => executeServiceAction({ kind: 'modal', modal: 'coworking_study' })}
           onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
           onOpenTutorView={() => {
+            const acc = checkServiceAccess({ kind: 'modal', modal: 'director' }, life, currentStage, {
+              founderUnlimited,
+            });
+            if (!acc.allowed) {
+              setSyncNotice(
+                acc.reason ||
+                  `Fonctionnalité verrouillée pour votre classe actuelle. Débloquée au ${acc.requiredStageTitle}.`
+              );
+              return;
+            }
             setDirectorInitialTab('tutor');
             setIsDirectorModalOpen(true);
           }}
@@ -3877,6 +4260,7 @@ export default function App() {
             onSelectTab={handleSelectPrimaryTab}
             onSelectAction={executeServiceAction}
             life={life}
+            currentStage={currentStage}
             currentStageTitle={currentStage.title}
             stageProgressPct={stageProgressPct}
             challengesBadgeCount={challengesBadgeCount}
@@ -3893,7 +4277,7 @@ export default function App() {
                 ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
                 : 0
             }
-            onOpenMembers={() => setMembersModal({ open: true, initialSearch: '' })}
+            onOpenMembers={() => executeServiceAction({ kind: 'modal', modal: 'members' })}
             isFounder={founderUnlimited}
           />
         </React.Suspense>
@@ -3904,6 +4288,39 @@ export default function App() {
           tabIndex={-1}
           className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
         >
+          {life.progressionRecords?.lastDemotionAlert && (
+            <div
+              className={`p-4 rounded-xl border text-xs flex flex-wrap items-start justify-between gap-3 ${
+                life.progressionRecords.lastDemotionAlert.tier === 'warning'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                  : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+              }`}
+            >
+              <div className="space-y-1 max-w-3xl">
+                <div className="font-bold">
+                  {life.progressionRecords.lastDemotionAlert.tier === 'warning'
+                    ? `Avertissement d’inefficacité (${life.progressionRecords?.inefficiencyPoints || 0}/4 pts avant rétrogradation)`
+                    : 'Rétrogradation académique effectuée — Classes supérieures reverrouillées'}
+                </div>
+                <p>{life.progressionRecords.lastDemotionAlert.reason}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextMeta = {
+                    ...(life.progressionRecords || {}),
+                    lastDemotionAlert: null,
+                  };
+                  setLife({ ...life, progressionRecords: nextMeta });
+                  void safeCloudUpdate({ progressionRecords: nextMeta });
+                }}
+                className="font-semibold underline cursor-pointer shrink-0"
+              >
+                Compris
+              </button>
+            </div>
+          )}
+
           {syncNotice && (
             <div className="p-3 bg-amber-50 dark:bg-[#182235] border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
               <span>{syncNotice}</span>
@@ -4063,11 +4480,31 @@ export default function App() {
               members={presenceMembers}
               isAuthenticated={isCloudSynced}
               currentUid={firebaseUser?.uid}
-              onOpenMembers={(initialSearch = '') =>
-                setMembersModal({ open: true, initialSearch })
-              }
+              onOpenMembers={(initialSearch = '') => {
+                const acc = checkServiceAccess({ kind: 'modal', modal: 'members' }, life, currentStage, {
+                  founderUnlimited,
+                });
+                if (!acc.allowed) {
+                  setSyncNotice(
+                    acc.reason ||
+                      `Fonctionnalité verrouillée pour votre classe actuelle. Débloquée au ${acc.requiredStageTitle}.`
+                  );
+                  return;
+                }
+                setMembersModal({ open: true, initialSearch });
+              }}
               onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
               onOpenTutorView={() => {
+                const acc = checkServiceAccess({ kind: 'modal', modal: 'director' }, life, currentStage, {
+                  founderUnlimited,
+                });
+                if (!acc.allowed) {
+                  setSyncNotice(
+                    acc.reason ||
+                      `Fonctionnalité verrouillée pour votre classe actuelle. Débloquée au ${acc.requiredStageTitle}.`
+                  );
+                  return;
+                }
                 setDirectorInitialTab('tutor');
                 setIsDirectorModalOpen(true);
               }}
@@ -4119,6 +4556,7 @@ export default function App() {
                 currentStage={currentStage}
                 uid={firebaseUser?.uid || 'guest'}
                 initialTab={resourceSubTab}
+                founderUnlimited={founderUnlimited}
                 onAddEnrichment={handleAddEnrichment}
                 onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
                 onSaveNotes={handleSaveNotes}
@@ -4176,9 +4614,14 @@ export default function App() {
                 }
               }}
               onOpenWorkshopsAligned={() => {
+                if (!founderUnlimited && !workshopUnlocked) {
+                  setSyncNotice(
+                    'Terminez d’abord les cours et la pratique d’entreprise du palier pour débloquer ce stage.'
+                  );
+                  return;
+                }
                 setWorkshopsInitialTab('aligned');
-                setPrimaryTab('plus');
-                setPlusService('workshops');
+                executeServiceAction({ kind: 'route', service: 'workshops' });
               }}
               entitlements={serverEntitlements}
               onRequestIdToken={requestFreshIdToken}
@@ -4235,6 +4678,7 @@ export default function App() {
             onClose={() => setIsGlobalSearchOpen(false)}
             life={life}
             currentStage={currentStage}
+            founderUnlimited={founderUnlimited}
             onOpenCourseSession={(stageId, course, sessionIdx) => {
               handleOpenCourseSafely(
                 stageId,
@@ -4246,9 +4690,19 @@ export default function App() {
             onExecuteServiceAction={executeServiceAction}
             members={isCloudSynced ? presenceMembers : []}
             currentUid={firebaseUser?.uid}
-            onOpenMembers={(initialSearch = '') =>
-              setMembersModal({ open: true, initialSearch })
-            }
+            onOpenMembers={(initialSearch = '') => {
+              const acc = checkServiceAccess({ kind: 'modal', modal: 'members' }, life, currentStage, {
+                founderUnlimited,
+              });
+              if (!acc.allowed) {
+                setSyncNotice(
+                  acc.reason ||
+                    `Fonctionnalité verrouillée pour votre classe actuelle. Débloquée au ${acc.requiredStageTitle}.`
+                );
+                return;
+              }
+              setMembersModal({ open: true, initialSearch });
+            }}
             canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
           />
         </React.Suspense>

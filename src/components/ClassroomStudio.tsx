@@ -1588,23 +1588,6 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     scrollToElement(studyTabsTopRef.current);
   };
 
-  const handleOpenSpiralStep = (unit: SpiralMicroStep) => {
-    if (unit.targetTab === 'simulateur') {
-      setReadingGateNotice(null);
-      setSelectedSpiralStep(null);
-      setStudyTab('simulateur');
-      scrollToElement(studyTabsTopRef.current);
-      return;
-    }
-
-    if (unit.targetTab === 'exercices' && isReadingConfirmed) {
-      jumpToExercisesForSpiralStep(unit.id, false);
-      return;
-    }
-
-    setSelectedSpiralStep(unit);
-  };
-
   const canOpenSimulator =
     isPreviousStageReview ||
     isCourseDone ||
@@ -1621,6 +1604,29 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
     }
     setReadingGateNotice(null);
     setStudyTab('exercices');
+  };
+
+  const handleOpenSpiralStep = (unit: SpiralMicroStep) => {
+    if (unit.targetTab === 'simulateur') {
+      if (!canOpenSimulator) {
+        setReadingGateNotice(
+          `Simulateur verrouillé : lisez le cours et atteignez ${requiredDrillsCount}/${drillExercises.length} exercices réussis pour débloquer la pratique appliquée.`
+        );
+        return;
+      }
+      setReadingGateNotice(null);
+      setSelectedSpiralStep(null);
+      setStudyTab('simulateur');
+      scrollToElement(studyTabsTopRef.current);
+      return;
+    }
+
+    if (unit.targetTab === 'exercices' && isReadingConfirmed) {
+      jumpToExercisesForSpiralStep(unit.id, false);
+      return;
+    }
+
+    setSelectedSpiralStep(unit);
   };
 
   const handleOpenSimulatorTab = () => {
@@ -3813,19 +3819,39 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               <span>Précédent</span>
                             </button>
                           )}
-                          {activeDrillIdx < drillExercises.length - 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStep7Report(null);
-                                setActiveDrillIdx(activeDrillIdx + 1);
-                              }}
-                              className="px-3 py-2 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                            >
-                              <span>{isSubmitted ? 'Exercice suivant' : 'Passer sans traiter →'}</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          {activeDrillIdx < drillExercises.length - 1 && (() => {
+                            const canAdvanceToNextDrill =
+                              isSubmitted ||
+                              isSessionDone ||
+                              isPreviousStageReview ||
+                              isCourseDone ||
+                              Boolean(drillSubmitted[activeDrillIdx + 1]);
+                            return (
+                              <button
+                                type="button"
+                                disabled={!canAdvanceToNextDrill}
+                                onClick={() => {
+                                  if (!canAdvanceToNextDrill) return;
+                                  setStep7Report(null);
+                                  setActiveDrillIdx(activeDrillIdx + 1);
+                                }}
+                                title={
+                                  canAdvanceToNextDrill
+                                    ? 'Passer à l’exercice suivant'
+                                    : 'Validez d’abord cet exercice pour débloquer le suivant.'
+                                }
+                                className={`px-3 py-2 border rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                                  canAdvanceToNextDrill
+                                    ? 'bg-white dark:bg-[#111927] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] cursor-pointer'
+                                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#64748B] cursor-not-allowed opacity-70'
+                                }`}
+                              >
+                                {!canAdvanceToNextDrill && <Lock className="w-3 h-3 shrink-0" />}
+                                <span>{canAdvanceToNextDrill ? 'Exercice suivant' : 'Suivant verrouillé'}</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
                     </div>

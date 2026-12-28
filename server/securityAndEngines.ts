@@ -43,20 +43,33 @@ export const ROLE_PERMISSIONS_V2: Record<AdminTeamRole, string[]> = {
     'manage_research',
     'manage_knowledge',
     'manage_partners',
+    'manage_hr',
+    'manage_demotions',
     'dual_approve',
     'view_overview',
     'export_audit',
   ],
-  operations_director: ['manage_operations', 'view_overview'],
-  pedagogical_director: ['manage_pedagogy', 'publish_courses', 'view_overview'],
+  secretary_general: ['manage_operations', 'manage_hr', 'view_overview', 'export_audit'],
+  operations_director: ['manage_operations', 'manage_demotions', 'view_overview'],
+  pedagogical_director: ['manage_pedagogy', 'publish_courses', 'manage_demotions', 'view_overview'],
   exams_certifications: ['manage_exams', 'manage_competitions', 'view_overview'],
-  fraud_analyst: ['manage_fraud', 'review_appeals', 'view_overview'],
+  fraud_analyst: ['manage_fraud', 'review_appeals', 'manage_demotions', 'view_overview'],
   finance_manager: ['manage_controls', 'manage_rules', 'dual_approve', 'view_overview'],
   compliance_officer: ['manage_compliance', 'review_appeals', 'dual_approve', 'view_overview'],
   security_it: ['manage_security', 'export_audit', 'view_overview'],
   research_knowledge: ['manage_research', 'manage_knowledge', 'view_overview'],
   partnerships_dev: ['manage_partners', 'view_overview'],
+  hr_talent_director: ['manage_hr', 'manage_operations', 'view_overview'],
+  quality_accreditation_lead: ['manage_pedagogy', 'review_appeals', 'view_overview'],
+  treasury_budget_controller: ['manage_controls', 'view_overview'],
+  career_placement_director: ['manage_partners', 'view_overview'],
   support_moderator: ['view_overview'],
+  executive_assistant: ['view_overview'],
+  pedagogical_collaborator: ['view_overview'],
+  integrity_junior_investigator: ['view_overview'],
+  hr_recruitment_coordinator: ['view_overview'],
+  community_support_assistant: ['view_overview'],
+  partnerships_scout: ['view_overview'],
 };
 
 /**
@@ -707,6 +720,16 @@ export function build10kFinOpsScenarios(activeUsersTarget: number = 10000) {
  * Les suivants invités pour ce même rôle sont NON PERMANENTS (poids par défaut 5).
  * Le Super Administrateur peut ensuite ajuster librement la pondération (1..100) selon l'efficacité.
  */
+const NON_PERMANENT_ONLY_ROLES = new Set<AdminTeamRole>([
+  'support_moderator',
+  'executive_assistant',
+  'pedagogical_collaborator',
+  'integrity_junior_investigator',
+  'hr_recruitment_coordinator',
+  'community_support_assistant',
+  'partnerships_scout',
+]);
+
 export function assignSeatMetadataForInvite(
   existingMembers: AdminTeamMember[],
   role: Exclude<AdminTeamRole, 'super_admin'>
@@ -714,8 +737,15 @@ export function assignSeatMetadataForInvite(
   const nonRevokedSameRole = existingMembers.filter(
     (m) => m.role === role && m.status !== 'revoked'
   );
-  const hasPermanent = nonRevokedSameRole.some((m) => m.seatType === 'permanent');
   const seatOrder = nonRevokedSameRole.length + 1;
+  if (NON_PERMANENT_ONLY_ROLES.has(role)) {
+    return {
+      seatType: 'non_permanent',
+      seatOrder,
+      defaultVoteWeight: 5,
+    };
+  }
+  const hasPermanent = nonRevokedSameRole.some((m) => m.seatType === 'permanent');
   const seatType: AdminSeatType = !hasPermanent && seatOrder === 1 ? 'permanent' : 'non_permanent';
   return {
     seatType,

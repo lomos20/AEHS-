@@ -54,6 +54,7 @@ interface TutorialProjectHubProps {
   completedTutorialStepIds: string[];
   completedPrepTrainingIds?: string[];
   wealthMilestonesCompleted?: string[];
+  founderUnlimited?: boolean;
   onCompleteTutorialStep: (stepId: string, stageTitle: string, stepTitle: string) => void;
   onCompletePrepTraining?: (prepId: string, stageTitle: string, prepTitle: string) => void;
   onCompleteWealthMilestone?: (wealthId: string, stageTitle: string, wealthTitle: string) => void;
@@ -68,6 +69,7 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
   completedTutorialStepIds,
   completedPrepTrainingIds = [],
   wealthMilestonesCompleted = [],
+  founderUnlimited = false,
   onCompleteTutorialStep,
   onCompletePrepTraining,
   onCompleteWealthMilestone,
@@ -142,9 +144,11 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
 
   const req = getTutorialProjectRequirement(project.stageId, project.stageOrder);
   const compat = checkCompetencyCompatibility(req, fallbackLife);
-  const isCompatible = compat.compatible;
+  const isStageUnlocked = founderUnlimited || unlockedStageIds.includes(project.stageId);
+  const isCompatible = founderUnlimited || compat.compatible;
+  const isProjectUnlocked = isStageUnlocked && isCompatible;
   const isPrepCleared = isStagePrepCompleted(project.stageId, effectivePrepIds);
-  const canInteractWithSteps = isCompatible && (!onCompletePrepTraining || isPrepCleared);
+  const canInteractWithSteps = isProjectUnlocked && (!onCompletePrepTraining || isPrepCleared);
 
   const totalStepsCount = TUTORIAL_PROJECTS.reduce((acc, p) => acc + p.steps.length, 0);
   const completedTotalCount = TUTORIAL_PROJECTS.reduce(
@@ -174,7 +178,15 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
   const stageCompletedSteps = shuffledSteps.filter((s) =>
     completedTutorialStepIds.includes(s.id)
   ).length;
-  const activeStep = shuffledSteps[activeStepIdx] || shuffledSteps[0];
+  const firstUnfinishedStepIdx = shuffledSteps.findIndex(
+    (s) => !completedTutorialStepIds.includes(s.id)
+  );
+  const maxUnlockedStepIdx =
+    founderUnlimited || firstUnfinishedStepIdx === -1
+      ? Math.max(0, shuffledSteps.length - 1)
+      : firstUnfinishedStepIdx;
+  const safeActiveStepIdx = Math.min(activeStepIdx, maxUnlockedStepIdx);
+  const activeStep = shuffledSteps[safeActiveStepIdx] || shuffledSteps[0];
   const chosenIdx = selectedChoices[activeStep.id];
   const isStepSubmitted = Boolean(submittedSteps[activeStep.id]);
   const isStepAlreadyDone = completedTutorialStepIds.includes(activeStep.id);
@@ -542,7 +554,17 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
               </p>
             </div>
 
-            {!isCompatible ? (
+            {!isStageUnlocked ? (
+              <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg space-y-2 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#B45309] dark:text-amber-200 text-xs">
+                  <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
+                  <span>Palier {project.stageOrder} non encore débloqué</span>
+                </div>
+                <p className="text-amber-900/90 dark:text-amber-200 leading-relaxed text-[11px]">
+                  Ce projet tutoriel et ses corrigés restent verrouillés jusqu’à l’ouverture du Palier {project.stageOrder} ({project.stageTitle}).
+                </p>
+              </div>
+            ) : !isCompatible ? (
               <div className="p-3.5 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg space-y-2 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-[#B45309] dark:text-amber-200 text-xs">
                   <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
@@ -570,34 +592,55 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
               </div>
             )}
 
-            {/* Worked Example Model */}
-            <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                <BookOpen className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
-                <span>{project.workedExampleModel.title}</span>
+            {/* Worked Example Model — visible only when project stage & competencies are unlocked */}
+            {isProjectUnlocked ? (
+              <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <BookOpen className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
+                  <span>{project.workedExampleModel.title}</span>
+                </div>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                  {project.workedExampleModel.scenario}
+                </p>
+                <ol className="space-y-2 text-xs">
+                  {project.workedExampleModel.walkthroughSteps.map((stepText, idx) => (
+                    <li
+                      key={idx}
+                      className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg p-2.5 text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed"
+                    >
+                      {stepText}
+                    </li>
+                  ))}
+                </ol>
+                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg p-3 text-xs text-amber-950 dark:text-amber-100 font-medium">
+                  <strong>À retenir du modèle :</strong> {project.workedExampleModel.finalTakeaway}
+                </div>
               </div>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                {project.workedExampleModel.scenario}
-              </p>
-              <ol className="space-y-2 text-xs">
-                {project.workedExampleModel.walkthroughSteps.map((stepText, idx) => (
-                  <li
-                    key={idx}
-                    className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-lg p-2.5 text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed"
-                  >
-                    {stepText}
-                  </li>
-                ))}
-              </ol>
-              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg p-3 text-xs text-amber-950 dark:text-amber-100 font-medium">
-                <strong>À retenir du modèle :</strong> {project.workedExampleModel.finalTakeaway}
+            ) : (
+              <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-4 text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#B45309] shrink-0" />
+                <span>Modèle résolu masqué tant que ce palier et ses prérequis ne sont pas débloqués.</span>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
         {/* Right Column: Mandatory Pre-Training + Interactive 4 Guided Steps & Deliverable (7 cols) */}
         <div className="lg:col-span-7 space-y-5">
+          {!isProjectUnlocked ? (
+            <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-6 space-y-3 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                <Lock className="w-5 h-5 text-[#B45309]" />
+                <span>Atelier du Projet Tutoriel verrouillé — Palier {project.stageOrder}</span>
+              </div>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                {!isStageUnlocked
+                  ? `Atteignez d’abord le Palier ${project.stageOrder} (${project.stageTitle}) pour accéder aux 4 étapes guidées et au livrable de ce projet.`
+                  : `Consolidez d’abord les prérequis requis (${compat.missingRequirements.join(' · ')}) pour débloquer ce projet tutoriel.`}
+              </p>
+            </div>
+          ) : (
+            <>
           {isCompatible && onCompletePrepTraining && !isPrepCleared && (
             <div className="space-y-2.5">
               <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
@@ -632,23 +675,30 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
               <div className="flex items-center gap-1.5">
                 {project.steps.map((st, idx) => {
                   const done = completedTutorialStepIds.includes(st.id);
-                  const active = idx === activeStepIdx;
+                  const stepLocked = !founderUnlimited && idx > maxUnlockedStepIdx && !done;
+                  const active = idx === safeActiveStepIdx;
                   return (
                     <button
                       key={st.id}
                       type="button"
+                      disabled={stepLocked}
+                      title={stepLocked ? `Validez d'abord l'étape ${idx}` : `Étape ${st.stepNumber}`}
                       onClick={() => {
+                        if (stepLocked) return;
                         setActiveStepIdx(idx);
                         setShowHint(false);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                        active
-                          ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors ${
+                        stepLocked
+                          ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#64748B] opacity-60 cursor-not-allowed'
+                          : active
+                          ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] cursor-pointer'
                           : done
-                          ? 'bg-emerald-100 dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-emerald-400'
-                          : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
+                          ? 'bg-emerald-100 dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-emerald-400 cursor-pointer'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
                       }`}
                     >
+                      {stepLocked && <Lock className="w-3 h-3" />}
                       <span>É{st.stepNumber}</span>
                       {done && <Check className="w-3 h-3" />}
                     </button>
@@ -783,11 +833,11 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                 </button>
 
                 <div className="flex items-center gap-2">
-                  {activeStepIdx > 0 && (
+                  {safeActiveStepIdx > 0 && (
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveStepIdx(activeStepIdx - 1);
+                        setActiveStepIdx(safeActiveStepIdx - 1);
                         setShowHint(false);
                       }}
                       className="px-3 py-2 bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
@@ -796,19 +846,34 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
                       <span>Étape préc.</span>
                     </button>
                   )}
-                  {activeStepIdx < project.steps.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveStepIdx(activeStepIdx + 1);
-                        setShowHint(false);
-                      }}
-                      className="px-3 py-2 bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Étape suiv.</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  {safeActiveStepIdx < project.steps.length - 1 && (() => {
+                    const nextIdx = safeActiveStepIdx + 1;
+                    const nextLocked =
+                      !founderUnlimited &&
+                      nextIdx > maxUnlockedStepIdx &&
+                      !completedTutorialStepIds.includes(shuffledSteps[nextIdx]?.id || '');
+                    return (
+                      <button
+                        type="button"
+                        disabled={nextLocked}
+                        title={nextLocked ? 'Validez d’abord cette étape pour débloquer la suivante' : 'Étape suivante'}
+                        onClick={() => {
+                          if (nextLocked) return;
+                          setActiveStepIdx(nextIdx);
+                          setShowHint(false);
+                        }}
+                        className={`px-3 py-2 text-xs font-semibold rounded-lg flex items-center gap-1 ${
+                          nextLocked
+                            ? 'bg-[#EFF3F8] dark:bg-[#182235] text-[#64748B] opacity-60 cursor-not-allowed'
+                            : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                        }`}
+                      >
+                        {nextLocked && <Lock className="w-3 h-3" />}
+                        <span>{nextLocked ? 'Étape suiv. verrouillée' : 'Étape suiv.'}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -905,6 +970,8 @@ export const TutorialProjectHub: React.FC<TutorialProjectHubProps> = ({
               </button>
             </div>
           </form>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -14,8 +14,9 @@ import { VirtualLifeState } from '../types/virtualLife';
 import { ACADEMIC_STAGES } from '../data/curriculumData';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { LaborMarketRadarPanel } from './CompetencyPassportPanel';
+import { AdminPrepAndRecruitmentPanel } from './AdminPrepAndRecruitmentPanel';
 
-export type CareerTab = 'search' | 'analyzer' | 'cv' | 'assessment' | 'roles_reversibles';
+export type CareerTab = 'search' | 'analyzer' | 'cv' | 'assessment' | 'roles_reversibles' | 'admin_career';
 
 interface AssessmentDrill {
   id: string;
@@ -81,8 +82,10 @@ const INTERNATIONAL_ASSESSMENT_DRILLS: AssessmentDrill[] = [
 interface CareerAndJobsHubProps {
   life: VirtualLifeState;
   initialTab?: CareerTab;
+  founderUnlimited?: boolean;
   onNavigateHub: (hub: string) => void;
-  onRequestIdToken?: () => Promise<string | null>;
+  onRequestIdToken?: (forceRefresh?: boolean) => Promise<string | null>;
+  onCompleteAdminPrep?: (prepId: string, title: string, xpReward: number) => Promise<void> | void;
 }
 
 interface SearchedJobItem {
@@ -91,6 +94,8 @@ interface SearchedJobItem {
   location: string;
   contractType: string;
   officialSiteHint: string;
+  officialUrl?: string;
+  eligibilityCriteria?: string[];
   requiredSkills: string[];
   whyMatch: string;
 }
@@ -102,9 +107,18 @@ interface GroundingLink {
 
 interface GapAnalysisResult {
   compliancePct: number;
+  isRecommendableAndCompliant?: boolean;
+  verdictBadge?: string;
+  fetchedOfferUrl?: string;
   matchedSkills: string[];
   missingSkills: string[];
-  recommendedAehsModules: Array<{ title: string; hubTarget: string; reason: string }>;
+  recommendedAehsModules: Array<{
+    title: string;
+    hubTarget: string;
+    stageId?: string;
+    courseId?: string;
+    reason: string;
+  }>;
   actionPlan7Days: string[];
   tailoredCvSummary: string;
   coverLetterDraft: string;
@@ -113,8 +127,10 @@ interface GapAnalysisResult {
 export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
   life,
   initialTab,
+  founderUnlimited = false,
   onNavigateHub,
   onRequestIdToken,
+  onCompleteAdminPrep,
 }) => {
   const [activeTab, setActiveTab] = useState<CareerTab>(initialTab || 'search');
   const [careerRoles, setCareerRoles] = useState<Array<Record<string, any>>>([]);
@@ -153,6 +169,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
   const [queryText, setQueryText] = useState('Comptable Senior / Contrôleur Financier');
   const [sector, setSector] = useState('Banque, Mines, Télécoms, Audit');
   const [location, setLocation] = useState('Kinshasa, Lubumbashi, Afrique');
+  const [officialSiteDomain, setOfficialSiteDomain] = useState('');
   const [searchingJobs, setSearchingJobs] = useState(false);
   const [jobsError, setJobsError] = useState('');
   const [jobsSummary, setJobsSummary] = useState('');
@@ -162,6 +179,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
   // Gap analyzer states
   const [jobTitle, setJobTitle] = useState('Auditeur Financier & Fiscal');
   const [companyName, setCompanyName] = useState('Entreprise Recruteuse');
+  const [offerUrl, setOfferUrl] = useState('');
   const [mandatoryRequirements, setMandatoryRequirements] = useState('');
   const [analyzingGap, setAnalyzingGap] = useState(false);
   const [gapError, setGapError] = useState('');
@@ -188,7 +206,9 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
           query: queryText,
           sector,
           location,
+          officialSiteDomain: officialSiteDomain.trim(),
           stageTitle: currentStage.title,
+          levelId: currentStage.id,
         }),
       });
       const data = await resp.json();
@@ -209,15 +229,19 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
   const handleTransferJobToAnalyzer = (job: SearchedJobItem) => {
     setJobTitle(job.title);
     setCompanyName(job.company);
+    if (job.officialUrl) setOfferUrl(job.officialUrl);
+    const critLine = job.eligibilityCriteria?.length
+      ? `\nCritères d'éligibilité : ${job.eligibilityCriteria.join(', ')}`
+      : '';
     setMandatoryRequirements(
-      `Poste : ${job.title} chez ${job.company} (${job.location})\nCompétences obligatoires : ${job.requiredSkills.join(', ')}\nCritère d'exigibilité : ${job.whyMatch}`
+      `Poste : ${job.title} chez ${job.company} (${job.location})\nCompétences obligatoires : ${job.requiredSkills.join(', ')}${critLine}\nExigence clé : ${job.whyMatch}`
     );
     setActiveTab('analyzer');
   };
 
   const handleAnalyzeGap = async () => {
-    if (!mandatoryRequirements.trim()) {
-      setGapError('Collez les compétences obligatoires exigées par l’entreprise.');
+    if (!mandatoryRequirements.trim() && !offerUrl.trim()) {
+      setGapError('Collez les compétences obligatoires exigées par l’entreprise ou saisissez le lien HTTPS de l’offre.');
       return;
     }
     setAnalyzingGap(true);
@@ -231,6 +255,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
           stageTitle: currentStage.title,
           jobTitle,
           companyName,
+          offerUrl: offerUrl.trim(),
           mandatoryRequirements,
           completedCoursesCount: life.completedCourseIds.length,
           passedJuriesCount: life.passedJuryStageIds.length,
@@ -271,12 +296,13 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl shrink-0">
-            {(['search', 'analyzer', 'cv', 'assessment', 'roles_reversibles'] as const).map((tabKey) => {
+            {(['search', 'analyzer', 'cv', 'assessment', 'admin_career', 'roles_reversibles'] as const).map((tabKey) => {
               const labels: Record<typeof tabKey, string> = {
                 search: 'Offres Officielles',
                 analyzer: 'Conformité CV',
                 cv: 'CV & Portfolio',
                 assessment: 'Assessment Center',
+                admin_career: 'Carrière Administration',
                 roles_reversibles: 'Rôles & Acquis Réversibles',
               };
               return (
@@ -301,7 +327,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
       {activeTab === 'search' && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Poste ou critères recherchés
@@ -332,6 +358,18 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Site officiel entreprise (optionnel)
+                </label>
+                <input
+                  type="text"
+                  placeholder="ex: rawbank.cd, vodacom.cd"
+                  value={officialSiteDomain}
+                  onChange={(e) => setOfficialSiteDomain(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -368,13 +406,30 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                       {job.whyMatch && (
                         <p className="text-xs text-slate-600 dark:text-slate-400">{job.whyMatch}</p>
                       )}
+                      {job.eligibilityCriteria && job.eligibilityCriteria.length > 0 && (
+                        <p className="text-xs text-slate-700 dark:text-slate-300">
+                          <strong>Critères d’éligibilité :</strong> {job.eligibilityCriteria.join(' · ')}
+                        </p>
+                      )}
                       {job.requiredSkills.length > 0 && (
                         <p className="text-xs text-slate-700 dark:text-slate-300">
                           <strong>Exigences :</strong> {job.requiredSkills.join(' · ')}
                         </p>
                       )}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 gap-2">
-                        <span className="text-xs text-slate-500 truncate">{job.officialSiteHint}</span>
+                        {job.officialUrl ? (
+                          <a
+                            href={job.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#0F4C81] dark:text-[#38BDF8] hover:underline truncate"
+                          >
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{job.officialSiteHint}</span>
+                          </a>
+                        ) : (
+                          <span className="text-xs text-slate-500 truncate">{job.officialSiteHint}</span>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleTransferJobToAnalyzer(job)}
@@ -420,7 +475,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
             <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
               Envoyer les Compétences Obligatoires d’une Entreprise
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Intitulé du poste visé
@@ -440,6 +495,18 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Lien officiel de l’offre HTTPS (optionnel)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://entreprise.com/careers/poste"
+                  value={offerUrl}
+                  onChange={(e) => setOfferUrl(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -471,7 +538,7 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
           {gapResult && (
             <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#D9E1EC] dark:border-[#243146]">
-                <div>
+                <div className="space-y-1">
                   <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
                     Audit de conformité pour {jobTitle} — {companyName}
                   </div>
@@ -481,6 +548,17 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
                       {gapResult.compliancePct}%
                     </span>
                   </h3>
+                  {gapResult.verdictBadge && (
+                    <div
+                      className={`inline-block px-3 py-1 rounded-lg text-xs font-bold ${
+                        gapResult.isRecommendableAndCompliant
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                      }`}
+                    >
+                      {gapResult.verdictBadge}
+                    </div>
+                  )}
                 </div>
                 <div className="w-full sm:w-56 h-2.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] overflow-hidden">
                   <div
@@ -879,6 +957,17 @@ export const CareerAndJobsHub: React.FC<CareerAndJobsHubProps> = ({
             ))}
           </div>
         </div>
+      )}
+
+      {activeTab === 'admin_career' && (
+        <AdminPrepAndRecruitmentPanel
+          life={life}
+          founderUnlimited={founderUnlimited}
+          onCompleteAdminPrep={
+            onCompleteAdminPrep || (() => {})
+          }
+          onRequestIdToken={onRequestIdToken}
+        />
       )}
 
       <LaborMarketRadarPanel />

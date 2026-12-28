@@ -160,6 +160,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     currentStage,
     { founderUnlimited }
   );
+  const directorAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'director' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
+  const journalAccess = checkServiceAccess(
+    { kind: 'route', service: 'journal' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
+  const membersAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'members' },
+    life,
+    currentStage,
+    { founderUnlimited }
+  );
 
   const uiMode = getLearnerUIMode(life, currentStage);
   const firstName = life.learnerName.trim().split(' ')[0] || life.learnerName;
@@ -357,11 +375,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               {onOpenTutorView && (
                 <button
                   type="button"
-                  onClick={onOpenTutorView}
-                  className="min-h-[42px] px-3.5 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  disabled={!directorAccess.allowed}
+                  title={directorAccess.allowed ? t.tutorDashboardLabel : directorAccess.reason}
+                  onClick={directorAccess.allowed ? onOpenTutorView : undefined}
+                  className={`min-h-[42px] px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                    directorAccess.allowed
+                      ? 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81]/50 text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                      : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#64748B] opacity-70 cursor-not-allowed'
+                  }`}
                 >
-                  <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
-                  <span>{t.tutorDashboardLabel}</span>
+                  {directorAccess.allowed ? (
+                    <ShieldCheck className="w-4 h-4 text-[#047857] dark:text-emerald-400" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {directorAccess.allowed
+                      ? t.tutorDashboardLabel
+                      : `${t.tutorDashboardLabel} (P.${directorAccess.requiredStageOrder})`}
+                  </span>
                 </button>
               )}
 
@@ -479,7 +511,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
-          disabled={!memoryAccess.allowed}
           onClick={memoryAccess.allowed ? onOpenMemory : onContinueLearning}
           className="p-4 rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] hover:border-[#0F4C81] dark:hover:border-[#38BDF8] text-left transition-colors cursor-pointer space-y-1.5 shadow-xs"
         >
@@ -488,10 +519,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <Clock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8]" />
           </div>
           <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-            7 min · rappel + défi + bilan
+            {memoryAccess.allowed ? '7 min · rappel + défi + bilan' : 'Séance courte du jour'}
           </div>
           <div className="text-xs text-[#475569] dark:text-[#94A3B8] truncate">
-            {dueMemoryCount > 0 ? `${dueMemoryCount} notion(s) utile(s) à consolider` : 'Une progression courte, sans retard'}
+            {memoryAccess.allowed
+              ? dueMemoryCount > 0
+                ? `${dueMemoryCount} notion(s) utile(s) à consolider`
+                : 'Une progression courte, sans retard'
+              : `Continuer ${recentCourse.name} (Rappels espacés au Palier ${memoryAccess.requiredStageOrder})`}
           </div>
         </button>
 
@@ -791,11 +826,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onSelectAction({ kind: 'route', service: 'journal' })}
-                className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer flex items-center gap-1"
+                disabled={!journalAccess.allowed}
+                title={journalAccess.allowed ? 'Tout voir' : journalAccess.reason}
+                onClick={() => {
+                  if (!journalAccess.allowed) return;
+                  onSelectAction({ kind: 'route', service: 'journal' });
+                }}
+                className={`text-xs font-semibold flex items-center gap-1 ${
+                  journalAccess.allowed
+                    ? 'text-[#0F4C81] dark:text-[#38BDF8] hover:underline cursor-pointer'
+                    : 'text-[#64748B] opacity-70 cursor-not-allowed'
+                }`}
               >
-                <span>Tout voir</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {!journalAccess.allowed && <Lock className="w-3 h-3" />}
+                <span>
+                  {journalAccess.allowed
+                    ? 'Tout voir'
+                    : `Palier ${journalAccess.requiredStageOrder} requis`}
+                </span>
+                {journalAccess.allowed && <ArrowRight className="w-3.5 h-3.5" />}
               </button>
             </div>
 
@@ -889,10 +938,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 shadow-xs space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  <Users className="w-4 h-4 text-[#047857] dark:text-emerald-400 shrink-0" />
+                  {membersAccess.allowed ? (
+                    <Users className="w-4 h-4 text-[#047857] dark:text-emerald-400 shrink-0" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-[#64748B] shrink-0" />
+                  )}
                   <span>Membres en ligne</span>
                 </div>
-                {isAuthenticated && (
+                {membersAccess.allowed && isAuthenticated && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] dark:text-emerald-400 tabular-nums">
                     <span className="w-2 h-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
                     {members.filter((m) => isPresenceOnline(m, presenceNowMs)).length}
@@ -900,7 +953,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 )}
               </div>
 
-              {!isAuthenticated ? (
+              {!membersAccess.allowed ? (
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                  {membersAccess.reason}
+                </p>
+              ) : !isAuthenticated ? (
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                   Connectez-vous avec Google pour voir les autres membres en ligne et les rechercher par nom.
                 </p>
@@ -980,11 +1037,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
               <button
                 type="button"
-                onClick={() => onOpenMembers(memberSearch)}
-                className="w-full py-2 px-3 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                disabled={!membersAccess.allowed}
+                onClick={membersAccess.allowed ? () => onOpenMembers(memberSearch) : undefined}
+                className={`w-full py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                  membersAccess.allowed
+                    ? 'bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer'
+                    : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#64748B] opacity-70 cursor-not-allowed'
+                }`}
               >
-                <span>Voir tous les membres</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {!membersAccess.allowed && <Lock className="w-3.5 h-3.5" />}
+                <span>
+                  {membersAccess.allowed
+                    ? 'Voir tous les membres'
+                    : `Verrouillé · Palier ${membersAccess.requiredStageOrder} requis`}
+                </span>
+                {membersAccess.allowed && <ArrowRight className="w-3.5 h-3.5" />}
               </button>
             </div>
           )}

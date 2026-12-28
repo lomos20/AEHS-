@@ -18,7 +18,7 @@ import {
 import { AcademicStage } from '../data/curriculumData';
 import { VirtualLifeState } from '../types/virtualLife';
 import { LiveJuryLaunchConfig } from './InternshipsHub';
-import { checkServiceAccess } from '../config/navigationConfig';
+import { checkServiceAccess, checkStageThresholdAccess } from '../config/navigationConfig';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { ActiveExerciseWorkbench } from './ActiveExerciseWorkbench';
 import {
@@ -209,6 +209,20 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
     currentStage,
     { founderUnlimited }
   );
+  const blitzAccess = checkStageThresholdAccess(
+    3,
+    'AEHS Blitz & Fiabilité des Jurys',
+    life,
+    currentStage,
+    founderUnlimited
+  );
+  const qpucPracticeAccess = checkStageThresholdAccess(
+    4,
+    'Questions pour un Champion AEHS (Entraînement libre)',
+    life,
+    currentStage,
+    founderUnlimited
+  );
   const canLaunchStageJury = Boolean(juryUnlocked || juryMet);
   const stagePenalties = (life.progressionRecords?.stagePenalties || []).filter(
     (p) => p.stageId === currentStage.id
@@ -279,40 +293,66 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {RDC_MOCK_EXAMS.map((exam) => (
-            <div
-              key={exam.code}
-              className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-4 flex flex-col justify-between gap-3"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-extrabold text-[#0F4C81] dark:text-[#38BDF8]">
-                    {exam.code}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                    {exam.durationMinutes} min · {exam.questions.length} Q.
-                  </span>
-                </div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                  {exam.levelLabel}
-                </h3>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                  {exam.subtitle}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveMockExam(exam)}
-                aria-label={`${t.rdcMockExamLaunchLabel} ${exam.code}`}
-                className="w-full min-h-[38px] px-3 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          {RDC_MOCK_EXAMS.map((exam) => {
+            const examAccess = checkStageThresholdAccess(
+              exam.minStageOrder,
+              exam.code,
+              life,
+              currentStage,
+              founderUnlimited
+            );
+            return (
+              <div
+                key={exam.code}
+                className={`rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] p-4 flex flex-col justify-between gap-3 ${
+                  !examAccess.allowed ? 'opacity-80' : ''
+                }`}
               >
-                <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>
-                  {t.rdcMockExamLaunchLabel} {exam.code}
-                </span>
-              </button>
-            </div>
-          ))}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-extrabold text-[#0F4C81] dark:text-[#38BDF8]">
+                      {exam.code}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                      {exam.durationMinutes} min · {exam.questions.length} Q.
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {exam.levelLabel}
+                  </h3>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                    {examAccess.allowed ? exam.subtitle : `Verrouillé · Débloqué au ${examAccess.requiredStageTitle}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!examAccess.allowed}
+                  onClick={() => {
+                    if (!examAccess.allowed) return;
+                    setActiveMockExam(exam);
+                  }}
+                  title={examAccess.allowed ? `${t.rdcMockExamLaunchLabel} ${exam.code}` : examAccess.reason}
+                  aria-label={`${t.rdcMockExamLaunchLabel} ${exam.code}`}
+                  className={`w-full min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${
+                    examAccess.allowed
+                      ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
+                      : 'bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#64748B] cursor-not-allowed'
+                  }`}
+                >
+                  {examAccess.allowed ? (
+                    <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {examAccess.allowed
+                      ? `${t.rdcMockExamLaunchLabel} ${exam.code}`
+                      : `Palier ${exam.minStageOrder} requis`}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -778,14 +818,30 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setShowBlitz((v) => !v)}
-            className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+            disabled={!blitzAccess.allowed}
+            title={blitzAccess.allowed ? 'AEHS Blitz 5 min' : blitzAccess.reason}
+            onClick={() => {
+              if (!blitzAccess.allowed) return;
+              setShowBlitz((v) => !v);
+            }}
+            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 ${
+              blitzAccess.allowed
+                ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#64748B] cursor-not-allowed opacity-75'
+            }`}
           >
-            {showBlitz ? 'Masquer AEHS Blitz' : 'Lancer AEHS Blitz (5 min)'}
+            {!blitzAccess.allowed && <Lock className="w-3.5 h-3.5" />}
+            <span>
+              {!blitzAccess.allowed
+                ? `Verrouillé · Palier ${blitzAccess.requiredStageOrder} requis`
+                : showBlitz
+                ? 'Masquer AEHS Blitz'
+                : 'Lancer AEHS Blitz (5 min)'}
+            </span>
           </button>
         </div>
 
-        {showBlitz && <ActiveExerciseWorkbench defaultMode="blitz" />}
+        {blitzAccess.allowed && showBlitz && <ActiveExerciseWorkbench defaultMode="blitz" />}
       </section>
 
       {/* SECTION 4: ÉCONOMIE DE MÉRITE AEHS */}
@@ -938,13 +994,25 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           </div>
           <button
             type="button"
+            disabled={!qpucPracticeAccess.allowed}
+            title={qpucPracticeAccess.allowed ? 'S’entraîner librement' : qpucPracticeAccess.reason}
             onClick={() => {
+              if (!qpucPracticeAccess.allowed) return;
               setActiveQpucEdition(null);
               setQpucOpen(true);
             }}
-            className="px-4 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+              qpucPracticeAccess.allowed
+                ? 'bg-[#B45309] hover:bg-[#92400E] text-white cursor-pointer'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#64748B] cursor-not-allowed opacity-75'
+            }`}
           >
-            S’entraîner librement
+            {!qpucPracticeAccess.allowed && <Lock className="w-3.5 h-3.5" />}
+            <span>
+              {qpucPracticeAccess.allowed
+                ? 'S’entraîner librement'
+                : `Verrouillé · Palier ${qpucPracticeAccess.requiredStageOrder} requis`}
+            </span>
           </button>
         </div>
 
@@ -1036,11 +1104,23 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                   </div>
 
                   <div className="space-y-2 pt-1">
-                    {!reg ? (
+                    {!reg ? (() => {
+                      const requiredOrder = Math.max(1, Number(ed.minStageOrder || 1));
+                      const edStageAccess = checkStageThresholdAccess(
+                        requiredOrder,
+                        ed.title || 'Compétition AEHS',
+                        life,
+                        currentStage,
+                        founderUnlimited
+                      );
+                      return (
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
+                          disabled={!edStageAccess.allowed}
+                          title={edStageAccess.allowed ? 'Vérifier éligibilité & S’inscrire' : edStageAccess.reason}
                           onClick={async () => {
+                            if (!edStageAccess.allowed) return;
                             const token = onRequestIdToken ? await onRequestIdToken() : null;
                             if (!token) {
                               setCompNotice('Connectez-vous avec Google pour vous inscrire à un concours.');
@@ -1069,9 +1149,18 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                             );
                             await loadCompetitions();
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
+                          className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 ${
+                            edStageAccess.allowed
+                              ? 'bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white cursor-pointer'
+                              : 'bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#64748B] cursor-not-allowed opacity-75'
+                          }`}
                         >
-                          Vérifier éligibilité &amp; S’inscrire
+                          {!edStageAccess.allowed && <Lock className="w-3.5 h-3.5" />}
+                          <span>
+                            {edStageAccess.allowed
+                              ? 'Vérifier éligibilité & S’inscrire'
+                              : `Palier ${requiredOrder} requis`}
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -1085,7 +1174,8 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                           Classement ({ed.completedAttemptsCount || 0})
                         </button>
                       </div>
-                    ) : (
+                      );
+                    })() : (
                       <div className="space-y-2 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-[#047857] dark:text-emerald-300">

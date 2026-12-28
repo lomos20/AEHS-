@@ -457,6 +457,7 @@ export type SubscriptionTier = 'gratuit' | 'badge_bleu' | 'premium';
  */
 export type AdminTeamRole =
   | 'super_admin'
+  | 'secretary_general'
   | 'operations_director'
   | 'pedagogical_director'
   | 'exams_certifications'
@@ -466,20 +467,41 @@ export type AdminTeamRole =
   | 'security_it'
   | 'research_knowledge'
   | 'partnerships_dev'
-  | 'support_moderator';
+  | 'hr_talent_director'
+  | 'quality_accreditation_lead'
+  | 'treasury_budget_controller'
+  | 'career_placement_director'
+  | 'support_moderator'
+  | 'executive_assistant'
+  | 'pedagogical_collaborator'
+  | 'integrity_junior_investigator'
+  | 'hr_recruitment_coordinator'
+  | 'community_support_assistant'
+  | 'partnerships_scout';
 
 export const ADMIN_TEAM_ROLE_LABELS: Record<AdminTeamRole, string> = {
-  super_admin: '1. Super Admin — Fondateur',
-  operations_director: '2. Direction des opérations',
-  pedagogical_director: '3. Direction pédagogique',
-  exams_certifications: '4. Examens et certifications',
-  fraud_analyst: '5. Discipline et intégrité (Analyste Anti-Fraude)',
-  finance_manager: '6. Direction financière (Finance & Réserve)',
-  compliance_officer: '7. Conformité et protection (Pays & Mineurs)',
-  security_it: '8. Sécurité et informatique',
-  research_knowledge: '9. Recherche et connaissances',
-  partnerships_dev: '10. Partenariats et développement',
-  support_moderator: 'Support & Modération (Rôle technique)',
+  super_admin: '1. Super Admin — Fondateur (Bureau)',
+  operations_director: '2. Direction des opérations (Permanent · Bureau)',
+  pedagogical_director: '3. Direction pédagogique (Permanent · Bureau)',
+  exams_certifications: '4. Examens et certifications (Permanent)',
+  fraud_analyst: '5. Discipline et intégrité — Analyste Anti-Fraude (Permanent)',
+  finance_manager: '6. Direction financière — Finance & Réserve (Permanent · Bureau)',
+  compliance_officer: '7. Conformité et protection — Pays & Mineurs (Permanent · Bureau)',
+  security_it: '8. Sécurité et informatique (Permanent · Bureau)',
+  research_knowledge: '9. Recherche et connaissances (Permanent)',
+  partnerships_dev: '10. Partenariats et développement (Permanent)',
+  secretary_general: 'Secrétaire Général(e) de l’Académie (Permanent · Bureau)',
+  hr_talent_director: 'Direction RH, Recrutement & Carrières (Permanent · Bureau)',
+  quality_accreditation_lead: 'Direction Qualité, Audits & Accréditation (Permanent)',
+  treasury_budget_controller: 'Contrôleur Trésorerie, Paie & Équilibre (Permanent)',
+  career_placement_director: 'Direction Insertion Professionnelle & Offres Réelles (Permanent)',
+  support_moderator: 'Support & Modération (Non Permanent · Sans salaire fixe)',
+  executive_assistant: 'Assistant(e) Exécutif(ve) du Bureau (Non Permanent · Sans salaire fixe)',
+  pedagogical_collaborator: 'Collaborateur(trice) Pédagogique & Tutorat (Non Permanent · Sans salaire fixe)',
+  integrity_junior_investigator: 'Enquêteur(trice) Junior Intégrité & Surveillance (Non Permanent · Sans salaire fixe)',
+  hr_recruitment_coordinator: 'Coordinateur(trice) Recrutement & Dossiers CV (Non Permanent · Sans salaire fixe)',
+  community_support_assistant: 'Assistant(e) Support & Modération Communauté (Non Permanent · Sans salaire fixe)',
+  partnerships_scout: 'Chargé(e) de Veille Entreprises & Offres Officielles (Non Permanent · Sans salaire fixe)',
 };
 
 export interface InstitutionalResponsibilitySpec {

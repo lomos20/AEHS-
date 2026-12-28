@@ -22,6 +22,7 @@ import {
 import { TutorialProjectHub } from './TutorialProjectHub';
 import { TUTORIAL_PROJECTS } from '../data/tutorialProjectsData';
 import { WealthAndPrepTrainingPanel } from './WealthAndPrepTrainingPanel';
+import { AdminPrepAndRecruitmentPanel } from './AdminPrepAndRecruitmentPanel';
 import { VirtualLifeState } from '../types/virtualLife';
 import {
   STAGE_WORKSHOP_REQUIREMENTS,
@@ -67,11 +68,14 @@ interface InternshipsHubProps {
   passedJuryStageIds: string[];
   completedPrepTrainingIds?: string[];
   wealthMilestonesCompleted?: string[];
-  initialTab?: 'tutorial' | 'aligned' | 'beyond';
+  initialTab?: 'tutorial' | 'aligned' | 'beyond' | 'admin_prep';
+  founderUnlimited?: boolean;
   onCompleteWorkshop: (workshopId: string, stageTitle: string) => void;
   onCompleteTutorialStep: (stepId: string, stageTitle: string, stepTitle: string) => void;
   onCompletePrepTraining?: (prepId: string, stageTitle: string, prepTitle: string) => void;
   onCompleteWealthMilestone?: (wealthId: string, stageTitle: string, wealthTitle: string) => void;
+  onCompleteAdminPrep?: (prepId: string, title: string, xpReward: number) => Promise<void> | void;
+  onRequestIdToken?: (forceRefresh?: boolean) => Promise<string | null>;
   onLaunchLiveJury: (config: LiveJuryLaunchConfig) => void;
   onOpenEloquence?: () => void;
 }
@@ -88,10 +92,13 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
   completedPrepTrainingIds = [],
   wealthMilestonesCompleted = [],
   initialTab = 'tutorial',
+  founderUnlimited = false,
   onCompleteWorkshop,
   onCompleteTutorialStep,
   onCompletePrepTraining,
   onCompleteWealthMilestone,
+  onCompleteAdminPrep,
+  onRequestIdToken,
   onLaunchLiveJury,
   onOpenEloquence,
 }) => {
@@ -109,7 +116,7 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
   const canAccessBeyond = effectiveStageOrder >= 9;
   const canAccessEloquence = effectiveStageOrder >= 5;
 
-  const [hubTab, setHubTab] = useState<'tutorial' | 'aligned' | 'beyond'>(() =>
+  const [hubTab, setHubTab] = useState<'tutorial' | 'aligned' | 'beyond' | 'admin_prep'>(() =>
     initialTab === 'beyond' && !canAccessBeyond ? 'aligned' : initialTab
   );
   const [activeStage, setActiveStage] = useState<AcademicStage | null>(null);
@@ -468,10 +475,50 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
               Missions d’État{canAccessBeyond ? ' (Hors programme)' : ' (Palier 9 requis)'}
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setHubTab('admin_prep')}
+            className={`px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              hubTab === 'admin_prep'
+                ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" />
+            <span>Prépa &amp; Carrière Admin</span>
+          </button>
         </div>
       </div>
 
-      {hubTab === 'tutorial' ? (
+      {hubTab === 'admin_prep' ? (
+        <AdminPrepAndRecruitmentPanel
+          life={
+            life ||
+            ({
+              learnerName,
+              age: learnerAge,
+              currentStageId,
+              unlockedStageIds,
+              completedWorkshopIds,
+              completedCourseIds: [],
+              completedPracticeIds: [],
+              completedSessionIds: [],
+              passedJuryStageIds,
+              completedPrepTrainingIds: effectivePrepIds,
+              skills: { langage: 20, logique: 20, economie: 15, social: 15 },
+              journal: [],
+            } as unknown as VirtualLifeState)
+          }
+          founderUnlimited={founderUnlimited}
+          onCompleteAdminPrep={
+            onCompleteAdminPrep ||
+            ((prepId, title) => {
+              onCompletePrepTraining?.(prepId, 'Préparation Administration', title);
+            })
+          }
+          onRequestIdToken={onRequestIdToken}
+        />
+      ) : hubTab === 'tutorial' ? (
         <TutorialProjectHub
           life={life}
           learnerName={learnerName}

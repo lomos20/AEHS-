@@ -231,6 +231,75 @@ export function getRequiredStageOrderForResourceTab(tab: ResourceSubTab): number
   return 8; // 'library' (SYSCOHADA Révisé classes 1-9 & Lois OHADA/DGI)
 }
 
+export type ExtendedResourceTab = ResourceSubTab | 'knowledge_center' | 'research';
+
+export function getRequiredStageOrderForExtendedResourceTab(tab: ExtendedResourceTab): number {
+  if (tab === 'knowledge_center') return 3;
+  if (tab === 'research') return 7;
+  return getRequiredStageOrderForResourceTab(tab);
+}
+
+export function checkExtendedResourceTabAccess(
+  tab: ExtendedResourceTab,
+  life: VirtualLifeState,
+  currentStage?: AcademicStage,
+  founderUnlimited?: boolean
+): ServiceAccessResult {
+  if (tab === 'library' || tab === 'documents' || tab === 'notebook') {
+    return checkResourceSubTabAccess(tab, life, currentStage, founderUnlimited);
+  }
+  const effectiveOrder = getEffectiveStageOrder(life, currentStage);
+  const requiredStageOrder = getRequiredStageOrderForExtendedResourceTab(tab);
+  const requiredStageTitle = getStageLabelByOrder(requiredStageOrder);
+  if (founderUnlimited) {
+    return { allowed: true, requiredStageOrder, requiredStageTitle };
+  }
+  if (effectiveOrder < requiredStageOrder) {
+    const label =
+      tab === 'knowledge_center'
+        ? 'AEHS Knowledge Center'
+        : 'Recherche & Livres Académiques';
+    return {
+      allowed: false,
+      requiredStageOrder,
+      requiredStageTitle,
+      reason: `« ${label} » se débloque au ${requiredStageTitle}. Poursuivez vos séances actuelles pour y accéder.`,
+    };
+  }
+  return {
+    allowed: true,
+    requiredStageOrder,
+    requiredStageTitle,
+  };
+}
+
+export function checkStageThresholdAccess(
+  requiredStageOrder: number,
+  featureLabel: string,
+  life: VirtualLifeState,
+  currentStage?: AcademicStage,
+  founderUnlimited?: boolean
+): ServiceAccessResult {
+  const effectiveOrder = getEffectiveStageOrder(life, currentStage);
+  const requiredStageTitle = getStageLabelByOrder(requiredStageOrder);
+  if (founderUnlimited) {
+    return { allowed: true, requiredStageOrder, requiredStageTitle };
+  }
+  if (effectiveOrder < requiredStageOrder) {
+    return {
+      allowed: false,
+      requiredStageOrder,
+      requiredStageTitle,
+      reason: `« ${featureLabel} » est verrouillé pour votre classe actuelle (${currentStage?.title || `Palier ${effectiveOrder}`}). Débloqué au ${requiredStageTitle}.`,
+    };
+  }
+  return {
+    allowed: true,
+    requiredStageOrder,
+    requiredStageTitle,
+  };
+}
+
 export function checkResourceSubTabAccess(
   tab: ResourceSubTab,
   life: VirtualLifeState,
@@ -286,6 +355,12 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
     if (action.tab === 'ressources') {
       return getRequiredStageOrderForResourceTab(action.resourceTab || 'library');
     }
+    if (action.tab === 'etudier' && action.studyView) {
+      if (action.studyView === 'paliers' || action.studyView === 'tutoriel' || action.studyView === 'archives') {
+        return 2;
+      }
+      return 1;
+    }
     return 1;
   }
   if (action.kind === 'route') {
@@ -293,9 +368,10 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
       case 'overview':
       case 'aicoach':
       case 'workshops':
+        return 1;
       case 'journal':
       case 'paliers':
-        return 1;
+        return 2;
       case 'labs_langues':
         return 6;
       case 'labs_sciences':
@@ -333,10 +409,11 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
     case 'diagnostic':
     case 'audit':
       return 1;
-    case 'members':
     case 'vision_ia':
+      return 2;
+    case 'members':
     case 'coworking_study':
-      return 1;
+      return 3;
     case 'memory':
     case 'weekly_quiz':
       return 4;
@@ -586,7 +663,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Photos de cahiers, résolutions mathématiques & bilans SYSCOHADA',
         iconName: 'Camera',
         action: { kind: 'modal', modal: 'vision_ia' },
-        minStageOrder: 1,
+        minStageOrder: 2,
         tone: 'cyan',
       },
     ],
@@ -636,7 +713,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Projets tutoriels guidés de la Maternelle au Doctorat',
         iconName: 'Layers',
         action: { kind: 'primary', tab: 'etudier', studyView: 'tutoriel' },
-        minStageOrder: 1,
+        minStageOrder: 2,
         tone: 'cyan',
       },
       {
@@ -784,7 +861,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Voir les apprenants inscrits, leur statut en ligne et rechercher par nom',
         iconName: 'Users',
         action: { kind: 'modal', modal: 'members' },
-        minStageOrder: 1,
+        minStageOrder: 3,
         tone: 'emerald',
       },
       {
@@ -793,7 +870,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Minuteur synchronisé 25 min, espaces par palier scolaire et wiki collaboratif',
         iconName: 'Users',
         action: { kind: 'modal', modal: 'coworking_study' },
-        minStageOrder: 1,
+        minStageOrder: 3,
         tone: 'indigo',
       },
       {
@@ -845,7 +922,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Vue complète de la Maternelle au Doctorat & Carrière',
         iconName: 'GraduationCap',
         action: { kind: 'primary', tab: 'etudier', studyView: 'paliers' },
-        minStageOrder: 1,
+        minStageOrder: 2,
         tone: 'slate',
       },
       {
@@ -854,7 +931,7 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
         subtitle: 'Chronologie complète des séances, jurys et réalisations',
         iconName: 'Calendar',
         action: { kind: 'route', service: 'journal' },
-        minStageOrder: 1,
+        minStageOrder: 2,
         tone: 'slate',
       },
       {

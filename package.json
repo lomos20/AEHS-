@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/aehs.test.ts tests/assessmentEngine.test.ts tests/masterSpec.test.ts tests/e2eFlows.test.ts tests/contentConsistency.test.ts tests/competitionsAndVotes.test.ts",
+    "test": "tsx --test tests/aehs.test.ts tests/assessmentEngine.test.ts tests/masterSpec.test.ts tests/e2eFlows.test.ts tests/contentConsistency.test.ts tests/competitionsAndVotes.test.ts tests/governanceAndDemotion.test.ts",
     "audit:content": "tsx scripts/audit-content.ts",
     "content:validate": "tsx scripts/content-validate.ts",
     "cap:sync": "cap sync android",

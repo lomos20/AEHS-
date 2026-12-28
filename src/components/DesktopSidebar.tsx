@@ -9,6 +9,7 @@ import {
   Home,
   LayoutGrid,
   Library,
+  Lock,
   Moon,
   SlidersHorizontal,
   Sun,
@@ -17,7 +18,12 @@ import {
   User as UserIcon,
   Users,
 } from 'lucide-react';
-import { PrimaryTabId, ServiceActionId } from '../config/navigationConfig';
+import {
+  checkServiceAccess,
+  PrimaryTabId,
+  ServiceActionId,
+} from '../config/navigationConfig';
+import { ACADEMIC_STAGES, AcademicStage } from '../data/curriculumData';
 import { getLocalizedPrimaryTabs } from '../utils/i18n';
 import { useI18n } from '../contexts/I18nContext';
 import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
@@ -29,6 +35,7 @@ interface DesktopSidebarProps {
   onSelectTab: (tab: PrimaryTabId) => void;
   onSelectAction: (action: ServiceActionId) => void;
   life: VirtualLifeState;
+  currentStage?: AcademicStage;
   currentStageTitle: string;
   stageProgressPct: number;
   challengesBadgeCount?: number;
@@ -55,6 +62,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onSelectTab,
   onSelectAction,
   life,
+  currentStage,
   currentStageTitle,
   stageProgressPct,
   challengesBadgeCount = 0,
@@ -71,6 +79,40 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   const localizedTabs = getLocalizedPrimaryTabs(language);
   const clock = getRealTimeClockSummary(life.timeZone);
   const safeAvatar = sanitizePhotoUrl(life.photoUrl);
+  const resolvedStage =
+    currentStage ||
+    ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) ||
+    ACADEMIC_STAGES[0];
+  const paliersAccess = checkServiceAccess(
+    { kind: 'primary', tab: 'etudier', studyView: 'paliers' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const coachAccess = checkServiceAccess(
+    { kind: 'primary', tab: 'etudier', studyView: 'coach' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const workshopsAccess = checkServiceAccess(
+    { kind: 'route', service: 'workshops' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const journalAccess = checkServiceAccess(
+    { kind: 'route', service: 'journal' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const membersAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'members' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
 
   return (
     <aside
@@ -173,50 +215,139 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           )}
           <button
             type="button"
-            onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' })}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+            disabled={!paliersAccess.allowed}
+            title={paliersAccess.allowed ? t.navStages16 : paliersAccess.reason}
+            onClick={() => {
+              if (!paliersAccess.allowed) return;
+              onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'paliers' });
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              paliersAccess.allowed
+                ? 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] cursor-pointer'
+                : 'text-[#64748B] dark:text-[#64748B] opacity-70 cursor-not-allowed'
+            }`}
           >
-            <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
-            <span className="truncate">{t.navStages16}</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              {paliersAccess.allowed ? (
+                <GraduationCap className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">{t.navStages16}</span>
+            </span>
+            {!paliersAccess.allowed && (
+              <span className="font-mono text-[10px] shrink-0">P.{paliersAccess.requiredStageOrder}</span>
+            )}
           </button>
           <button
             type="button"
-            onClick={() => onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' })}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+            disabled={!coachAccess.allowed}
+            title={coachAccess.allowed ? t.navAiMentor : coachAccess.reason}
+            onClick={() => {
+              if (!coachAccess.allowed) return;
+              onSelectAction({ kind: 'primary', tab: 'etudier', studyView: 'coach' });
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              coachAccess.allowed
+                ? 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] cursor-pointer'
+                : 'text-[#64748B] dark:text-[#64748B] opacity-70 cursor-not-allowed'
+            }`}
           >
-            <Bot className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
-            <span className="truncate">{t.navAiMentor}</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              {coachAccess.allowed ? (
+                <Bot className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">{t.navAiMentor}</span>
+            </span>
+            {!coachAccess.allowed && (
+              <span className="font-mono text-[10px] shrink-0">P.{coachAccess.requiredStageOrder}</span>
+            )}
           </button>
           <button
             type="button"
-            onClick={() => onSelectAction({ kind: 'route', service: 'workshops' })}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+            disabled={!workshopsAccess.allowed}
+            title={workshopsAccess.allowed ? t.navWorkshops : workshopsAccess.reason}
+            onClick={() => {
+              if (!workshopsAccess.allowed) return;
+              onSelectAction({ kind: 'route', service: 'workshops' });
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              workshopsAccess.allowed
+                ? 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] cursor-pointer'
+                : 'text-[#64748B] dark:text-[#64748B] opacity-70 cursor-not-allowed'
+            }`}
           >
-            <Briefcase className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
-            <span className="truncate">{t.navWorkshops}</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              {workshopsAccess.allowed ? (
+                <Briefcase className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">{t.navWorkshops}</span>
+            </span>
+            {!workshopsAccess.allowed && (
+              <span className="font-mono text-[10px] shrink-0">P.{workshopsAccess.requiredStageOrder}</span>
+            )}
           </button>
           <button
             type="button"
-            onClick={() => onSelectAction({ kind: 'route', service: 'journal' })}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+            disabled={!journalAccess.allowed}
+            title={journalAccess.allowed ? t.navJournal : journalAccess.reason}
+            onClick={() => {
+              if (!journalAccess.allowed) return;
+              onSelectAction({ kind: 'route', service: 'journal' });
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              journalAccess.allowed
+                ? 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] cursor-pointer'
+                : 'text-[#64748B] dark:text-[#64748B] opacity-70 cursor-not-allowed'
+            }`}
           >
-            <Calendar className="w-4 h-4 text-[#475467] dark:text-[#94A3B8] shrink-0" />
-            <span className="truncate">{t.navJournal}</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              {journalAccess.allowed ? (
+                <Calendar className="w-4 h-4 text-[#475467] dark:text-[#94A3B8] shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">{t.navJournal}</span>
+            </span>
+            {!journalAccess.allowed && (
+              <span className="font-mono text-[10px] shrink-0">P.{journalAccess.requiredStageOrder}</span>
+            )}
           </button>
           {onOpenMembers && (
             <button
               type="button"
-              onClick={onOpenMembers}
-              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+              disabled={!membersAccess.allowed}
+              title={membersAccess.allowed ? t.navCohortOnline : membersAccess.reason}
+              onClick={() => {
+                if (!membersAccess.allowed) return;
+                onOpenMembers();
+              }}
+              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                membersAccess.allowed
+                  ? 'text-[#101828] dark:text-[#F1F5F9] hover:bg-[#F7F8FA] dark:hover:bg-[#182235] cursor-pointer'
+                  : 'text-[#64748B] dark:text-[#64748B] opacity-70 cursor-not-allowed'
+              }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <Users className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+                {membersAccess.allowed ? (
+                  <Users className="w-4 h-4 text-[#047857] dark:text-[#10B981] shrink-0" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span className="truncate">{t.navCohortOnline}</span>
               </span>
-              {onlineMembersCount > 0 && (
-                <span className="font-mono text-[11px] font-bold text-[#047857] dark:text-[#10B981] tabular-nums shrink-0">
-                  {onlineMembersCount}
-                </span>
+              {!membersAccess.allowed ? (
+                <span className="font-mono text-[10px] shrink-0">P.{membersAccess.requiredStageOrder}</span>
+              ) : (
+                onlineMembersCount > 0 && (
+                  <span className="font-mono text-[11px] font-bold text-[#047857] dark:text-[#10B981] tabular-nums shrink-0">
+                    {onlineMembersCount}
+                  </span>
+                )
               )}
             </button>
           )}

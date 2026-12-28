@@ -15,6 +15,7 @@ export interface RdcMockExamDefinition {
   title: string;
   subtitle: string;
   levelLabel: string;
+  minStageOrder: number;
   targetStageIds: string[];
   durationMinutes: number;
   passingPercent: number;
@@ -30,6 +31,7 @@ export const RDC_MOCK_EXAMS: RdcMockExamDefinition[] = [
     title: 'ENAFEP · Examen National de Fin d’Études Primaires',
     subtitle: 'Épreuve blanche chronométrée — Français, Mathématiques & Culture Générale',
     levelLabel: 'Fin primaire (Paliers 5–6)',
+    minStageOrder: 5,
     targetStageIds: ['stage_p2', 'stage_p3'],
     durationMinutes: 25,
     passingPercent: 50,
@@ -122,6 +124,7 @@ export const RDC_MOCK_EXAMS: RdcMockExamDefinition[] = [
     title: 'TENAFEP · Test National de Fin d’Études Primaires',
     subtitle: 'Épreuve blanche chronométrée — Mathématiques, Langues & Éveil scientifique',
     levelLabel: '6e primaire (Palier 6)',
+    minStageOrder: 6,
     targetStageIds: ['stage_p3'],
     durationMinutes: 30,
     passingPercent: 50,
@@ -209,6 +212,7 @@ export const RDC_MOCK_EXAMS: RdcMockExamDefinition[] = [
     title: 'EXETAT · Examen d’État (Humanités RDC)',
     subtitle: 'Épreuve blanche chronométrée — Mathématiques, Économie/SYSCOHADA, Français & Sciences',
     levelLabel: 'Secondaire / Humanités (Paliers 8–10)',
+    minStageOrder: 8,
     targetStageIds: ['stage_s2', 'stage_s3', 'stage_u0'],
     durationMinutes: 40,
     passingPercent: 50,

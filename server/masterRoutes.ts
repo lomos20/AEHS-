@@ -61,6 +61,7 @@ import {
   saveInviteToFirestore,
   saveTeamMemberToFirestore,
 } from './services/adminFirestoreSync.ts';
+import { attachGovernanceExtensionRoutes } from './routes/adminGovernanceExtensions.ts';
 
 export interface VerifiedClaimsShape {
   uid: string;
@@ -88,6 +89,7 @@ export interface MasterRouterDeps {
 }
 
 const ALL_DELEGABLE_ROLES = new Set<Exclude<AdminTeamRole, 'super_admin'>>([
+  'secretary_general',
   'operations_director',
   'pedagogical_director',
   'exams_certifications',
@@ -97,7 +99,17 @@ const ALL_DELEGABLE_ROLES = new Set<Exclude<AdminTeamRole, 'super_admin'>>([
   'security_it',
   'research_knowledge',
   'partnerships_dev',
+  'hr_talent_director',
+  'quality_accreditation_lead',
+  'treasury_budget_controller',
+  'career_placement_director',
   'support_moderator',
+  'executive_assistant',
+  'pedagogical_collaborator',
+  'integrity_junior_investigator',
+  'hr_recruitment_coordinator',
+  'community_support_assistant',
+  'partnerships_scout',
 ]);
 
 export function createMasterRouter(deps: MasterRouterDeps): express.Router {
@@ -2868,6 +2880,17 @@ Réponds STRICTEMENT en JSON :
     });
     await storeManager.enqueueSave();
     return res.json({ success: true, sponsor });
+  });
+
+  attachGovernanceExtensionRoutes(router, {
+    storeManager,
+    superAdminAllowlist,
+    allDelegableRoles: ALL_DELEGABLE_ROLES,
+    verifyFirebaseIdToken,
+    cleanString,
+    checkAiRateLimit,
+    runGeminiInteraction,
+    appendAuditLog,
   });
 
   return router;

@@ -7,6 +7,7 @@ import {
   Home,
   LayoutGrid,
   Library,
+  Lock,
   Search,
   ShieldCheck,
   Timer,
@@ -17,12 +18,14 @@ import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
 import { sanitizePhotoUrl } from '../firebase';
 import { ProfileMenu } from './ProfileMenu';
 import { BrandLogo } from './BrandLogo';
-import { PrimaryTabId } from '../config/navigationConfig';
+import { checkServiceAccess, PrimaryTabId } from '../config/navigationConfig';
+import { ACADEMIC_STAGES, AcademicStage } from '../data/curriculumData';
 import { getLocalizedPrimaryTabs } from '../utils/i18n';
 import { useI18n } from '../contexts/I18nContext';
 
 interface TopHeaderProps {
   life: VirtualLifeState;
+  currentStage?: AcademicStage;
   currentStageTitle: string;
   activeTab: PrimaryTabId;
   onSelectTab: (tab: PrimaryTabId) => void;
@@ -58,6 +61,7 @@ const CENTER_TAB_ICONS: Record<PrimaryTabId, React.ComponentType<{ className?: s
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   life,
+  currentStage,
   currentStageTitle,
   activeTab,
   onSelectTab,
@@ -87,6 +91,28 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const safeAvatar = sanitizePhotoUrl(life.photoUrl);
+  const resolvedStage =
+    currentStage ||
+    ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) ||
+    ACADEMIC_STAGES[0];
+  const visionAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'vision_ia' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const coworkingAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'coworking_study' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
+  const directorAccess = checkServiceAccess(
+    { kind: 'modal', modal: 'director' },
+    life,
+    resolvedStage,
+    { founderUnlimited: isFounder }
+  );
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -220,24 +246,42 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           {onOpenVisionModal && (
             <button
               type="button"
-              onClick={onOpenVisionModal}
-              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label={t.visionShortcutAria}
-              title={t.visionShortcutAria}
+              disabled={!visionAccess.allowed}
+              onClick={visionAccess.allowed ? onOpenVisionModal : undefined}
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                visionAccess.allowed
+                  ? 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] cursor-pointer'
+                  : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#94A3B8] opacity-60 cursor-not-allowed'
+              }`}
+              aria-label={visionAccess.allowed ? t.visionShortcutAria : visionAccess.reason}
+              title={visionAccess.allowed ? t.visionShortcutAria : visionAccess.reason}
             >
-              <Camera className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              {visionAccess.allowed ? (
+                <Camera className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              ) : (
+                <Lock className="w-3.5 h-3.5" />
+              )}
             </button>
           )}
 
           {onOpenCoworkingModal && (
             <button
               type="button"
-              onClick={onOpenCoworkingModal}
-              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label={t.coworkingShortcutAria}
-              title={t.coworkingShortcutAria}
+              disabled={!coworkingAccess.allowed}
+              onClick={coworkingAccess.allowed ? onOpenCoworkingModal : undefined}
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                coworkingAccess.allowed
+                  ? 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] cursor-pointer'
+                  : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#94A3B8] opacity-60 cursor-not-allowed'
+              }`}
+              aria-label={coworkingAccess.allowed ? t.coworkingShortcutAria : coworkingAccess.reason}
+              title={coworkingAccess.allowed ? t.coworkingShortcutAria : coworkingAccess.reason}
             >
-              <Timer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              {coworkingAccess.allowed ? (
+                <Timer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              ) : (
+                <Lock className="w-3.5 h-3.5" />
+              )}
             </button>
           )}
 
@@ -297,7 +341,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   onOpenAccessibility();
                 }}
                 onOpenGuidedTour={onOpenGuidedTour}
-                onOpenTutorView={onOpenTutorView}
+                onOpenTutorView={directorAccess.allowed ? onOpenTutorView : undefined}
                 onOpenAboutFeedback={onOpenAboutFeedback}
                 onToggleTheme={onToggleTheme}
                 onLinkGoogle={() => {

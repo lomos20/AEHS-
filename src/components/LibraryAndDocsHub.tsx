@@ -59,13 +59,19 @@ import {
   SyscohadaClassNumber,
 } from '../data/syscohadaPlanComptable';
 import { searchContextualDictionary } from '../data/contextualDictionary';
-import { checkResourceSubTabAccess, ResourceSubTab } from '../config/navigationConfig';
+import {
+  checkExtendedResourceTabAccess,
+  checkResourceSubTabAccess,
+  ExtendedResourceTab,
+  ResourceSubTab,
+} from '../config/navigationConfig';
 
 interface LibraryAndDocsHubProps {
   life: VirtualLifeState;
   currentStage?: AcademicStage;
   uid: string;
-  initialTab?: 'library' | 'documents' | 'notebook' | 'knowledge_center';
+  initialTab?: 'library' | 'documents' | 'notebook' | 'knowledge_center' | 'research';
+  founderUnlimited?: boolean;
   onAddEnrichment: (item: CurriculumEnrichment) => void;
   onUpdateEnrichmentStatus: (id: string, status: CurriculumEnrichment['validationStatus']) => void;
   onSaveNotes: (notes: NotebookNote[]) => void;
@@ -78,31 +84,48 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
   currentStage,
   uid,
   initialTab,
+  founderUnlimited = false,
   onAddEnrichment,
   onUpdateEnrichmentStatus,
   onSaveNotes,
   onManualSyncOffline,
   onRequestIdToken,
 }) => {
-  const libraryAccess = checkResourceSubTabAccess('library', life, currentStage);
-  const documentsAccess = checkResourceSubTabAccess('documents', life, currentStage);
-  const notebookAccess = checkResourceSubTabAccess('notebook', life, currentStage);
+  const libraryAccess = checkResourceSubTabAccess('library', life, currentStage, founderUnlimited);
+  const documentsAccess = checkResourceSubTabAccess('documents', life, currentStage, founderUnlimited);
+  const notebookAccess = checkResourceSubTabAccess('notebook', life, currentStage, founderUnlimited);
+  const knowledgeCenterAccess = checkExtendedResourceTabAccess(
+    'knowledge_center',
+    life,
+    currentStage,
+    founderUnlimited
+  );
+  const researchAccess = checkExtendedResourceTabAccess(
+    'research',
+    life,
+    currentStage,
+    founderUnlimited
+  );
 
-  const tabAccessMap: Record<ResourceSubTab | 'knowledge_center' | 'research', ReturnType<typeof checkResourceSubTabAccess>> = {
+  const tabAccessMap: Record<ExtendedResourceTab, ReturnType<typeof checkResourceSubTabAccess>> = {
     library: libraryAccess,
     documents: documentsAccess,
     notebook: notebookAccess,
-    knowledge_center: { allowed: true, reason: '', requiredStageOrder: 1, requiredStageTitle: 'Palier 1 · 1re Année Maternelle' },
-    research: { allowed: true, reason: '', requiredStageOrder: 1, requiredStageTitle: 'Palier 1 · 1re Année Maternelle' },
+    knowledge_center: knowledgeCenterAccess,
+    research: researchAccess,
   };
 
-  const firstUnlockedTab: ResourceSubTab | 'knowledge_center' | 'research' = notebookAccess.allowed
+  const firstUnlockedTab: ExtendedResourceTab = notebookAccess.allowed
     ? 'notebook'
     : documentsAccess.allowed
     ? 'documents'
-    : 'knowledge_center';
+    : knowledgeCenterAccess.allowed
+    ? 'knowledge_center'
+    : researchAccess.allowed
+    ? 'research'
+    : 'library';
 
-  const [activeTab, setActiveTab] = useState<'library' | 'documents' | 'notebook' | 'knowledge_center' | 'research'>(() => {
+  const [activeTab, setActiveTab] = useState<ExtendedResourceTab>(() => {
     const requested = initialTab || firstUnlockedTab;
     return tabAccessMap[requested]?.allowed ? requested : firstUnlockedTab;
   });
@@ -167,10 +190,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
   useEffect(() => {
     refreshOfflineState();
-    if (activeTab === 'knowledge_center') {
+    if (activeTab === 'knowledge_center' && knowledgeCenterAccess.allowed) {
       void refreshKnowledgeCenter();
     }
-  }, [activeTab, life.notebookNotes?.length]);
+  }, [activeTab, life.notebookNotes?.length, knowledgeCenterAccess.allowed]);
 
   useEffect(() => {
     const candidate = initialTab || activeTab;
@@ -179,7 +202,14 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
     } else if (tabAccessMap[firstUnlockedTab].allowed) {
       setActiveTab(firstUnlockedTab);
     }
-  }, [initialTab, libraryAccess.allowed, documentsAccess.allowed, notebookAccess.allowed]);
+  }, [
+    initialTab,
+    libraryAccess.allowed,
+    documentsAccess.allowed,
+    notebookAccess.allowed,
+    knowledgeCenterAccess.allowed,
+    researchAccess.allowed,
+  ]);
 
   // Document upload & enrichment state
   const [selectedStageId, setSelectedStageId] = useState(life.currentStageId || 'stage_u1');
@@ -517,27 +547,47 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('knowledge_center')}
-              className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'knowledge_center'
-                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              disabled={!knowledgeCenterAccess.allowed}
+              onClick={knowledgeCenterAccess.allowed ? () => setActiveTab('knowledge_center') : undefined}
+              title={knowledgeCenterAccess.allowed ? 'Knowledge Center' : knowledgeCenterAccess.reason}
+              className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 ${
+                !knowledgeCenterAccess.allowed
+                  ? 'text-[#475569] dark:text-[#94A3B8] cursor-not-allowed opacity-70'
+                  : activeTab === 'knowledge_center'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs cursor-pointer'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] cursor-pointer'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Knowledge Center</span>
+              {knowledgeCenterAccess.allowed ? (
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">
+                Knowledge Center{!knowledgeCenterAccess.allowed ? ` (P.${knowledgeCenterAccess.requiredStageOrder})` : ''}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('research')}
-              className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'research'
-                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              disabled={!researchAccess.allowed}
+              onClick={researchAccess.allowed ? () => setActiveTab('research') : undefined}
+              title={researchAccess.allowed ? 'Recherche & Livres' : researchAccess.reason}
+              className={`min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors truncate flex items-center justify-center gap-1.5 ${
+                !researchAccess.allowed
+                  ? 'text-[#475569] dark:text-[#94A3B8] cursor-not-allowed opacity-70'
+                  : activeTab === 'research'
+                  ? 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] shadow-2xs cursor-pointer'
+                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] cursor-pointer'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Recherche &amp; Livres</span>
+              {researchAccess.allowed ? (
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">
+                Recherche &amp; Livres{!researchAccess.allowed ? ` (P.${researchAccess.requiredStageOrder})` : ''}
+              </span>
             </button>
           </div>
         </div>
@@ -605,7 +655,11 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 3 · 3e Maternelle</div>
+              <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Knowledge Center</div>
+            </div>
             <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
               <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 4 · 1re & 2e Primaire</div>
               <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Cahier Personnel Intelligent</div>
@@ -613,6 +667,10 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
             <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
               <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 6 · 5e & 6e Primaire</div>
               <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Lecture & Enrichissement PDF / DOCX IA</div>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
+              <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 7 · Cycle d’Orientation</div>
+              <div className="text-[#0F172A] dark:text-[#F1F5F9] font-semibold">Recherche & Livres Académiques</div>
             </div>
             <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-1">
               <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">Palier 8 · 3e & 4e Humanités</div>
@@ -896,7 +954,9 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
                   }}
                   className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]"
                 >
-                  {ACADEMIC_STAGES.map((st) => (
+                  {ACADEMIC_STAGES.filter(
+                    (st) => founderUnlimited || !currentStage || st.order <= currentStage.order
+                  ).map((st) => (
                     <option key={st.id} value={st.id}>
                       {st.title} ({st.ageLabel})
                     </option>
@@ -1305,7 +1365,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
         </div>
       )}
 
-      {activeTab === 'knowledge_center' && (
+      {activeTab === 'knowledge_center' && knowledgeCenterAccess.allowed && (
         <div className="space-y-4 text-xs">
           <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-5 space-y-4 shadow-xs">
             <div>
@@ -1532,7 +1592,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
         </div>
       )}
 
-      {activeTab === 'research' && (
+      {activeTab === 'research' && researchAccess.allowed && (
         <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du module de recherche..." />}>
           <AcademicResearchPanel />
         </React.Suspense>

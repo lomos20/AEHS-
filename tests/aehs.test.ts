@@ -18,12 +18,15 @@ import {
   canAccessAdminCategory,
   checkBeyondMissionsAccess,
   checkCourseSequentialAccess,
+  checkExtendedResourceTabAccess,
   checkResourceSubTabAccess,
   checkServiceAccess,
+  checkStageThresholdAccess,
   getStageCycleLabel,
   isCourseValidated,
   sanitizeTabFromUrl,
 } from '../src/config/navigationConfig.ts';
+import { RDC_MOCK_EXAMS } from '../src/data/rdcMockExams.ts';
 import {
   SYSCOHADA_CLASS_LABELS,
   SYSCOHADA_REVISED_ACCOUNTS,
@@ -607,6 +610,53 @@ describe('Déblocage Progressif des Fonctionnalités par Palier / Classe', () =>
     const l3Life = makeDummyLife({ currentStageId: 'stage_u3', unlockedStageIds: ['stage_u3'], age: 21, realAgeYears: 21, isMinorProtected: false });
     assert.equal(checkServiceAccess({ kind: 'route', service: 'republic' }, l3Life, l3Stage).allowed, true);
     assert.equal(checkServiceAccess({ kind: 'modal', modal: 'portfolio' }, l3Life, l3Stage).allowed, true);
+  });
+
+  it('différencie strictement les verrouillages entre 1re Maternelle (Palier 1), 2e Maternelle (Palier 2), 3e Maternelle (Palier 3) et Primaire (Palier 4+)', () => {
+    const m1Stage = { ...makeStage('maternelle'), id: 'stage_m1', order: 1 };
+    const m1Life = makeDummyLife({ currentStageId: 'stage_m1', unlockedStageIds: ['stage_m1'], age: 3, realAgeYears: 3, isMinorProtected: true });
+
+    const m2Stage = { ...makeStage('maternelle'), id: 'stage_m2', order: 2 };
+    const m2Life = makeDummyLife({ currentStageId: 'stage_m2', unlockedStageIds: ['stage_m1', 'stage_m2'], age: 4, realAgeYears: 4, isMinorProtected: true });
+
+    const m3Stage = { ...makeStage('maternelle'), id: 'stage_m3', order: 3 };
+    const m3Life = makeDummyLife({ currentStageId: 'stage_m3', unlockedStageIds: ['stage_m1', 'stage_m2', 'stage_m3'], age: 5, realAgeYears: 5, isMinorProtected: true });
+
+    // Palier 1 : Scanner Visuel IA, Journal, Parcours/Paliers, Tutoriel, Archives, Membres et Coworking sont verrouillés
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'vision_ia' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'route', service: 'journal' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'route', service: 'paliers' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'primary', tab: 'etudier', studyView: 'tutoriel' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'primary', tab: 'etudier', studyView: 'archives' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'members' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'coworking_study' }, m1Life, m1Stage).allowed, false);
+    assert.equal(checkExtendedResourceTabAccess('knowledge_center', m1Life, m1Stage).allowed, false);
+
+    // Palier 2 (2e Maternelle) : débloque Scanner Visuel, Journal, Paliers, Tutoriel, Archives — mais Membres, Coworking et Centre de Savoir restent verrouillés
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'vision_ia' }, m2Life, m2Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'route', service: 'journal' }, m2Life, m2Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'route', service: 'paliers' }, m2Life, m2Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'primary', tab: 'etudier', studyView: 'tutoriel' }, m2Life, m2Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'primary', tab: 'etudier', studyView: 'archives' }, m2Life, m2Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'members' }, m2Life, m2Stage).allowed, false);
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'coworking_study' }, m2Life, m2Stage).allowed, false);
+    assert.equal(checkExtendedResourceTabAccess('knowledge_center', m2Life, m2Stage).allowed, false);
+
+    // Palier 3 (3e Maternelle) : débloque Membres, Coworking, Centre de Savoir et Blitz — mais Notebook/QPUC/Research/Université Permanente restent verrouillés
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'members' }, m3Life, m3Stage).allowed, true);
+    assert.equal(checkServiceAccess({ kind: 'modal', modal: 'coworking_study' }, m3Life, m3Stage).allowed, true);
+    assert.equal(checkExtendedResourceTabAccess('knowledge_center', m3Life, m3Stage).allowed, true);
+    assert.equal(checkStageThresholdAccess(3, 'Blitz AEHS', m3Life, m3Stage).allowed, true);
+    assert.equal(checkExtendedResourceTabAccess('notebook', m3Life, m3Stage).allowed, false);
+    assert.equal(checkExtendedResourceTabAccess('research', m3Life, m3Stage).allowed, false);
+    assert.equal(checkStageThresholdAccess(4, 'QPUC Entraînement', m3Life, m3Stage).allowed, false);
+    assert.equal(checkStageThresholdAccess(11, 'Université Permanente', m3Life, m3Stage).allowed, false);
+
+    // Examens blancs RDC & Recherche scientifique : seuils progressifs
+    assert.equal(RDC_MOCK_EXAMS.find((e) => e.code === 'ENAFEP')?.minStageOrder, 5);
+    assert.equal(RDC_MOCK_EXAMS.find((e) => e.code === 'TENAFEP')?.minStageOrder, 6);
+    assert.equal(RDC_MOCK_EXAMS.find((e) => e.code === 'EXETAT')?.minStageOrder, 8);
+    assert.equal(checkExtendedResourceTabAccess('research', m3Life, m3Stage).requiredStageOrder, 7);
   });
 });
 

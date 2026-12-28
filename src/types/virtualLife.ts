@@ -298,10 +298,25 @@ export interface JuryArchiveRecord {
 export interface StagePenaltyRecord {
   id: string;
   stageId: string;
-  type: 'jury_fail' | 'jury_abandon' | 'exam_fail';
+  type: 'jury_fail' | 'jury_abandon' | 'exam_fail' | 'mandatory_revision_fail' | 'quiz_fail';
   pointsPenalty: number;
   energyPenalty: number;
   reason: string;
+  createdAtIso: string;
+}
+
+export interface DemotionEventRecord {
+  id: string;
+  fromStageId: string;
+  fromStageTitle: string;
+  toStageId: string;
+  toStageTitle: string;
+  tier: 'standard' | 'severe' | 'admin_decision';
+  inefficiencyPointsAtDemotion: number;
+  triggeredCriteria: string[];
+  reason: string;
+  triggeredBy: 'system_rules' | 'admin';
+  actorEmail?: string;
   createdAtIso: string;
 }
 
@@ -326,6 +341,19 @@ export interface ProgressionRecordsMeta {
   completedEntryDiagnosticStageIds?: string[];
   entryDiagnosticScores?: Record<string, number>;
   stagePenalties?: StagePenaltyRecord[];
+  inefficiencyPoints?: number;
+  consecutiveFailures?: number;
+  demotionHistory?: DemotionEventRecord[];
+  historicalValidatedStageIds?: string[];
+  completedAdminPrepIds?: string[];
+  lastDemotionAlert?: {
+    id: string;
+    fromStageId: string;
+    toStageId: string;
+    tier: 'warning' | 'standard' | 'severe' | 'admin_decision';
+    reason: string;
+    createdAtIso: string;
+  } | null;
   weeklyAutoReports?: WeeklyAutoReportEntry[];
   lastAutoWeekKey?: string;
 }
