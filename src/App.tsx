@@ -58,9 +58,9 @@ import {
   AEHS_SCRATCH_VERSION,
 } from './firebase';
 import { createEnterpriseFromTemplate } from './data/enterpriseTemplates';
-import { LandingPage } from './components/LandingPage';
-import { OnboardingScreen } from './components/OnboardingScreen';
-import { ClassroomStudio } from './components/ClassroomStudio';
+const LandingPage = React.lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
+const OnboardingScreen = React.lazy(() => import('./components/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
+const ClassroomStudio = React.lazy(() => import('./components/ClassroomStudio').then((m) => ({ default: m.ClassroomStudio })));
 import type { LiveJuryLaunchConfig } from './components/InternshipsHub';
 import { SecurityShield } from './components/SecurityShield';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
@@ -88,20 +88,21 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import type { ProfessionalToolTab } from './components/ProfessionalToolsHub';
 import type { CareerTab } from './components/CareerAndJobsHub';
 import type { LabTab } from './components/LabsAndGroupHub';
-import { AccessibilityDrawer } from './components/AccessibilityDrawer';
-import { TopHeader } from './components/TopHeader';
+const AccessibilityDrawer = React.lazy(() => import('./components/AccessibilityDrawer').then((m) => ({ default: m.AccessibilityDrawer })));
+const TopHeader = React.lazy(() => import('./components/TopHeader').then((m) => ({ default: m.TopHeader })));
 import { BrandLogo } from './components/BrandLogo';
-import { MobileNavigation } from './components/MobileNavigation';
-import { PrivacyConsentBanner } from './components/PrivacyConsentBanner';
-import { LearningFeedbackPrompt } from './components/LearningFeedbackPrompt';
-import { DesktopSidebar } from './components/DesktopSidebar';
-import { GlobalSearch } from './components/GlobalSearch';
-import { NotificationCenter, AcademicNotificationItem } from './components/NotificationCenter';
-import { HomeDashboard } from './components/HomeDashboard';
-import { StudyHubView } from './components/StudyHubView';
-import { ChallengesHub } from './components/ChallengesHub';
-import { ExploreServicesHub } from './components/ExploreServicesHub';
-import { AiCoachTab } from './components/AiCoachTab';
+const MobileNavigation = React.lazy(() => import('./components/MobileNavigation').then((m) => ({ default: m.MobileNavigation })));
+const PrivacyConsentBanner = React.lazy(() => import('./components/PrivacyConsentBanner').then((m) => ({ default: m.PrivacyConsentBanner })));
+const LearningFeedbackPrompt = React.lazy(() => import('./components/LearningFeedbackPrompt').then((m) => ({ default: m.LearningFeedbackPrompt })));
+const DesktopSidebar = React.lazy(() => import('./components/DesktopSidebar').then((m) => ({ default: m.DesktopSidebar })));
+const GlobalSearch = React.lazy(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })));
+const NotificationCenter = React.lazy(() => import('./components/NotificationCenter').then((m) => ({ default: m.NotificationCenter })));
+import type { AcademicNotificationItem } from './components/NotificationCenter';
+const HomeDashboard = React.lazy(() => import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
+const StudyHubView = React.lazy(() => import('./components/StudyHubView').then((m) => ({ default: m.StudyHubView })));
+const ChallengesHub = React.lazy(() => import('./components/ChallengesHub').then((m) => ({ default: m.ChallengesHub })));
+const ExploreServicesHub = React.lazy(() => import('./components/ExploreServicesHub').then((m) => ({ default: m.ExploreServicesHub })));
+const AiCoachTab = React.lazy(() => import('./components/AiCoachTab').then((m) => ({ default: m.AiCoachTab })));
 
 const StageTransitionExam = React.lazy(() => import('./components/StageTransitionExam').then((m) => ({ default: m.StageTransitionExam })));
 const InternshipsHub = React.lazy(() => import('./components/InternshipsHub').then((m) => ({ default: m.InternshipsHub })));
@@ -1471,7 +1472,9 @@ export default function App() {
       <>
         <SecurityShield />
         <OfflineIndicator />
-        <PrivacyConsentBanner />
+        <React.Suspense fallback={null}>
+          <PrivacyConsentBanner />
+        </React.Suspense>
         <React.Suspense fallback={<LoadingSkeleton label="Chargement du portail d’administration..." />}>
           <AdminCentralPortal
             isAuthenticated={Boolean(firebaseUser)}
@@ -1527,24 +1530,26 @@ export default function App() {
       <>
         <SecurityShield />
         <OfflineIndicator />
-        <LandingPage
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onLogin={() => handleGoogleSignIn('login')}
-          onRegister={() => handleGoogleSignIn('register')}
-          onStartGuest={handleStartGuestMode}
-          onOpenVerifyCert={() =>
-            setHonorsModal({
-              open: true,
-              tab: 'verify',
-              certCode: honorsModal.certCode,
-              portfolioUsername: '',
-            })
-          }
-          onOpenAboutModal={(tab) => setAboutModal({ open: true, tab })}
-          authLoading={authLoading}
-          authError={authError}
-        />
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’accueil AEHS..." />}>
+          <LandingPage
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onLogin={() => handleGoogleSignIn('login')}
+            onRegister={() => handleGoogleSignIn('register')}
+            onStartGuest={handleStartGuestMode}
+            onOpenVerifyCert={() =>
+              setHonorsModal({
+                open: true,
+                tab: 'verify',
+                certCode: honorsModal.certCode,
+                portfolioUsername: '',
+              })
+            }
+            onOpenAboutModal={(tab) => setAboutModal({ open: true, tab })}
+            authLoading={authLoading}
+            authError={authError}
+          />
+        </React.Suspense>
         {honorsModal.open && (
           <React.Suspense fallback={<LoadingSkeleton />}>
             <HonorsAndVerifyModal
@@ -1575,33 +1580,35 @@ export default function App() {
       <>
         <SecurityShield />
         <OfflineIndicator />
-        <OnboardingScreen
-          key={firebaseUser?.uid || 'guest_onboarding'}
-          initialName={firebaseUser?.displayName || ''}
-          userEmail={firebaseUser?.email || null}
-          authIntent={authIntent}
-          isGoogleAuthenticated={Boolean(firebaseUser && firebaseUser.emailVerified)}
-          isGuestMode={isGuestMode}
-          onStartLife={handleStartLife}
-          onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
-          onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
-          onStartGuestMode={handleStartGuestMode}
-          onBackToLanding={() => {
-            setIsGuestMode(false);
-            setAuthIntent(null);
-            authIntentRef.current = null;
-            setAuthError(null);
-            if (!life && firebaseUser) {
-              signOutUser().catch(() => {});
-              setFirebaseUser(null);
-            }
-            setViewState('landing');
-          }}
-          authLoading={authLoading}
-          authError={authError}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-        />
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’inscription..." />}>
+          <OnboardingScreen
+            key={firebaseUser?.uid || 'guest_onboarding'}
+            initialName={firebaseUser?.displayName || ''}
+            userEmail={firebaseUser?.email || null}
+            authIntent={authIntent}
+            isGoogleAuthenticated={Boolean(firebaseUser && firebaseUser.emailVerified)}
+            isGuestMode={isGuestMode}
+            onStartLife={handleStartLife}
+            onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
+            onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
+            onStartGuestMode={handleStartGuestMode}
+            onBackToLanding={() => {
+              setIsGuestMode(false);
+              setAuthIntent(null);
+              authIntentRef.current = null;
+              setAuthError(null);
+              if (!life && firebaseUser) {
+                signOutUser().catch(() => {});
+                setFirebaseUser(null);
+              }
+              setViewState('landing');
+            }}
+            authLoading={authLoading}
+            authError={authError}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+          />
+        </React.Suspense>
       </>
     );
   }
@@ -3586,11 +3593,13 @@ export default function App() {
     switch (plusService) {
       case 'aicoach':
         return (
-          <AiCoachTab
-            life={life}
-            currentStage={currentStage}
-            onRewardCoins={handleRewardCoins}
-          />
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du coach IA..." />}>
+            <AiCoachTab
+              life={life}
+              currentStage={currentStage}
+              onRewardCoins={handleRewardCoins}
+            />
+          </React.Suspense>
         );
       case 'labs_sciences':
       case 'labs_langues':
@@ -3815,69 +3824,79 @@ export default function App() {
         watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS (Mode Découverte)'}`}
       />
       <OfflineIndicator />
-      <LearningFeedbackPrompt />
+      <React.Suspense fallback={null}>
+        <LearningFeedbackPrompt />
+      </React.Suspense>
 
       {/* Atelier 3-Zone Top Header */}
-      <TopHeader
-        life={life}
-        currentStageTitle={currentStage.title}
-        activeTab={primaryTab}
-        onSelectTab={handleSelectPrimaryTab}
-        challengesBadgeCount={challengesBadgeCount}
-        unreadNotificationsCount={notifications.length}
-        isCloudSynced={isCloudSynced}
-        theme={theme}
-        onOpenSearch={() => setIsGlobalSearchOpen(true)}
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
-        onOpenProfileModal={() => setIsProfileOpen(true)}
-        onOpenAccessibility={() => setIsAccessibilityOpen(true)}
-        onToggleTheme={handleToggleTheme}
-        onLinkGoogle={() => handleGoogleSignIn('register')}
-        onSignOut={handleSignOut}
-        onNavigateHome={() => handleSelectPrimaryTab('accueil')}
-        isFounder={founderUnlimited}
-        canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
-        onOpenAdminDashboard={() => {
-          if (!serverEntitlements.canAccessAdminDashboard) return;
-          setIsAdminPortalRoute(true);
-          setIsAdminDashboardOpen(true);
-        }}
-        onOpenVisionModal={() => setIsVisionModalOpen(true)}
-        onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
-        onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
-        onOpenTutorView={() => {
-          setDirectorInitialTab('tutor');
-          setIsDirectorModalOpen(true);
-        }}
-        onOpenAboutFeedback={(tab = 'feedback') => setAboutModal({ open: true, tab })}
-      />
+      <React.Suspense
+        fallback={
+          <div className="h-15 bg-white/95 dark:bg-[#111927]/95 border-b border-[#E2E6EC] dark:border-[#1F2A3C]" />
+        }
+      >
+        <TopHeader
+          life={life}
+          currentStageTitle={currentStage.title}
+          activeTab={primaryTab}
+          onSelectTab={handleSelectPrimaryTab}
+          challengesBadgeCount={challengesBadgeCount}
+          unreadNotificationsCount={notifications.length}
+          isCloudSynced={isCloudSynced}
+          theme={theme}
+          onOpenSearch={() => setIsGlobalSearchOpen(true)}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onOpenProfileModal={() => setIsProfileOpen(true)}
+          onOpenAccessibility={() => setIsAccessibilityOpen(true)}
+          onToggleTheme={handleToggleTheme}
+          onLinkGoogle={() => handleGoogleSignIn('register')}
+          onSignOut={handleSignOut}
+          onNavigateHome={() => handleSelectPrimaryTab('accueil')}
+          isFounder={founderUnlimited}
+          canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
+          onOpenAdminDashboard={() => {
+            if (!serverEntitlements.canAccessAdminDashboard) return;
+            setIsAdminPortalRoute(true);
+            setIsAdminDashboardOpen(true);
+          }}
+          onOpenVisionModal={() => setIsVisionModalOpen(true)}
+          onOpenCoworkingModal={() => setIsCoworkingModalOpen(true)}
+          onOpenGuidedTour={() => setIsGuidedTourOpen(true)}
+          onOpenTutorView={() => {
+            setDirectorInitialTab('tutor');
+            setIsDirectorModalOpen(true);
+          }}
+          onOpenAboutFeedback={(tab = 'feedback') => setAboutModal({ open: true, tab })}
+        />
+      </React.Suspense>
 
       <div className="flex-1 flex min-w-0">
         {/* Atelier Campus Sidebar Rail */}
-        <DesktopSidebar
-          activeTab={primaryTab}
-          onSelectTab={handleSelectPrimaryTab}
-          onSelectAction={executeServiceAction}
-          life={life}
-          currentStageTitle={currentStage.title}
-          stageProgressPct={stageProgressPct}
-          challengesBadgeCount={challengesBadgeCount}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onOpenAccessibility={() => setIsAccessibilityOpen(true)}
-          onOpenProfile={() => setIsProfileOpen(true)}
-          onOpenProgressTab={() => {
-            setHomeSubTab('progress');
-            handleSelectPrimaryTab('accueil');
-          }}
-          onlineMembersCount={
-            isCloudSynced
-              ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
-              : 0
-          }
-          onOpenMembers={() => setMembersModal({ open: true, initialSearch: '' })}
-          isFounder={founderUnlimited}
-        />
+        <React.Suspense fallback={null}>
+          <DesktopSidebar
+            activeTab={primaryTab}
+            onSelectTab={handleSelectPrimaryTab}
+            onSelectAction={executeServiceAction}
+            life={life}
+            currentStageTitle={currentStage.title}
+            stageProgressPct={stageProgressPct}
+            challengesBadgeCount={challengesBadgeCount}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onOpenAccessibility={() => setIsAccessibilityOpen(true)}
+            onOpenProfile={() => setIsProfileOpen(true)}
+            onOpenProgressTab={() => {
+              setHomeSubTab('progress');
+              handleSelectPrimaryTab('accueil');
+            }}
+            onlineMembersCount={
+              isCloudSynced
+                ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
+                : 0
+            }
+            onOpenMembers={() => setMembersModal({ open: true, initialSearch: '' })}
+            isFounder={founderUnlimited}
+          />
+        </React.Suspense>
 
         {/* Responsive Main Workspace (bottom safe spacing for 5-tab mobile nav) */}
         <main
@@ -3955,6 +3974,7 @@ export default function App() {
             </div>
           )}
 
+          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’espace d’apprentissage..." />}>
           {activeCourse ? (
             <ClassroomStudio
               stage={viewingStage}
@@ -4162,6 +4182,25 @@ export default function App() {
               }}
               entitlements={serverEntitlements}
               onRequestIdToken={requestFreshIdToken}
+              onApplyCompetitionImpact={({ xp, skillDeltas, reason }) => {
+                setLife((prev) => {
+                  if (!prev) return prev;
+                  const clampSkill = (val: number, delta: number) =>
+                    Math.max(0, Math.min(100, Math.round(val + delta)));
+                  const updated = {
+                    ...prev,
+                    xpPoints: (prev.xpPoints || 0) + Math.max(0, Math.round(xp || 0)),
+                    skills: {
+                      langage: clampSkill(prev.skills.langage, skillDeltas.langage ?? 0),
+                      logique: clampSkill(prev.skills.logique, skillDeltas.logique ?? 0),
+                      economie: clampSkill(prev.skills.economie, skillDeltas.economie ?? 0),
+                      social: clampSkill(prev.skills.social, skillDeltas.social ?? 0),
+                    },
+                  };
+                  return updated;
+                });
+                setSyncNotice(`${reason} — +${Math.max(0, Math.round(xp || 0))} XP et compétences mises à jour (0 AC gelés).`);
+              }}
             />
           ) : (
             <ExploreServicesHub
@@ -4175,48 +4214,59 @@ export default function App() {
               canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
             />
           )}
+          </React.Suspense>
         </main>
       </div>
 
       {/* Fixed 5-Tab Bottom Navigation on Mobile */}
-      <MobileNavigation
-        activeTab={primaryTab}
-        onSelectTab={handleSelectPrimaryTab}
-        challengesBadgeCount={challengesBadgeCount}
-      />
+      <React.Suspense fallback={null}>
+        <MobileNavigation
+          activeTab={primaryTab}
+          onSelectTab={handleSelectPrimaryTab}
+          challengesBadgeCount={challengesBadgeCount}
+        />
+      </React.Suspense>
 
       {/* Global Search Modal (Ctrl/Cmd+K or TopHeader icon) */}
-      <GlobalSearch
-        isOpen={isGlobalSearchOpen}
-        onClose={() => setIsGlobalSearchOpen(false)}
-        life={life}
-        currentStage={currentStage}
-        onOpenCourseSession={(stageId, course, sessionIdx) => {
-          handleOpenCourseSafely(
-            stageId,
-            course,
-            sessionIdx !== undefined ? 'cours' : 'plan',
-            sessionIdx
-          );
-        }}
-        onExecuteServiceAction={executeServiceAction}
-        members={isCloudSynced ? presenceMembers : []}
-        currentUid={firebaseUser?.uid}
-        onOpenMembers={(initialSearch = '') =>
-          setMembersModal({ open: true, initialSearch })
-        }
-        canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
-      />
+      {isGlobalSearchOpen && (
+        <React.Suspense fallback={null}>
+          <GlobalSearch
+            isOpen={isGlobalSearchOpen}
+            onClose={() => setIsGlobalSearchOpen(false)}
+            life={life}
+            currentStage={currentStage}
+            onOpenCourseSession={(stageId, course, sessionIdx) => {
+              handleOpenCourseSafely(
+                stageId,
+                course,
+                sessionIdx !== undefined ? 'cours' : 'plan',
+                sessionIdx
+              );
+            }}
+            onExecuteServiceAction={executeServiceAction}
+            members={isCloudSynced ? presenceMembers : []}
+            currentUid={firebaseUser?.uid}
+            onOpenMembers={(initialSearch = '') =>
+              setMembersModal({ open: true, initialSearch })
+            }
+            canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
+          />
+        </React.Suspense>
+      )}
 
       {/* Academic Notifications Drawer */}
-      <NotificationCenter
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        notifications={notifications}
-        uid={firebaseUser?.uid || null}
-        onRequestIdToken={requestFreshIdToken}
-        isMinorProtected={Boolean(life.isMinorProtected)}
-      />
+      {isNotificationsOpen && (
+        <React.Suspense fallback={null}>
+          <NotificationCenter
+            isOpen={isNotificationsOpen}
+            onClose={() => setIsNotificationsOpen(false)}
+            notifications={notifications}
+            uid={firebaseUser?.uid || null}
+            onRequestIdToken={requestFreshIdToken}
+            isMinorProtected={Boolean(life.isMinorProtected)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Profile, CV, LinkedIn, Referrals & Printable AEHS Certificates Modal */}
       {isProfileOpen && (
@@ -4381,16 +4431,20 @@ export default function App() {
       )}
 
       {/* Accessibility & Inclusion Drawer */}
-      <AccessibilityDrawer
-        isOpen={isAccessibilityOpen}
-        onClose={() => setIsAccessibilityOpen(false)}
-        prefs={life.accessibilityPrefs || defaultAccessibilityPrefs()}
-        theme={theme}
-        currentStage={currentStage}
-        onUpdatePrefs={handleUpdateAccessibility}
-        onToggleTheme={handleToggleTheme}
-        onManualSyncOffline={performOfflineSync}
-      />
+      {isAccessibilityOpen && (
+        <React.Suspense fallback={null}>
+          <AccessibilityDrawer
+            isOpen={isAccessibilityOpen}
+            onClose={() => setIsAccessibilityOpen(false)}
+            prefs={life.accessibilityPrefs || defaultAccessibilityPrefs()}
+            theme={theme}
+            currentStage={currentStage}
+            onUpdatePrefs={handleUpdateAccessibility}
+            onToggleTheme={handleToggleTheme}
+            onManualSyncOffline={performOfflineSync}
+          />
+        </React.Suspense>
+      )}
 
       {/* Adaptive IQ & Merit Stage Promotion Exam Modal */}
       {nextStage && isExamOpen && (

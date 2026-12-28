@@ -12,9 +12,12 @@ import {
   type AdminRuleVersion,
   type AdminTeamMember,
   type AdminTeamRole,
+  type CompetitionFrequency,
+  type CompetitionSkillDomain,
   type CountryComplianceRule,
   type DisciplineCaseRecord,
   type DualApprovalRequest,
+  type GovernanceVoteRecord,
   type KnowledgeVerdict,
   type ReversibleCareerStatus,
 } from '../src/config/aehsEconomy.ts';
@@ -168,19 +171,44 @@ export interface KnowledgeIngestionJob {
 export interface CompetitionEditionRecord {
   id: string;
   title: string;
-  frequency: 'mensuel' | 'trimestriel' | 'semestriel' | 'annuel' | 'exceptionnel';
+  frequency: CompetitionFrequency;
   category: 'Initiation' | 'Intermédiaire' | 'Avancé' | 'Championnat d’excellence';
   specialty: string;
   minStageOrder: number;
   minMasteryPct: number;
+  minSkillAvg?: number;
+  requireActiveDays7d?: number;
+  requiredDomains?: CompetitionSkillDomain[];
   requireMinorConsentIfUnder18: boolean;
   requireIntegrityClean: boolean;
   maxCapacity: number;
+  dynamicCapacityMeta?: {
+    baseCapacity: number;
+    activeCohortSnapshot: number;
+    variationFactor: number;
+    reserveForActivePct: number;
+  };
   periodLabel: string;
   rulesSummary: string;
   gradingMethod: string;
   juryLabel: string;
   rewardType: string;
+  xpTotalPool?: number;
+  xpPrizes?: number[];
+  winnersCount?: number;
+  participationXp?: number;
+  questionDurationSec?: number;
+  clueDurationSec?: number;
+  isQpuc?: boolean;
+  isNovelAi?: boolean;
+  proposedSource?: 'ai_council' | 'curated_engine' | 'institutional';
+  novelConceptSummary?: string;
+  lifecycleStatus?: 'proposed' | 'scheduled' | 'ouvert' | 'en_cours' | 'cloture' | 'kept_permanent' | 'retired';
+  startsAtIso?: string;
+  endsAtIso?: string;
+  prizesDistributedAtIso?: string;
+  linkedLaunchVoteId?: string;
+  linkedKeepRetireVoteId?: string;
   financiallyFunded: boolean;
   sponsorName?: string;
   sponsorIsolatedFromJury: true;
@@ -195,10 +223,22 @@ export interface CompetitionRegistrationRecord {
   learnerEmail: string;
   stageOrder: number;
   masteryPct: number;
+  activeDays7d?: number;
+  domainScoresSnapshot?: Partial<Record<CompetitionSkillDomain, number>>;
   isMinor: boolean;
   parentalConsentConfirmed: boolean;
   integrityEligible: boolean;
   submissionText?: string;
+  attemptStartedAtIso?: string;
+  attemptCompletedAtIso?: string;
+  attemptDurationSec?: number;
+  correctCount?: number;
+  totalQuestions?: number;
+  domainScores?: Partial<Record<CompetitionSkillDomain, number>>;
+  skillDeltas?: Partial<Record<CompetitionSkillDomain, number>>;
+  xpAwarded?: number;
+  prizeRank?: number;
+  prizeXpAwarded?: number;
   scorePct?: number;
   rankingPosition?: number;
   appealText?: string;
@@ -286,6 +326,13 @@ export interface PersistentServerStore {
     disciplineCases: DisciplineCaseRecord[];
     ruleHistory: AdminRuleVersion[];
     auditLogs: AdminAuditEntry[];
+    governanceVotes: GovernanceVoteRecord[];
+    novelProposalLog: Array<{
+      editionId: string;
+      generatedAtIso: string;
+      source: 'ai_council' | 'curated_engine';
+      actorEmail: string;
+    }>;
     geminiModelOverride?: string;
     providerModelOverrides?: Partial<Record<string, string>>;
   };
@@ -452,23 +499,178 @@ export function buildDefaultResearchLabs(): ResearchLabDomain[] {
 }
 
 export function buildDefaultCompetitions(): CompetitionEditionRecord[] {
+  const now = Date.now();
+  const day = 86400 * 1000;
   return [
+    {
+      id: 'daily_sprint_2026',
+      title: 'Défi Quotidien Polyvalent AEHS',
+      frequency: 'journalier',
+      category: 'Initiation',
+      specialty: 'Langage, Logique, Économie & Social',
+      minStageOrder: 2,
+      minMasteryPct: 45,
+      minSkillAvg: 40,
+      requireActiveDays7d: 1,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: 120,
+      dynamicCapacityMeta: { baseCapacity: 120, activeCohortSnapshot: 40, variationFactor: 1.0, reserveForActivePct: 80 },
+      periodLabel: 'Édition du Jour (24h)',
+      rulesSummary: 'Épreuve quotidienne de 6 questions multi-compétences avec temps de réflexion (35s/question). Essai unique.',
+      gradingMethod: 'Correction déterministe serveur + impact réel sur les 4 compétences.',
+      juryLabel: 'Commission Quotidienne AEHS',
+      rewardType: 'XP de progression + Top 10 primés (gel 0 AC)',
+      xpTotalPool: 600,
+      xpPrizes: [150, 100, 75, 55, 45, 40, 35, 35, 35, 30],
+      winnersCount: 10,
+      participationXp: 20,
+      questionDurationSec: 35,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 2 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + day).toISOString(),
+      financiallyFunded: false,
+      sponsorName: 'Programme Académique Interne AEHS',
+      sponsorIsolatedFromJury: true,
+      status: 'ouvert',
+    },
+    {
+      id: 'j3_defi_2026',
+      title: 'Challenge J3 — Maîtrise & Raisonnement',
+      frequency: 'j3',
+      category: 'Initiation',
+      specialty: 'Économie, Logique, RDC & Culture',
+      minStageOrder: 3,
+      minMasteryPct: 55,
+      minSkillAvg: 50,
+      requireActiveDays7d: 2,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: 95,
+      dynamicCapacityMeta: { baseCapacity: 95, activeCohortSnapshot: 35, variationFactor: 0.95, reserveForActivePct: 85 },
+      periodLabel: 'Cycle Tous les 3 Jours (J3)',
+      rulesSummary: '8 questions transversales à réponse réfléchie (40s/question). Places réservées prioritairement aux membres actifs.',
+      gradingMethod: 'Correction déterministe serveur, classement temps/score, essai unique.',
+      juryLabel: 'Commission Pédagogique J3',
+      rewardType: 'Prix XP Top 8 + bonus de compétences (gel 0 AC)',
+      xpTotalPool: 900,
+      xpPrizes: [240, 160, 120, 95, 80, 75, 70, 60],
+      winnersCount: 8,
+      participationXp: 25,
+      questionDurationSec: 40,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 4 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + 3 * day).toISOString(),
+      financiallyFunded: false,
+      sponsorIsolatedFromJury: true,
+      status: 'ouvert',
+    },
+    {
+      id: 'qpuc_flash_j3_2026',
+      title: 'Questions pour un Champion — Série J3',
+      frequency: 'j3',
+      category: 'Intermédiaire',
+      specialty: 'RDC, OHADA, Sciences, Logique & Langage',
+      minStageOrder: 3,
+      minMasteryPct: 55,
+      minSkillAvg: 50,
+      requireActiveDays7d: 2,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: 80,
+      dynamicCapacityMeta: { baseCapacity: 80, activeCohortSnapshot: 30, variationFactor: 1.0, reserveForActivePct: 85 },
+      periodLabel: 'Session QPUC J3',
+      rulesSummary: '3 manches chronométrées avec vrai temps de réflexion (35s / 25s / 20s par indice). Essai unique, zéro aide IA.',
+      gradingMethod: 'Barème officiel QPUC + impact sur les 4 compétences (gel 0 AC).',
+      juryLabel: 'Commission Quiz & Culture AEHS',
+      rewardType: 'Titre Champion J3 + Prix XP Top 6 (gel 0 AC)',
+      xpTotalPool: 1100,
+      xpPrizes: [320, 220, 180, 140, 125, 115],
+      winnersCount: 6,
+      participationXp: 30,
+      questionDurationSec: 35,
+      clueDurationSec: 20,
+      isQpuc: true,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 1 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + 3 * day).toISOString(),
+      financiallyFunded: false,
+      sponsorName: 'Programme Académique Interne AEHS',
+      sponsorIsolatedFromJury: true,
+      status: 'ouvert',
+    },
+    {
+      id: 'hebdo_polyvalent_2026',
+      title: 'Grand Défi Hebdomadaire AEHS',
+      frequency: 'hebdomadaire',
+      category: 'Intermédiaire',
+      specialty: 'Synthèse des 4 Domaines & Cas Pratiques',
+      minStageOrder: 4,
+      minMasteryPct: 60,
+      minSkillAvg: 55,
+      requireActiveDays7d: 3,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: 180,
+      dynamicCapacityMeta: { baseCapacity: 180, activeCohortSnapshot: 60, variationFactor: 1.05, reserveForActivePct: 80 },
+      periodLabel: 'Semaine en cours (7 jours)',
+      rulesSummary: '10 questions équilibrées sur toutes vos compétences (45s/question). Une seule tentative évaluée.',
+      gradingMethod: 'Double contrôle serveur + classement score/rapidité réfléchie.',
+      juryLabel: 'Direction Pédagogique AEHS',
+      rewardType: 'Prix XP Top 10 + mention Hebdo (gel 0 AC)',
+      xpTotalPool: 1600,
+      xpPrizes: [400, 260, 190, 150, 120, 110, 100, 95, 90, 85],
+      winnersCount: 10,
+      participationXp: 35,
+      questionDurationSec: 45,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 6 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + 7 * day).toISOString(),
+      financiallyFunded: false,
+      sponsorIsolatedFromJury: true,
+      status: 'ouvert',
+    },
     {
       id: 'olymp_init_2026',
       title: 'Olympiade Fondamentale AEHS — Initiation',
       frequency: 'mensuel',
       category: 'Initiation',
-      specialty: 'Fondamentaux Logique, Langage & Gestion',
+      specialty: 'Fondamentaux Logique, Langage, Économie & Social',
       minStageOrder: 4,
-      minMasteryPct: 75,
+      minMasteryPct: 70,
+      minSkillAvg: 65,
+      requireActiveDays7d: 2,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
       requireMinorConsentIfUnder18: true,
       requireIntegrityClean: true,
-      maxCapacity: 500,
+      maxCapacity: 240,
+      dynamicCapacityMeta: { baseCapacity: 240, activeCohortSnapshot: 80, variationFactor: 1.0, reserveForActivePct: 80 },
       periodLabel: 'Édition Mensuelle En Cours',
-      rulesSummary: 'Épreuve composée de questions et exercices de base inédits. Seuil indicatif : 75 % sur les fondamentaux.',
+      rulesSummary: 'Épreuve mensuelle de 10 questions inédites (45s/question). Seuil d’admission vérifié côté serveur.',
       gradingMethod: 'Barème déterministe + vérification anti-replay serveur.',
       juryLabel: 'Commission Examens & Certifications AEHS',
-      rewardType: 'Certificat d’excellence, XP de progression et mention tableau d’honneur (sans promesse monétaire)',
+      rewardType: 'Certificat + Prix XP Top 12 (gel 0 AC)',
+      xpTotalPool: 2200,
+      xpPrizes: [480, 320, 240, 190, 160, 140, 130, 120, 115, 110, 100, 95],
+      winnersCount: 12,
+      participationXp: 40,
+      questionDurationSec: 45,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 12 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + 30 * day).toISOString(),
       financiallyFunded: false,
       sponsorName: 'Programme Académique Interne AEHS',
       sponsorIsolatedFromJury: true,
@@ -479,17 +681,31 @@ export function buildDefaultCompetitions(): CompetitionEditionRecord[] {
       title: 'Challenge Pratique SYSCOHADA & PME — Intermédiaire',
       frequency: 'trimestriel',
       category: 'Intermédiaire',
-      specialty: 'Comptabilité SYSCOHADA & Gestion PME',
+      specialty: 'Comptabilité SYSCOHADA, Logique & Gestion PME',
       minStageOrder: 8,
       minMasteryPct: 80,
+      minSkillAvg: 75,
+      requireActiveDays7d: 4,
+      requiredDomains: ['economie', 'logique', 'langage', 'social'],
       requireMinorConsentIfUnder18: true,
       requireIntegrityClean: true,
-      maxCapacity: 300,
+      maxCapacity: 160,
+      dynamicCapacityMeta: { baseCapacity: 160, activeCohortSnapshot: 50, variationFactor: 0.9, reserveForActivePct: 90 },
       periodLabel: 'Trimestre en cours',
-      rulesSummary: 'Épreuve pratique et cas contextualisé sur bilan, TVA et BFR. Seuil indicatif : 80 %.',
+      rulesSummary: 'Épreuve pratique et cas contextualisés (50s/question). Admission stricte sur palier 8 et activité soutenue.',
       gradingMethod: 'Double évaluation déterministe comptable + revue de cohérence.',
       juryLabel: 'Jury Finance & SYSCOHADA AEHS',
-      rewardType: 'Attestation spécialisée & accès mentorat avancé',
+      rewardType: 'Attestation spécialisée + Prix XP Top 10 (gel 0 AC)',
+      xpTotalPool: 3500,
+      xpPrizes: [800, 550, 420, 340, 290, 260, 230, 215, 200, 195],
+      winnersCount: 10,
+      participationXp: 60,
+      questionDurationSec: 50,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - day).toISOString(),
+      endsAtIso: new Date(now + 90 * day).toISOString(),
       financiallyFunded: false,
       sponsorName: 'Partenariat Pédagogique Réseau OHADA (sans accès jury)',
       sponsorIsolatedFromJury: true,
@@ -503,14 +719,28 @@ export function buildDefaultCompetitions(): CompetitionEditionRecord[] {
       specialty: 'Université Permanente & Recherche Appliquée',
       minStageOrder: 12,
       minMasteryPct: 85,
+      minSkillAvg: 80,
+      requireActiveDays7d: 5,
+      requiredDomains: ['economie', 'logique', 'langage', 'social'],
       requireMinorConsentIfUnder18: true,
       requireIntegrityClean: true,
-      maxCapacity: 150,
+      maxCapacity: 90,
+      dynamicCapacityMeta: { baseCapacity: 90, activeCohortSnapshot: 25, variationFactor: 0.85, reserveForActivePct: 90 },
       periodLabel: 'Semestre 2026',
-      rulesSummary: 'Projet, épreuve inédite et soutenance argumentée. Seuil indicatif : 85 % et maîtrise stable.',
-      gradingMethod: 'Grille de soutenance + revue humaine indépendante.',
+      rulesSummary: 'Épreuve avancée de haut niveau (55s/question). Admission stricte palier 12 et maîtrise ≥ 85 %.',
+      gradingMethod: 'Grille analytique + revue humaine indépendante.',
       juryLabel: 'Conseil Scientifique & Pédagogique AEHS',
-      rewardType: 'Bourse de formation spécialisée interne & badge Chercheur/Innovateur',
+      rewardType: 'Badge Chercheur/Innovateur + Prix XP Top 8 (gel 0 AC)',
+      xpTotalPool: 5000,
+      xpPrizes: [1200, 850, 680, 560, 480, 440, 405, 385],
+      winnersCount: 8,
+      participationXp: 80,
+      questionDurationSec: 55,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 2 * day).toISOString(),
+      endsAtIso: new Date(now + 180 * day).toISOString(),
       financiallyFunded: false,
       sponsorIsolatedFromJury: true,
       status: 'ouvert',
@@ -523,34 +753,63 @@ export function buildDefaultCompetitions(): CompetitionEditionRecord[] {
       specialty: 'Excellence Pluridisciplinaire & Innovation',
       minStageOrder: 14,
       minMasteryPct: 90,
+      minSkillAvg: 85,
+      requireActiveDays7d: 5,
+      requiredDomains: ['economie', 'logique', 'langage', 'social'],
       requireMinorConsentIfUnder18: true,
       requireIntegrityClean: true,
-      maxCapacity: 60,
+      maxCapacity: 50,
+      dynamicCapacityMeta: { baseCapacity: 50, activeCohortSnapshot: 15, variationFactor: 0.8, reserveForActivePct: 95 },
       periodLabel: 'Édition Annuelle 2026',
-      rulesSummary: 'Sélection sur dossier d’excellence (maîtrise indicative ≥ 90 %), jury et démonstration approfondie.',
+      rulesSummary: 'Sélection rigoureuse (palier 14, maîtrise ≥ 90 %). 60s de réflexion par épreuve, essai unique.',
       gradingMethod: 'Jury humain souverain, double vérification anti-fraude et voie de recours ouverte.',
       juryLabel: 'Grand Jury Institutionnel AEHS',
-      rewardType: 'Distinction institutionnelle majeure, accès bourse/stage (aucune récompense cash non financée)',
+      rewardType: 'Distinction institutionnelle majeure + Prix XP Top 5 (gel 0 AC)',
+      xpTotalPool: 8000,
+      xpPrizes: [2800, 1900, 1400, 1050, 850],
+      winnersCount: 5,
+      participationXp: 120,
+      questionDurationSec: 60,
+      isQpuc: false,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 3 * day).toISOString(),
+      endsAtIso: new Date(now + 365 * day).toISOString(),
       financiallyFunded: false,
       sponsorIsolatedFromJury: true,
       status: 'ouvert',
     },
     {
       id: 'qpuc_champion_2026',
-      title: 'Questions pour un Champion AEHS',
+      title: 'Questions pour un Champion AEHS — Mensuel',
       frequency: 'mensuel',
       category: 'Initiation',
       specialty: 'RDC, OHADA, Sciences, Logique & Culture Générale',
-      minStageOrder: 1,
-      minMasteryPct: 0,
+      minStageOrder: 2,
+      minMasteryPct: 50,
+      minSkillAvg: 45,
+      requireActiveDays7d: 2,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
       requireMinorConsentIfUnder18: true,
       requireIntegrityClean: true,
-      maxCapacity: 1000,
-      periodLabel: 'Édition Ouverte Mensuelle',
-      rulesSummary: 'Format en 3 manches chronométrées : 9 Points Gagnants, 4 à la Suite et Face à Face à indices progressifs. Zéro aide IA pendant l’épreuve.',
-      gradingMethod: 'Barème déterministe immédiat en points (0 AC — XP et palmarès uniquement).',
+      maxCapacity: 200,
+      dynamicCapacityMeta: { baseCapacity: 200, activeCohortSnapshot: 70, variationFactor: 1.0, reserveForActivePct: 80 },
+      periodLabel: 'Édition Mensuelle Officielle',
+      rulesSummary: 'Format en 3 manches réfléchies : 9 Points Gagnants (35s), 4 à la Suite (25s), Face à Face (20s/indice). Essai unique, zéro aide IA.',
+      gradingMethod: 'Barème déterministe immédiat + impact sur vos 4 compétences (gel 0 AC).',
       juryLabel: 'Commission Quiz & Culture AEHS',
-      rewardType: 'Titre Champion de la session, XP de progression et classement tableau d’honneur (gel 0 AC)',
+      rewardType: 'Titre Champion Mensuel + Prix XP Top 10 (gel 0 AC)',
+      xpTotalPool: 2000,
+      xpPrizes: [500, 340, 250, 200, 160, 130, 115, 110, 100, 95],
+      winnersCount: 10,
+      participationXp: 35,
+      questionDurationSec: 35,
+      clueDurationSec: 20,
+      isQpuc: true,
+      proposedSource: 'institutional',
+      lifecycleStatus: 'ouvert',
+      startsAtIso: new Date(now - 6 * 3600 * 1000).toISOString(),
+      endsAtIso: new Date(now + 30 * day).toISOString(),
       financiallyFunded: false,
       sponsorName: 'Programme Académique Interne AEHS',
       sponsorIsolatedFromJury: true,
@@ -654,6 +913,8 @@ export function createInitialPersistentStore(): PersistentServerStore {
           createdAtIso: nowIso,
         },
       ],
+      governanceVotes: [],
+      novelProposalLog: [],
     },
     evolution: {
       specializations: buildDefaultPermanentSpecializations(),
@@ -901,7 +1162,26 @@ export function migrateStoreData(raw: unknown): {
       countryRules: Array.isArray(src.adminGovernance?.countryRules) && src.adminGovernance!.countryRules.length > 0
         ? src.adminGovernance!.countryRules
         : base.adminGovernance.countryRules,
-      teamMembers: Array.isArray(src.adminGovernance?.teamMembers) ? src.adminGovernance!.teamMembers : [],
+      teamMembers: (() => {
+        const rawMembers = Array.isArray(src.adminGovernance?.teamMembers) ? src.adminGovernance!.teamMembers : [];
+        const roleCounts = new Map<string, number>();
+        return rawMembers.map((m) => {
+          const order = (roleCounts.get(m.role) || 0) + 1;
+          roleCounts.set(m.role, order);
+          const seatType = m.seatType || (order === 1 ? 'permanent' : 'non_permanent');
+          return {
+            ...m,
+            seatType,
+            seatOrder: typeof m.seatOrder === 'number' ? m.seatOrder : order,
+            voteWeight:
+              typeof m.voteWeight === 'number' && Number.isFinite(m.voteWeight)
+                ? Math.max(1, Math.min(100, Math.round(m.voteWeight)))
+                : seatType === 'permanent'
+                ? 10
+                : 5,
+          };
+        });
+      })(),
       invites: Array.isArray(src.adminGovernance?.invites) ? src.adminGovernance!.invites : [],
       dualApprovals: Array.isArray(src.adminGovernance?.dualApprovals) ? src.adminGovernance!.dualApprovals : [],
       fraudCases: legacyFraud,
@@ -912,6 +1192,12 @@ export function migrateStoreData(raw: unknown): {
       auditLogs: Array.isArray(src.adminGovernance?.auditLogs) && src.adminGovernance!.auditLogs.length > 0
         ? src.adminGovernance!.auditLogs
         : base.adminGovernance.auditLogs,
+      governanceVotes: Array.isArray((src.adminGovernance as any)?.governanceVotes)
+        ? (src.adminGovernance as any).governanceVotes
+        : [],
+      novelProposalLog: Array.isArray((src.adminGovernance as any)?.novelProposalLog)
+        ? (src.adminGovernance as any).novelProposalLog
+        : [],
     },
     evolution: {
       ...base.evolution,
@@ -946,15 +1232,49 @@ export function migrateStoreData(raw: unknown): {
     },
     competitions: {
       editions: (() => {
+        const defaultMap = new Map(base.competitions.editions.map((d) => [d.id, d]));
         const existing = Array.isArray(src.competitions?.editions)
           ? src.competitions!.editions
           : [];
         if (existing.length === 0) return base.competitions.editions;
-        const existingIds = new Set(existing.map((e) => e.id));
+        // Backfill missing new metadata fields on legacy editions while keeping IDs & status
+        const enriched = existing.map((ed) => {
+          const def = defaultMap.get(ed.id);
+          if (!def) return ed;
+          const tightenedMinStage =
+            ed.id === 'qpuc_champion_2026' && (ed.minStageOrder ?? 0) < def.minStageOrder
+              ? def.minStageOrder
+              : ed.minStageOrder;
+          const tightenedMinMastery =
+            ed.id === 'qpuc_champion_2026' && (ed.minMasteryPct ?? 0) < def.minMasteryPct
+              ? def.minMasteryPct
+              : ed.minMasteryPct;
+          return {
+            ...def,
+            ...ed,
+            minStageOrder: tightenedMinStage,
+            minMasteryPct: tightenedMinMastery,
+            xpPrizes: Array.isArray(ed.xpPrizes) && ed.xpPrizes.length > 0 ? ed.xpPrizes : def.xpPrizes,
+            xpTotalPool: typeof ed.xpTotalPool === 'number' && ed.xpTotalPool > 0 ? ed.xpTotalPool : def.xpTotalPool,
+            winnersCount: typeof ed.winnersCount === 'number' && ed.winnersCount > 0 ? ed.winnersCount : def.winnersCount,
+            participationXp: typeof ed.participationXp === 'number' ? ed.participationXp : def.participationXp,
+            questionDurationSec: typeof ed.questionDurationSec === 'number' ? ed.questionDurationSec : def.questionDurationSec,
+            clueDurationSec: typeof ed.clueDurationSec === 'number' ? ed.clueDurationSec : def.clueDurationSec,
+            requireActiveDays7d: typeof ed.requireActiveDays7d === 'number' ? ed.requireActiveDays7d : def.requireActiveDays7d,
+            minSkillAvg: typeof ed.minSkillAvg === 'number' ? ed.minSkillAvg : def.minSkillAvg,
+            requiredDomains: Array.isArray(ed.requiredDomains) && ed.requiredDomains.length > 0 ? ed.requiredDomains : def.requiredDomains,
+            dynamicCapacityMeta: ed.dynamicCapacityMeta || def.dynamicCapacityMeta,
+            lifecycleStatus: ed.lifecycleStatus || def.lifecycleStatus,
+            startsAtIso: ed.startsAtIso || def.startsAtIso,
+            endsAtIso: ed.endsAtIso || def.endsAtIso,
+            isQpuc: typeof ed.isQpuc === 'boolean' ? ed.isQpuc : def.isQpuc,
+          };
+        });
+        const existingIds = new Set(enriched.map((e) => e.id));
         const missingDefaults = base.competitions.editions.filter(
           (def) => !existingIds.has(def.id)
         );
-        return [...existing, ...missingDefaults];
+        return [...enriched, ...missingDefaults];
       })(),
       registrations: Array.isArray(src.competitions?.registrations) ? src.competitions!.registrations : [],
     },

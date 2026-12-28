@@ -47,13 +47,16 @@ export async function mountViteOrStaticFallback(
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
   await self.registration.unregister();
-  (await self.clients.matchAll({ type: 'window' })).forEach((c) => c.navigate(c.url));
 })()));`
     );
   });
   app.use((req, res, next) => {
-    if (req.method === 'GET' && (req.path === '/' || req.path.endsWith('.html'))) {
-      res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET') {
+      if (req.path === '/' || req.path.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-store');
+      } else if (/\.(?:png|jpe?g|webp|svg|ico|woff2?)$/i.test(req.path)) {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
     }
     next();
   });

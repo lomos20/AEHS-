@@ -4,13 +4,27 @@ import {
   QPUC_PHASES_ORDER,
   QPUC_QUESTIONS,
   type QpucPhase,
+  type QpucSkillDomain,
 } from '../data/qpucQuestions';
+import { COMPETITION_DOMAIN_LABELS } from '../data/competitionQuestionBank';
 
 interface QuestionsPourUnChampionModalProps {
   isOpen: boolean;
   learnerName: string;
   onClose: () => void;
   onAwardXp?: (xp: number, reason: string) => void;
+  onApplySkillImpact?: (payload: {
+    xp: number;
+    skillDeltas: Partial<Record<QpucSkillDomain, number>>;
+    reason: string;
+  }) => void;
+  /** Si renseigné, l'épreuve est enregistrée officiellement (essai unique serveur + classement) */
+  officialEditionId?: string;
+  officialEditionTitle?: string;
+  questionDurationSec?: number;
+  clueDurationSec?: number;
+  onRequestIdToken?: () => Promise<string | null>;
+  onOfficialCompleted?: () => void;
 }
 
 export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModalProps> = ({
@@ -18,6 +32,13 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
   learnerName,
   onClose,
   onAwardXp,
+  onApplySkillImpact,
+  officialEditionId,
+  officialEditionTitle,
+  questionDurationSec,
+  clueDurationSec,
+  onRequestIdToken,
+  onOfficialCompleted,
 }) => {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [qIdx, setQIdx] = useState(0);
@@ -28,11 +49,26 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
   const [answeredCount, setAnsweredCount] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [clueStep, setClueStep] = useState(0); // 0..3 for Face à Face (4 -> 3 -> 2 -> 1 pts)
-  const [secondsLeft, setSecondsLeft] = useState(20);
+  const [secondsLeft, setSecondsLeft] = useState(questionDurationSec ?? 35);
   const [buzzed, setBuzzed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [rewarded, setRewarded] = useState(false);
+  const [answersMap, setAnswersMap] = useState<Record<string, number>>({});
+  const [domainResults, setDomainResults] = useState<Array<{ domain: QpucSkillDomain; isCorrect: boolean }>>([]);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverRank, setServerRank] = useState<number | null>(null);
+  const [serverWinsPrize, setServerWinsPrize] = useState(false);
+  const [serverPrizeXp, setServerPrizeXp] = useState(0);
+  const [serverSkillDeltas, setServerSkillDeltas] = useState<Record<QpucSkillDomain, number> | null>(null);
+  const [serverXpAwarded, setServerXpAwarded] = useState<number | null>(null);
+  const startedAtRef = useRef<number>(Date.now());
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const getPhaseDuration = (phase: QpucPhase) => {
+    if (phase === 'face_a_face') return clueDurationSec ?? 20;
+    if (phase === '4_a_la_suite') return Math.max(20, (questionDurationSec ?? 35) - 10);
+    return questionDurationSec ?? 35;
+  };
 
   const activePhaseMeta = QPUC_PHASES_ORDER[phaseIdx] || QPUC_PHASES_ORDER[0];
   const phaseQuestions = useMemo(
@@ -51,17 +87,26 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
     setAnsweredCount(0);
     setSelectedIdx(null);
     setClueStep(0);
-    setSecondsLeft(20);
+    setSecondsLeft(getPhaseDuration('9_points_gagnants'));
     setBuzzed(false);
     setFinished(false);
     setRewarded(false);
+    setAnswersMap({});
+    setDomainResults([]);
+    setServerError(null);
+    setServerRank(null);
+    setServerWinsPrize(false);
+    setServerPrizeXp(0);
+    setServerSkillDeltas(null);
+    setServerXpAwarded(null);
+    startedAtRef.current = Date.now();
   };
 
   useEffect(() => {
     if (!isOpen) return;
     resetGame();
     window.setTimeout(() => closeBtnRef.current?.focus(), 20);
-  }, [isOpen]);
+  }, [isOpen, officialEditionId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,10 +124,14 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
         if (prev <= 1) {
           if (activePhaseMeta.id === 'face_a_face' && clueStep < 3) {
             setClueStep((c) => Math.min(3, c + 1));
-            return 10;
+            return getPhaseDuration('face_a_face');
           }
           setSelectedIdx(-1); // Timeout
           setAnsweredCount((n) => n + 1);
+          if (currentQuestion) {
+            setAnswersMap((m) => ({ ...m, [currentQuestion.id]: -1 }));
+            setDomainResults((d) => [...d, { domain: currentQuestion.skillDomain, isCorrect: false }]);
+          }
           setStreak(0);
           return 0;
         }
@@ -90,15 +139,85 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isOpen, finished, selectedIdx, activePhaseMeta.id, clueStep]);
+  }, [isOpen, finished, selectedIdx, activePhaseMeta.id, clueStep, currentQuestion]);
+
+  const computeLocalDeltas = (): Record<QpucSkillDomain, number> => {
+    const domains: QpucSkillDomain[] = ['langage', 'logique', 'economie', 'social'];
+    const deltas: Record<QpucSkillDomain, number> = { langage: 0, logique: 0, economie: 0, social: 0 };
+    for (const d of domains) {
+      const bucket = domainResults.filter((x) => x.domain === d);
+      if (bucket.length === 0) continue;
+      const pct = (bucket.filter((x) => x.isCorrect).length / bucket.length) * 100;
+      deltas[d] = pct >= 85 ? 2 : pct >= 60 ? 1 : pct >= 35 ? 0 : -1;
+    }
+    return deltas;
+  };
 
   useEffect(() => {
-    if (finished && !rewarded && onAwardXp) {
+    if (!finished || rewarded) return;
+    setRewarded(true);
+
+    const finalize = async () => {
+      if (officialEditionId && onRequestIdToken) {
+        try {
+          const token = await onRequestIdToken();
+          if (token) {
+            const durationSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
+            const resp = await fetch(`/api/competitions/${encodeURIComponent(officialEditionId)}/submit-attempt`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({
+                durationSec,
+                answers: QPUC_QUESTIONS.map((q) => ({
+                  questionId: q.id,
+                  selectedIndex: typeof answersMap[q.id] === 'number' ? answersMap[q.id] : -1,
+                })),
+              }),
+            });
+            const data = await resp.json();
+            if (resp.ok && data?.success && data.result) {
+              setServerRank(data.result.rank);
+              setServerWinsPrize(Boolean(data.result.winsPrize));
+              setServerPrizeXp(data.result.estimatedPrizeXp || 0);
+              setServerSkillDeltas(data.result.skillDeltas);
+              setServerXpAwarded(data.result.xpAwarded);
+              if (onApplySkillImpact) {
+                onApplySkillImpact({
+                  xp: data.result.xpAwarded,
+                  skillDeltas: data.result.skillDeltas,
+                  reason: `QPUC officiel « ${officialEditionTitle || officialEditionId} » (${data.result.scorePct}%, rang #${data.result.rank})`,
+                });
+              } else {
+                onAwardXp?.(data.result.xpAwarded, `QPUC officiel (${data.result.scorePct}%)`);
+              }
+              onOfficialCompleted?.();
+              return;
+            }
+            setServerError(data?.error || 'Impossible d’enregistrer cette tentative officielle.');
+          }
+        } catch {
+          setServerError('Erreur réseau lors de la soumission officielle.');
+        }
+      }
+
+      // Local practice fallback: still updates real learner skills & XP!
+      const deltas = computeLocalDeltas();
       const xp = Math.min(100, Math.max(15, score * 3));
-      onAwardXp(xp, `Compétition Questions pour un Champion (${score} pts)`);
-      setRewarded(true);
-    }
-  }, [finished, rewarded, score, onAwardXp]);
+      setServerSkillDeltas(deltas);
+      setServerXpAwarded(xp);
+      if (onApplySkillImpact) {
+        onApplySkillImpact({
+          xp,
+          skillDeltas: deltas,
+          reason: `Entraînement QPUC (${score} pts)`,
+        });
+      } else {
+        onAwardXp?.(xp, `Questions pour un Champion (${score} pts)`);
+      }
+    };
+
+    void finalize();
+  }, [finished, rewarded]);
 
   if (!isOpen) return null;
 
@@ -112,6 +231,8 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
     setSelectedIdx(choiceIdx);
     setAnsweredCount((n) => n + 1);
     const isCorrect = choiceIdx === currentQuestion.correctIndex;
+    setAnswersMap((m) => ({ ...m, [currentQuestion.id]: choiceIdx }));
+    setDomainResults((d) => [...d, { domain: currentQuestion.skillDomain, isCorrect }]);
     if (isCorrect) {
       setCorrectCount((c) => c + 1);
       const nextStreak = streak + 1;
@@ -130,7 +251,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
       setSelectedIdx(null);
       setClueStep(0);
       setBuzzed(false);
-      setSecondsLeft(activePhaseMeta.id === 'face_a_face' ? 10 : 20);
+      setSecondsLeft(getPhaseDuration(activePhaseMeta.id));
       return;
     }
     if (phaseIdx + 1 < QPUC_PHASES_ORDER.length) {
@@ -140,7 +261,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
       setSelectedIdx(null);
       setClueStep(0);
       setBuzzed(false);
-      setSecondsLeft(nextPhase === 'face_a_face' ? 10 : 20);
+      setSecondsLeft(getPhaseDuration(nextPhase));
       return;
     }
     setFinished(true);
@@ -163,7 +284,11 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B]">
               <Trophy className="w-4 h-4" />
-              <span>Questions pour un Champion · Édition AEHS</span>
+              <span>
+                {officialEditionId
+                  ? `Épreuve Officielle · Essai Unique · ${officialEditionTitle || 'QPUC'}`
+                  : 'Questions pour un Champion · Entraînement Libre'}
+              </span>
             </div>
             <h2
               id="qpuc-modal-title"
@@ -259,7 +384,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                         type="button"
                         onClick={() => {
                           setClueStep((c) => Math.min(3, c + 1));
-                          setSecondsLeft(10);
+                          setSecondsLeft(getPhaseDuration('face_a_face'));
                         }}
                         className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
                       >
@@ -353,22 +478,64 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
             )}
           </div>
         ) : (
-          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-6 text-center space-y-3">
+          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-6 text-center space-y-4">
             <Award className="w-10 h-10 mx-auto text-[#B45309] dark:text-[#F59E0B]" />
             <h3 className="text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
               Score final : {score} points
             </h3>
             <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
-              {correctCount} bonne{correctCount > 1 ? 's' : ''} réponse{correctCount > 1 ? 's' : ''} sur {answeredCount} · Meilleure série : {bestStreak} · Gain : +{Math.min(100, Math.max(15, score * 3))} XP (0 AC — gel pré-monétisation).
+              {correctCount} bonne{correctCount > 1 ? 's' : ''} réponse{correctCount > 1 ? 's' : ''} sur {answeredCount} · Meilleure série : {bestStreak} · Gain : +{serverXpAwarded ?? Math.min(100, Math.max(15, score * 3))} XP (0 AC — gel pré-monétisation).
+              {serverRank !== null && (
+                <>
+                  {' '}
+                  · Rang officiel : <strong className="text-[#0F4C81] dark:text-[#38BDF8]">#{serverRank}</strong>
+                  {serverWinsPrize && serverPrizeXp > 0 ? ` (zone primée +${serverPrizeXp} XP)` : ''}
+                </>
+              )}
             </p>
+            {serverError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/50 text-xs text-rose-700 dark:text-rose-200">
+                {serverError}
+              </div>
+            )}
+            {serverSkillDeltas && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left pt-1">
+                {(['langage', 'logique', 'economie', 'social'] as QpucSkillDomain[]).map((d) => {
+                  const delta = serverSkillDeltas[d] ?? 0;
+                  return (
+                    <div
+                      key={d}
+                      className="p-2.5 rounded-lg bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px]"
+                    >
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                        {COMPETITION_DOMAIN_LABELS[d]}
+                      </div>
+                      <div
+                        className={`font-mono font-bold mt-0.5 ${
+                          delta > 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : delta < 0
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-[#475569] dark:text-[#94A3B8]'
+                        }`}
+                      >
+                        {delta > 0 ? `+${delta}` : delta} pt niveau
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={resetGame}
-                className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer"
-              >
-                Rejouer une manche
-              </button>
+              {!officialEditionId && (
+                <button
+                  type="button"
+                  onClick={resetGame}
+                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer"
+                >
+                  Rejouer un entraînement
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

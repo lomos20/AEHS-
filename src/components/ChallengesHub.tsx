@@ -26,8 +26,11 @@ import {
   AEHS_MAX_MONTHLY_PEDAGOGICAL_COINS,
   AEHS_PEDAGOGICAL_REWARD_RULES,
   AEHS_REFERRAL_POLICY,
+  COMPETITION_FREQUENCY_LABELS,
   DEFAULT_ORDINARY_ENTITLEMENTS,
   resolvePolicyCoinBalance,
+  type CompetitionFrequency,
+  type CompetitionSkillDomain,
   type ServerEntitlements,
 } from '../config/aehsEconomy';
 import { EconomyMarketPanel } from './EconomyMarketPanel';
@@ -36,6 +39,7 @@ import { RDC_MOCK_EXAMS, type RdcMockExamDefinition } from '../data/rdcMockExams
 import { RdcMockExamModal } from './RdcMockExamModal';
 import { ReferralPanel } from './ReferralPanel';
 import { QuestionsPourUnChampionModal } from './QuestionsPourUnChampionModal';
+import { CompetitionArenaModal } from './CompetitionArenaModal';
 
 interface ChallengesHubProps {
   life: VirtualLifeState;
@@ -65,6 +69,11 @@ interface ChallengesHubProps {
   onOpenWorkshopsAligned: () => void;
   entitlements?: ServerEntitlements;
   onRequestIdToken?: () => Promise<string | null>;
+  onApplyCompetitionImpact?: (payload: {
+    xp: number;
+    skillDeltas: Partial<Record<CompetitionSkillDomain, number>>;
+    reason: string;
+  }) => void;
 }
 
 export const ChallengesHub: React.FC<ChallengesHubProps> = ({
@@ -95,17 +104,65 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
   onOpenWorkshopsAligned,
   entitlements = DEFAULT_ORDINARY_ENTITLEMENTS,
   onRequestIdToken,
+  onApplyCompetitionImpact,
 }) => {
   const { t } = useI18n();
   const [showBlitz, setShowBlitz] = useState(false);
   const [activeMockExam, setActiveMockExam] = useState<RdcMockExamDefinition | null>(null);
   const [qpucOpen, setQpucOpen] = useState(false);
+  const [activeQpucEdition, setActiveQpucEdition] = useState<{
+    id: string;
+    title: string;
+    questionDurationSec?: number;
+    clueDurationSec?: number;
+  } | null>(null);
+  const [activeArenaEdition, setActiveArenaEdition] = useState<{
+    id: string;
+    title: string;
+    frequencyLabel: string;
+  } | null>(null);
   const [compEditions, setCompEditions] = useState<Array<Record<string, any>>>([]);
   const [myCompRegs, setMyCompRegs] = useState<Array<Record<string, any>>>([]);
   const [compNotice, setCompNotice] = useState<string | null>(null);
   const [appealDrafts, setAppealDrafts] = useState<Record<string, string>>({});
+  const [freqFilter, setFreqFilter] = useState<'all' | 'journalier' | 'j3' | 'hebdomadaire' | 'mensuel' | 'long' | 'exceptionnel'>('all');
+  const [openLeaderboardId, setOpenLeaderboardId] = useState<string | null>(null);
+  const [leaderboardsMap, setLeaderboardsMap] = useState<Record<string, Array<Record<string, any>>>>({});
   const recentQuizzes = (life.weeklyQuizHistory || []).slice(0, 4);
   const founderUnlimited = entitlements.isFounder;
+
+  const computeLearnerActiveDays7d = (): number => {
+    const keys = Array.isArray(life.activeDateKeys) ? life.activeDateKeys : [];
+    const cutoff = Date.now() - 7 * 86400 * 1000;
+    const recent = new Set<string>();
+    for (const k of keys) {
+      const ms = Date.parse(k);
+      if (Number.isFinite(ms) && ms >= cutoff) recent.add(k.slice(0, 10));
+    }
+    return Math.min(7, recent.size);
+  };
+
+  const computeRealDomainScores = (): Record<CompetitionSkillDomain, number> => ({
+    langage: Math.max(0, Math.min(100, Math.round(life.skills?.langage ?? 0))),
+    logique: Math.max(0, Math.min(100, Math.round(life.skills?.logique ?? 0))),
+    economie: Math.max(0, Math.min(100, Math.round(life.skills?.economie ?? 0))),
+    social: Math.max(0, Math.min(100, Math.round(life.skills?.social ?? 0))),
+  });
+
+  const computeRealMasteryPct = (): number => {
+    const d = computeRealDomainScores();
+    return Math.round((d.langage + d.logique + d.economie + d.social) / 4);
+  };
+
+  const loadLeaderboard = async (editionId: string) => {
+    try {
+      const r = await fetch(`/api/competitions/${encodeURIComponent(editionId)}/leaderboard`, { cache: 'no-store' });
+      const d = await r.json();
+      if (d?.success && Array.isArray(d.leaderboard)) {
+        setLeaderboardsMap((p) => ({ ...p, [editionId]: d.leaderboard }));
+      }
+    } catch {}
+  };
 
   const loadCompetitions = async () => {
     try {
@@ -817,14 +874,17 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           <div>
             <div className="text-xs font-bold uppercase text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
-              <span>AEHS Olympiads &amp; Championships (Ch. 14)</span>
+              <span>Compétitions, Olympiades &amp; Championnats AEHS</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
-              Concours Mensuels, Trimestriels &amp; Championnats d’Excellence
+              Éditions Journalières, J3, Hebdo, Mensuelles, Trimestrielles, Semestrielles, Annuelles &amp; Inédites IA
             </h2>
             <p className="text-[#475569] dark:text-[#94A3B8]">
-              Qualification vérifiée côté serveur selon votre palier, votre maîtrise et votre intégrité. Neutralité garantie : un sponsor ne peut jamais modifier le jury, les résultats ou les classements (Ch. 14.4).
+              Admission stricte vérifiée côté serveur (palier, maîtrise réelle des 4 compétences et activité récente). Places dynamiques réservées prioritairement aux membres actifs. Un seul essai officiel par édition · Prix en XP (gel 0 AC).
             </p>
+          </div>
+          <div className="px-3 py-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+            Votre profil : Palier {currentStage.order} · Maîtrise {computeRealMasteryPct()}% · Activité {computeLearnerActiveDays7d()}/7 j
           </div>
         </div>
 
@@ -834,131 +894,322 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           </div>
         )}
 
-        {/* Featured playable Questions pour un Champion card */}
+        {/* Frequency Filter Bar */}
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: 'all', label: 'Toutes' },
+              { id: 'journalier', label: 'Journalier' },
+              { id: 'j3', label: 'J3 (3 jours)' },
+              { id: 'hebdomadaire', label: 'Hebdo' },
+              { id: 'mensuel', label: 'Mensuel' },
+              { id: 'long', label: 'Trim. / Sem. / Ann.' },
+              { id: 'exceptionnel', label: 'Inédits IA' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFreqFilter(f.id)}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                freqFilter === f.id
+                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-transparent'
+                  : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9] border-[#D9E1EC] dark:border-[#243146]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Standalone practice Questions pour un Champion card */}
         <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-700/50 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5 max-w-2xl">
             <div className="text-xs font-bold uppercase text-[#B45309] dark:text-[#F59E0B] flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
-              <span>Format TV interactif · Sans aide IA</span>
+              <span>Entraînement libre · Temps réfléchi (35s / 25s / 20s par indice)</span>
             </div>
             <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Questions pour un Champion AEHS (9 Points Gagnants · 4 à la Suite · Face à Face)
             </div>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-              Buzzer, chrono, indices progressifs de 4 à 1 point. Thèmes RDC, OHADA, sciences et logique. Récompense en XP uniquement (0 AC gelés).
+              Entraînez-vous sur les 4 compétences (Langage, Logique, Économie/OHADA, Social/RDC). Pour entrer dans le classement officiel et gagner les prix XP, inscrivez-vous à une édition QPUC ci-dessous (essai unique).
             </p>
           </div>
           <button
             type="button"
-            onClick={() => setQpucOpen(true)}
+            onClick={() => {
+              setActiveQpucEdition(null);
+              setQpucOpen(true);
+            }}
             className="px-4 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
           >
-            Jouer maintenant
+            S’entraîner librement
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {compEditions.map((ed) => {
-            const reg = myCompRegs.find((r) => r.editionId === ed.id);
-            return (
-              <div
-                key={ed.id}
-                className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">{ed.title}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold text-[10px]">
-                    {ed.category} · {ed.cadence}
-                  </span>
-                </div>
-                <div className="text-[#475569] dark:text-[#94A3B8]">
-                  Spécialité : {ed.specialty} · Seuil indicatif : ≥ {ed.minMasteryPct}% · Palier min {ed.minStageOrder}
-                </div>
-                <div className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-                  Règlement : {ed.rulesSummary} · Inscrits : {ed.registeredCount || 0} / {ed.maxCapacity}
-                </div>
-                {ed.id === 'qpuc_champion_2026' && (
-                  <button
-                    type="button"
-                    onClick={() => setQpucOpen(true)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold cursor-pointer mr-2"
-                  >
-                    Lancer l’arène QPUC
-                  </button>
-                )}
-                {!reg ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const token = onRequestIdToken ? await onRequestIdToken() : null;
-                      if (!token) {
-                        setCompNotice('Connectez-vous avec Google pour vous inscrire à un concours.');
-                        return;
-                      }
-                      const resp = await fetch('/api/competitions/register', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                        body: JSON.stringify({
-                          editionId: ed.id,
-                          learnerName: life.learnerName,
-                          stageOrder: currentStage.order,
-                          masteryPct: Math.min(100, Math.max(70, Math.round((life.skills.economie + life.skills.logique) / 2))),
-                          isMinor: Boolean(life.isMinorProtected),
-                          parentalConsentConfirmed: !life.isMinorProtected || true,
-                        }),
-                      });
-                      const d = await resp.json();
-                      setCompNotice(
-                        d.success
-                          ? `Inscription confirmée au concours « ${ed.title} » (${d.registration?.id}).`
-                          : `Non éligible (vérification serveur) : ${d.error}`
-                      );
-                      await loadCompetitions();
-                    }}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
-                  >
-                    Vérifier éligibilité &amp; S’inscrire
-                  </button>
-                ) : (
-                  <div className="space-y-1.5 pt-1 border-t border-[#D9E1EC] dark:border-[#243146]">
-                    <div className="font-bold text-[#047857] dark:text-emerald-300">
-                      Inscrit ({reg.id}) · Recours : {reg.appealStatus}
+          {compEditions
+            .filter((ed) => {
+              if (freqFilter === 'all') return true;
+              if (freqFilter === 'long') {
+                return ed.frequency === 'trimestriel' || ed.frequency === 'semestriel' || ed.frequency === 'annuel';
+              }
+              return ed.frequency === freqFilter;
+            })
+            .map((ed) => {
+              const reg = myCompRegs.find((r) => r.editionId === ed.id);
+              const freqLabel =
+                ed.frequencyLabel ||
+                COMPETITION_FREQUENCY_LABELS[ed.frequency as CompetitionFrequency] ||
+                ed.frequency ||
+                'Édition';
+              const regCount = Number(ed.registeredCount || 0);
+              const maxCap = Math.max(1, Number(ed.maxCapacity || 1));
+              const fillPct = Math.min(100, Math.round((regCount / maxCap) * 100));
+              const appealLabel =
+                reg?.appealStatus === 'pending_review'
+                  ? 'En examen'
+                  : reg?.appealStatus === 'resolved'
+                  ? 'Résolu'
+                  : 'Aucun';
+              const hasAttempted = Boolean(reg?.attemptCompletedAtIso);
+              const topRows: Array<Record<string, any>> =
+                leaderboardsMap[ed.id] || ed.topLeaderboard || [];
+              const startsAtDate = ed.startsAtIso ? new Date(ed.startsAtIso) : null;
+              const isFutureStart =
+                startsAtDate && Number.isFinite(startsAtDate.getTime()) && startsAtDate.getTime() > Date.now();
+
+              return (
+                <div
+                  key={ed.id}
+                  className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2.5 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+                        {ed.title}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold text-[10px] whitespace-nowrap shrink-0">
+                        {ed.category} · {freqLabel}
+                      </span>
                     </div>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        placeholder="Déposer un recours formel (motif ≥ 10 car.)"
-                        value={appealDrafts[reg.id] || ''}
-                        onChange={(e) => setAppealDrafts((p) => ({ ...p, [reg.id]: e.target.value }))}
-                        className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const token = onRequestIdToken ? await onRequestIdToken() : null;
-                          if (!token) return;
-                          const r = await fetch('/api/competitions/appeal', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                            body: JSON.stringify({
-                              registrationId: reg.id,
-                              appealText: appealDrafts[reg.id] || '',
-                            }),
-                          });
-                          const d = await r.json();
-                          setCompNotice(d.success ? `Recours ${reg.id} enregistré.` : d.error);
-                          await loadCompetitions();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-[#0F172A] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
-                      >
-                        Contester
-                      </button>
+
+                    {ed.isNovelAi && (
+                      <div className="text-[11px] font-bold text-cyan-700 dark:text-cyan-300">
+                        Concours inédit IA {ed.lifecycleStatus === 'kept_permanent' ? '· Conservé définitivement' : ''}
+                        {startsAtDate && Number.isFinite(startsAtDate.getTime())
+                          ? ` · ${isFutureStart ? 'Début prévu' : 'Ouvert depuis'} le ${startsAtDate.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+                          : ''}
+                      </div>
+                    )}
+
+                    <div className="text-[#475569] dark:text-[#94A3B8]">
+                      Compétences : {ed.specialty} · <strong>Palier ≥ {ed.minStageOrder}</strong> · <strong>Maîtrise ≥ {ed.minMasteryPct}%</strong>
+                      {ed.requireActiveDays7d ? ` · Activité ≥ ${ed.requireActiveDays7d}j/7` : ''}
+                    </div>
+
+                    <div className="text-[11px] text-[#0F172A] dark:text-[#F1F5F9] space-y-1">
+                      <div>{ed.rulesSummary}</div>
+                      <div className="font-semibold text-[#B45309] dark:text-[#F59E0B]">
+                        Prix à gagner : {ed.xpTotalPool || 0} XP répartis sur les {ed.winnersCount || 0} premiers (0 AC gelés) · Temps : {ed.questionDurationSec || 40}s/question
+                      </div>
+                    </div>
+
+                    {/* Dynamic capacity bar */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] tabular-nums">
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          Places dynamiques : {regCount} / {maxCap}
+                        </span>
+                        <span className={regCount >= maxCap ? 'font-bold text-rose-600 dark:text-rose-400' : 'text-[#475569] dark:text-[#94A3B8]'}>
+                          {regCount >= maxCap ? 'Places non accessibles' : `${Math.max(0, maxCap - regCount)} restantes`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-white dark:bg-[#0E1624] overflow-hidden border border-[#D9E1EC] dark:border-[#243146]">
+                        <div
+                          className={`h-full transition-all ${regCount >= maxCap ? 'bg-rose-500' : 'bg-[#0F4C81] dark:bg-[#38BDF8]'}`}
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  <div className="space-y-2 pt-1">
+                    {!reg ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const token = onRequestIdToken ? await onRequestIdToken() : null;
+                            if (!token) {
+                              setCompNotice('Connectez-vous avec Google pour vous inscrire à un concours.');
+                              return;
+                            }
+                            const domainScores = computeRealDomainScores();
+                            const resp = await fetch('/api/competitions/register', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                              body: JSON.stringify({
+                                editionId: ed.id,
+                                learnerName: life.learnerName,
+                                stageOrder: currentStage.order,
+                                masteryPct: computeRealMasteryPct(),
+                                activeDays7d: computeLearnerActiveDays7d(),
+                                domainScores,
+                                isMinor: Boolean(life.isMinorProtected),
+                                parentalConsentConfirmed: !life.isMinorProtected || true,
+                              }),
+                            });
+                            const d = await resp.json();
+                            setCompNotice(
+                              d.success
+                                ? `Inscription confirmée à « ${ed.title} » (${d.registration?.id}).`
+                                : `Inscription refusée (critères serveur) : ${d.error}`
+                            );
+                            await loadCompetitions();
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
+                        >
+                          Vérifier éligibilité &amp; S’inscrire
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextId = openLeaderboardId === ed.id ? null : ed.id;
+                            setOpenLeaderboardId(nextId);
+                            if (nextId) await loadLeaderboard(ed.id);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
+                        >
+                          Classement ({ed.completedAttemptsCount || 0})
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-[#047857] dark:text-emerald-300">
+                            Inscrit ({reg.id}) · Recours : {appealLabel}
+                          </span>
+                          {hasAttempted && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
+                              Score : {reg.scorePct}% · Rang #{reg.rankingPosition || '-'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!hasAttempted ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (ed.isQpuc) {
+                                  setActiveQpucEdition({
+                                    id: ed.id,
+                                    title: ed.title,
+                                    questionDurationSec: ed.questionDurationSec,
+                                    clueDurationSec: ed.clueDurationSec,
+                                  });
+                                  setQpucOpen(true);
+                                } else {
+                                  setActiveArenaEdition({
+                                    id: ed.id,
+                                    title: ed.title,
+                                    frequencyLabel: freqLabel,
+                                  });
+                                }
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold cursor-pointer"
+                            >
+                              {ed.isQpuc ? 'Lancer QPUC (essai unique)' : 'Passer l’épreuve (1 essai unique)'}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                              Essai unique terminé · +{reg.xpAwarded || 0} XP attribués
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nextId = openLeaderboardId === ed.id ? null : ed.id;
+                              setOpenLeaderboardId(nextId);
+                              if (nextId) await loadLeaderboard(ed.id);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-bold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
+                          >
+                            Classement en direct
+                          </button>
+                        </div>
+
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Déposer un recours formel (motif ≥ 10 car.)"
+                            value={appealDrafts[reg.id] || ''}
+                            onChange={(e) => setAppealDrafts((p) => ({ ...p, [reg.id]: e.target.value }))}
+                            className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146]"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const token = onRequestIdToken ? await onRequestIdToken() : null;
+                              if (!token) return;
+                              const r = await fetch('/api/competitions/appeal', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                body: JSON.stringify({
+                                  registrationId: reg.id,
+                                  appealText: appealDrafts[reg.id] || '',
+                                }),
+                              });
+                              const d = await r.json();
+                              setCompNotice(d.success ? `Recours ${reg.id} enregistré.` : d.error);
+                              await loadCompetitions();
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#0F172A] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white font-bold cursor-pointer"
+                          >
+                            Contester
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Expandable Live Leaderboard */}
+                    {openLeaderboardId === ed.id && (
+                      <div className="p-3 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] space-y-1.5">
+                        <div className="font-bold text-[11px] uppercase text-[#0F4C81] dark:text-[#38BDF8]">
+                          Classement en direct · Top {ed.winnersCount || 0} primés en XP
+                        </div>
+                        {topRows.length === 0 ? (
+                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                            Aucun participant n’a encore soumis son essai unique.
+                          </div>
+                        ) : (
+                          topRows.slice(0, 10).map((row) => (
+                            <div
+                              key={`${row.rank}-${row.uid || row.learnerName}`}
+                              className="flex items-center justify-between text-[11px] tabular-nums"
+                            >
+                              <span className="font-semibold truncate">
+                                #{row.rank} · {row.learnerName}
+                              </span>
+                              <span className="flex items-center gap-2 shrink-0">
+                                <span className="font-bold">{row.scorePct}%</span>
+                                <span className="text-[#475569] dark:text-[#94A3B8]">{row.attemptDurationSec}s</span>
+                                {row.winsPrize && row.prizeXp > 0 && (
+                                  <span className="text-[#B45309] dark:text-[#F59E0B] font-bold">+{row.prizeXp} XP</span>
+                                )}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
         </div>
       </section>
 
@@ -973,8 +1224,36 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
       <QuestionsPourUnChampionModal
         isOpen={qpucOpen}
         learnerName={life.learnerName || 'Champion'}
-        onClose={() => setQpucOpen(false)}
+        officialEditionId={activeQpucEdition?.id}
+        officialEditionTitle={activeQpucEdition?.title}
+        questionDurationSec={activeQpucEdition?.questionDurationSec}
+        clueDurationSec={activeQpucEdition?.clueDurationSec}
+        onRequestIdToken={onRequestIdToken}
+        onApplySkillImpact={onApplyCompetitionImpact}
+        onOfficialCompleted={() => {
+          void loadCompetitions();
+        }}
+        onClose={() => {
+          setQpucOpen(false);
+          setActiveQpucEdition(null);
+        }}
       />
+
+      {activeArenaEdition && (
+        <CompetitionArenaModal
+          isOpen={true}
+          editionId={activeArenaEdition.id}
+          editionTitle={activeArenaEdition.title}
+          frequencyLabel={activeArenaEdition.frequencyLabel}
+          learnerName={life.learnerName || 'Candidat'}
+          onRequestIdToken={onRequestIdToken}
+          onApplySkillImpact={onApplyCompetitionImpact}
+          onCompleted={() => {
+            void loadCompetitions();
+          }}
+          onClose={() => setActiveArenaEdition(null)}
+        />
+      )}
     </div>
   );
 };

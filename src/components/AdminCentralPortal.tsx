@@ -41,6 +41,7 @@ import {
 } from '../config/aehsEconomy';
 import { AiDiagnosticsPanel } from './AiDiagnosticsPanel';
 import { AdminHrLabPanel } from './AdminHrLabPanel';
+import { AdminGovernanceVotesPanel } from './AdminGovernanceVotesPanel';
 
 interface AdminCentralPortalProps {
   isAuthenticated: boolean;
@@ -61,6 +62,7 @@ interface AdminCentralPortalProps {
 
 type PortalTab =
   | 'responsibilities'
+  | 'votes_novel'
   | 'approvals'
   | 'discipline'
   | 'evolution'
@@ -140,7 +142,16 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
   // Data collections
   const [teamMembers, setTeamMembers] = useState<
-    Array<{ email: string; displayName: string; role: AdminTeamRole; active: boolean; status?: string }>
+    Array<{
+      email: string;
+      displayName: string;
+      role: AdminTeamRole;
+      active: boolean;
+      status?: string;
+      seatType?: 'permanent' | 'non_permanent';
+      seatOrder?: number;
+      voteWeight?: number;
+    }>
   >([]);
   const [approvals, setApprovals] = useState<DualApprovalRequest[]>([]);
   const [disciplineCases, setDisciplineCases] = useState<DisciplineCaseRecord[]>([]);
@@ -723,6 +734,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
               {(
                 [
                   { id: 'responsibilities', label: '10 Responsabilités & Équipe', Icon: Users },
+                  { id: 'votes_novel', label: 'Votes & Concours IA', Icon: Sparkles },
                   { id: 'ai_diagnostics', label: 'Diagnostic IA (6 moteurs)', Icon: Cpu },
                   { id: 'approvals', label: 'Double Validation', Icon: ShieldCheck },
                   { id: 'discipline', label: 'Discipline & Recours', Icon: Gavel },
@@ -912,8 +924,17 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                               <div className="space-y-0.5 min-w-0 flex-1">
                                 <div className="font-bold text-white truncate">{m.displayName || m.email}</div>
                                 <div className="text-slate-400 font-mono text-[11px] truncate">{m.email}</div>
-                                <div className="text-cyan-400 text-[10px] uppercase font-bold tracking-wider">
-                                  {ADMIN_TEAM_ROLE_LABELS[m.role] || m.role}
+                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider">
+                                  <span className="text-cyan-400">{ADMIN_TEAM_ROLE_LABELS[m.role] || m.role}</span>
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded-full border ${
+                                      (m.seatType || 'permanent') === 'permanent'
+                                        ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                                        : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                                    }`}
+                                  >
+                                    {(m.seatType || 'permanent') === 'permanent' ? 'Permanent' : 'Non permanent'} · Poids {m.voteWeight ?? 10}
+                                  </span>
                                 </div>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -967,6 +988,15 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB 1B: WEIGHTED GOVERNANCE VOTES & AI NOVEL COMPETITIONS */}
+            {tab === 'votes_novel' && (
+              <AdminGovernanceVotesPanel
+                isSuperAdmin={Boolean(entitlements.isSuperAdmin)}
+                userEmail={userEmail}
+                onRequestIdToken={onRequestIdToken}
+              />
             )}
 
             {/* TAB 2: DUAL APPROVALS */}

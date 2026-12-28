@@ -3,18 +3,25 @@ import crypto from 'node:crypto';
 import mammoth from 'mammoth';
 import {
   ADMIN_INSTITUTIONAL_RESPONSIBILITIES,
+  COMPETITION_FREQUENCY_LABELS,
   type AdminAuditEntry,
   type AdminTeamMember,
   type AdminTeamRole,
+  type CompetitionSkillDomain,
   type DisciplineCaseRecord,
   type DisciplineCaseStatus,
   type DisciplineIncidentLevel,
   type DisciplineMeasureType,
   type DualApprovalRequest,
+  type GovernanceVoteChoice,
+  type GovernanceVoteRecord,
+  type GovernanceVoteType,
   type KnowledgeVerdict,
   type ReversibleCareerStatus,
 } from '../src/config/aehsEconomy.ts';
 import type {
+  CompetitionEditionRecord,
+  CompetitionRegistrationRecord,
   CourseEvolutionVersion,
   DurableStoreManager,
   KnowledgeDocumentRecord,
@@ -24,10 +31,17 @@ import type {
 } from './persistentStore.ts';
 import {
   assertAiOrchestratorAllowed,
+  assignSeatMetadataForInvite,
   build10kFinOpsScenarios,
   checkRecentReauthAndMfa,
+  computeDynamicCompetitionCapacity,
+  computeWeightedVoteTally,
+  CURATED_NOVEL_COMPETITION_BLUEPRINTS,
+  evaluateCompetitionAttemptImpact,
   evaluateKnowledgeDocumentDeterministic,
   extractInviteToken,
+  finalizeVoteIfDue,
+  getEligibleVotingAdminMembers,
   hashInviteToken,
   inspectKnowledgeUpload,
   isWellFormedInviteToken,
@@ -38,6 +52,8 @@ import {
   verifyCompetitionEligibilityServer,
   wrapUntrustedDocumentForAi,
 } from './securityAndEngines.ts';
+import { QPUC_QUESTIONS } from '../src/data/qpucQuestions.ts';
+import { selectCompetitionQuestionsForEdition } from '../src/data/competitionQuestionBank.ts';
 import {
   extractBearerToken,
   fetchInviteFromFirestore,
@@ -223,17 +239,26 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
     const store = getStore();
     store.adminGovernance.invites = [invite, ...store.adminGovernance.invites];
 
+    const existingIdx = store.adminGovernance.teamMembers.findIndex((m) => m.email.toLowerCase() === invitedEmail);
+    const otherMembers = store.adminGovernance.teamMembers.filter((m) => m.email.toLowerCase() !== invitedEmail);
+    const seatMeta = assignSeatMetadataForInvite(otherMembers, role);
+
     const member: AdminTeamMember = {
       email: invitedEmail,
       displayName,
       role,
+      seatType: seatMeta.seatType,
+      seatOrder: seatMeta.seatOrder,
+      voteWeight:
+        typeof req.body?.voteWeight === 'number' && Number.isFinite(req.body.voteWeight)
+          ? Math.max(1, Math.min(100, Math.round(req.body.voteWeight)))
+          : seatMeta.defaultVoteWeight,
       assignedByEmail: claims.email,
       assignedAtIso: invite.createdAtIso,
       active: false, // Wait acceptance + Super Admin activation
       status: 'pending_invite',
       mfaEnrolled: false,
     };
-    const existingIdx = store.adminGovernance.teamMembers.findIndex((m) => m.email.toLowerCase() === invitedEmail);
     if (existingIdx >= 0) {
       store.adminGovernance.teamMembers[existingIdx] = member;
     } else {
@@ -245,7 +270,7 @@ export function createMasterRouter(deps: MasterRouterDeps): express.Router {
       actorRole: access.role || 'super_admin',
       action: 'ADMIN_INVITE_CREATED',
       target: `invite/${invitedEmail}`,
-      nextValue: `${role} (expire ${invite.expiresAtIso})`,
+      nextValue: `${role} · ${seatMeta.seatType === 'permanent' ? 'Permanent' : 'Non permanent'} (poids ${member.voteWeight}, expire ${invite.expiresAtIso})`,
       reason: cleanString(req.body?.reason, 200, `Invitation nominative pour ${role}`),
       correlationId: invite.id,
       result: 'success',
@@ -1590,26 +1615,239 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
   // 6. AEHS OLYMPIADS & CHAMPIONSHIPS (Chapter 14)
   // =========================================================================
 
+  // Helper: sort completed registrations into live leaderboard
+  const buildLeaderboard = (edition: CompetitionEditionRecord, regs: CompetitionRegistrationRecord[]) => {
+    const completed = regs
+      .filter((r) => r.editionId === edition.id && typeof r.scorePct === 'number' && r.attemptCompletedAtIso)
+      .sort((a, b) => {
+        const diffScore = (b.scorePct ?? 0) - (a.scorePct ?? 0);
+        if (diffScore !== 0) return diffScore;
+        const diffDur = (a.attemptDurationSec ?? 99999) - (b.attemptDurationSec ?? 99999);
+        if (diffDur !== 0) return diffDur;
+        return Date.parse(a.attemptCompletedAtIso || a.createdAtIso) - Date.parse(b.attemptCompletedAtIso || b.createdAtIso);
+      });
+    const prizes = Array.isArray(edition.xpPrizes) ? edition.xpPrizes : [];
+    const winnersCount = edition.winnersCount ?? prizes.length;
+    return completed.map((r, i) => {
+      const rank = i + 1;
+      return {
+        rank,
+        uid: r.uid,
+        registrationId: r.id,
+        learnerName: r.learnerName,
+        stageOrder: r.stageOrder,
+        scorePct: r.scorePct ?? 0,
+        correctCount: r.correctCount ?? 0,
+        totalQuestions: r.totalQuestions ?? 0,
+        attemptDurationSec: r.attemptDurationSec ?? 0,
+        domainScores: r.domainScores || {},
+        winsPrize: rank <= winnersCount,
+        prizeXp: rank <= winnersCount ? prizes[rank - 1] ?? 0 : 0,
+        completedAtIso: r.attemptCompletedAtIso,
+      };
+    });
+  };
+
+  // Helper: count active learner cohort from registrations/ledger
+  const estimateActiveCohortCount = () => {
+    const store = getStore();
+    const weekAgo = Date.now() - 7 * 86400 * 1000;
+    const uids = new Set<string>();
+    for (const r of store.competitions.registrations) {
+      if (Date.parse(r.createdAtIso) >= weekAgo) uids.add(r.uid);
+    }
+    for (const l of store.economyLedger) {
+      if (Date.parse(l.createdAtIso) >= weekAgo) uids.add(l.uid);
+    }
+    return Math.max(12, uids.size);
+  };
+
+  // Helper: compute daily/weekly novel competition counts (min 1/day, max 10/week)
+  const computeNovelQuota = () => {
+    const log = getStore().adminGovernance.novelProposalLog || [];
+    const now = Date.now();
+    const dayKey = new Date(now).toISOString().slice(0, 10);
+    const weekAgo = now - 7 * 86400 * 1000;
+    const todayCount = log.filter((x) => x.generatedAtIso.slice(0, 10) === dayKey).length;
+    const weekCount = log.filter((x) => Date.parse(x.generatedAtIso) >= weekAgo).length;
+    return {
+      todayCount,
+      weekCount,
+      weeklyMax: 10,
+      dailyMin: 1,
+      canProposeMore: weekCount < 10,
+    };
+  };
+
+  // Helper: create a novel AI competition edition + linked no-deadline governance vote
+  const createNovelEditionAndVote = (params: {
+    title: string;
+    concept: string;
+    specialty: string;
+    category: 'Initiation' | 'Intermédiaire' | 'Avancé' | 'Championnat d’excellence';
+    minStageOrder: number;
+    minMasteryPct: number;
+    xpPrizes: number[];
+    questionDurationSec: number;
+    isQpuc?: boolean;
+    source: 'ai_council' | 'curated_engine';
+    actorEmail: string;
+    actorRole: AdminTeamRole;
+  }) => {
+    const store = getStore();
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const activeCohort = estimateActiveCohortCount();
+    const cap = computeDynamicCompetitionCapacity('exceptionnel', activeCohort, `${params.title}:${nowIso.slice(0, 10)}`);
+    const editionId = `novel_${nowMs.toString(36)}_${crypto.randomBytes(2).toString('hex')}`;
+    const voteId = `VOTE-${nowMs.toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const xpTotalPool = params.xpPrizes.reduce((a, b) => a + b, 0);
+
+    const edition: CompetitionEditionRecord = {
+      id: editionId,
+      title: params.title,
+      frequency: 'exceptionnel',
+      category: params.category,
+      specialty: params.specialty,
+      minStageOrder: params.minStageOrder,
+      minMasteryPct: params.minMasteryPct,
+      minSkillAvg: Math.max(35, params.minMasteryPct - 5),
+      requireActiveDays7d: 2,
+      requiredDomains: ['langage', 'logique', 'economie', 'social'],
+      requireMinorConsentIfUnder18: true,
+      requireIntegrityClean: true,
+      maxCapacity: cap.maxCapacity,
+      dynamicCapacityMeta: {
+        baseCapacity: cap.baseCapacity,
+        activeCohortSnapshot: activeCohort,
+        variationFactor: cap.variationFactor,
+        reserveForActivePct: cap.reserveForActivePct,
+      },
+      periodLabel: 'Concours Inédit IA (en vote)',
+      rulesSummary: `${params.concept} (${params.questionDurationSec}s/question, essai unique, 0 AC gelés).`,
+      gradingMethod: 'Correction déterministe serveur + impact sur les 4 compétences.',
+      juryLabel: 'Conseil Administratif & Super Admin AEHS',
+      rewardType: `Prix XP Top ${params.xpPrizes.length} (${xpTotalPool} XP au total, gel 0 AC)`,
+      xpTotalPool,
+      xpPrizes: params.xpPrizes,
+      winnersCount: params.xpPrizes.length,
+      participationXp: 35,
+      questionDurationSec: params.questionDurationSec,
+      clueDurationSec: 20,
+      isQpuc: Boolean(params.isQpuc),
+      isNovelAi: true,
+      proposedSource: params.source,
+      novelConceptSummary: params.concept,
+      lifecycleStatus: 'proposed',
+      linkedLaunchVoteId: voteId,
+      financiallyFunded: false,
+      sponsorName: params.source === 'ai_council' ? 'Proposition du Conseil Multi-IA AEHS' : 'Moteur Curé Inédit AEHS',
+      sponsorIsolatedFromJury: true,
+      status: 'cloture',
+    };
+
+    const vote: GovernanceVoteRecord = {
+      id: voteId,
+      voteType: 'novel_competition_launch',
+      title: `Adoption du concours inédit : ${params.title}`,
+      description: `${params.concept} — Récompenses : ${xpTotalPool} XP (${params.xpPrizes.length} gagnants). Vote SANS DÉLAI : ouvert jusqu’à unanimité des votants ou décision souveraine du Super Administrateur.`,
+      targetEditionId: editionId,
+      proposedByEmail: params.actorEmail,
+      proposedByRole: params.actorRole,
+      createdAtIso: nowIso,
+      launchedByEmail: params.actorEmail,
+      launchedAtIso: nowIso,
+      deadlineIso: null, // SANS DÉLAI pour les concours inédits IA
+      status: 'open',
+      ballots: [],
+    };
+
+    store.competitions.editions.unshift(edition);
+    store.adminGovernance.governanceVotes.unshift(vote);
+    store.adminGovernance.novelProposalLog.push({
+      editionId,
+      generatedAtIso: nowIso,
+      source: params.source,
+      actorEmail: params.actorEmail,
+    });
+    return { edition, vote };
+  };
+
+  // Lazy auto-close helper for open governance votes
+  const sweepDueGovernanceVotes = () => {
+    const store = getStore();
+    const eligible = getEligibleVotingAdminMembers(store.adminGovernance.teamMembers);
+    let anyChanged = false;
+    for (const v of store.adminGovernance.governanceVotes) {
+      const res = finalizeVoteIfDue(v, eligible);
+      if (res.changed) anyChanged = true;
+    }
+    return anyChanged;
+  };
+
+  // Lazy deterministic daily novel proposal (ZERO background LLM calls!)
+  const ensureDailyCuratedNovelProposal = () => {
+    const quota = computeNovelQuota();
+    if (quota.todayCount >= quota.dailyMin || !quota.canProposeMore) return false;
+    const store = getStore();
+    const existingTitles = new Set(store.competitions.editions.map((e) => e.title.toLowerCase()));
+    const dayNum = Math.floor(Date.now() / 86400000);
+    const blueprint =
+      CURATED_NOVEL_COMPETITION_BLUEPRINTS.find((b) => !existingTitles.has(b.title.toLowerCase())) ||
+      CURATED_NOVEL_COMPETITION_BLUEPRINTS[dayNum % CURATED_NOVEL_COMPETITION_BLUEPRINTS.length];
+    const dateTag = new Date().toISOString().slice(5, 10);
+    const title = existingTitles.has(blueprint.title.toLowerCase())
+      ? `${blueprint.title} (${dateTag})`
+      : blueprint.title;
+    createNovelEditionAndVote({
+      ...blueprint,
+      title,
+      source: 'curated_engine',
+      actorEmail: 'system-curated@aehs.local',
+      actorRole: 'super_admin',
+    });
+    return true;
+  };
+
+  // --- COMPETITIONS OVERVIEW ---
   router.get('/api/competitions/overview', async (req, res) => {
     const claims = await verifyFirebaseIdToken(req);
+    const changed = sweepDueGovernanceVotes();
+    if (changed) {
+      await storeManager.enqueueSave();
+    }
     const comp = getStore().competitions;
+    const activeCohort = estimateActiveCohortCount();
     const myRegs = claims ? comp.registrations.filter((r) => r.uid === claims.uid) : [];
+    const visibleEditions = comp.editions.filter(
+      (ed) => ed.lifecycleStatus !== 'proposed' && ed.lifecycleStatus !== 'retired'
+    );
     return res.json({
       success: true,
-      editions: comp.editions.map((ed) => ({
-        ...ed,
-        registeredCount: comp.registrations.filter((r) => r.editionId === ed.id).length,
-      })),
+      activeCohortCount: activeCohort,
+      editions: visibleEditions.map((ed) => {
+        const edRegs = comp.registrations.filter((r) => r.editionId === ed.id);
+        const topLeaderboard = buildLeaderboard(ed, comp.registrations).slice(0, 5);
+        return {
+          ...ed,
+          frequencyLabel: COMPETITION_FREQUENCY_LABELS[ed.frequency] || ed.frequency,
+          registeredCount: edRegs.length,
+          completedAttemptsCount: edRegs.filter((r) => Boolean(r.attemptCompletedAtIso)).length,
+          placesRemaining: Math.max(0, ed.maxCapacity - edRegs.length),
+          topLeaderboard,
+        };
+      }),
       myRegistrations: myRegs,
     });
   });
 
+  // --- STRICT COMPETITION REGISTRATION ---
   router.post('/api/competitions/register', async (req, res) => {
     const claims = await verifyFirebaseIdToken(req);
     if (!claims) {
       return res.status(401).json({ success: false, error: 'Authentification requise pour s’inscrire à un concours.' });
     }
-    const editionId = cleanString(req.body?.editionId, 60, '');
+    const editionId = cleanString(req.body?.editionId, 80, '');
     const store = getStore();
     const edition = store.competitions.editions.find((e) => e.id === editionId);
     if (!edition) {
@@ -1631,6 +1869,21 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
 
     const learnerStageOrder = Math.max(1, Math.min(16, Math.round(Number(req.body?.stageOrder) || 1)));
     const learnerMasteryPct = Math.max(0, Math.min(100, Math.round(Number(req.body?.masteryPct) || 0)));
+    const activeDays7d =
+      typeof req.body?.activeDays7d === 'number' && Number.isFinite(req.body.activeDays7d)
+        ? Math.max(0, Math.min(7, Math.round(req.body.activeDays7d)))
+        : undefined;
+    const rawDomainScores = req.body?.domainScores;
+    const domainScoresSnapshot: Partial<Record<CompetitionSkillDomain, number>> | undefined =
+      rawDomainScores && typeof rawDomainScores === 'object'
+        ? {
+            langage: Math.max(0, Math.min(100, Math.round(Number(rawDomainScores.langage) || 0))),
+            logique: Math.max(0, Math.min(100, Math.round(Number(rawDomainScores.logique) || 0))),
+            economie: Math.max(0, Math.min(100, Math.round(Number(rawDomainScores.economie) || 0))),
+            social: Math.max(0, Math.min(100, Math.round(Number(rawDomainScores.social) || 0))),
+          }
+        : undefined;
+
     const isMinor = req.body?.isMinor === true;
     const parentalConsentConfirmed = req.body?.parentalConsentConfirmed === true;
 
@@ -1643,6 +1896,8 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
       isMinor,
       parentalConsentConfirmed,
       hasConfirmedFraud,
+      learnerActiveDays7d: activeDays7d,
+      learnerDomainScores: domainScoresSnapshot,
     });
 
     if (!gate.eligible) {
@@ -1654,7 +1909,7 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
       });
     }
 
-    const reg = {
+    const reg: CompetitionRegistrationRecord = {
       id: `CREG-${Date.now().toString(36).toUpperCase()}`,
       editionId,
       uid: claims.uid,
@@ -1662,15 +1917,292 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
       learnerEmail: claims.email,
       stageOrder: learnerStageOrder,
       masteryPct: learnerMasteryPct,
+      activeDays7d,
+      domainScoresSnapshot,
       isMinor,
       parentalConsentConfirmed,
       integrityEligible: true,
-      appealStatus: 'none' as const,
+      appealStatus: 'none',
       createdAtIso: new Date().toISOString(),
     };
     store.competitions.registrations.push(reg);
     await storeManager.enqueueSave();
     return res.json({ success: true, eligible: true, registration: reg });
+  });
+
+  // --- LIVE LEADERBOARD ---
+  router.get('/api/competitions/:editionId/leaderboard', async (req, res) => {
+    const editionId = cleanString(req.params.editionId, 80, '');
+    const store = getStore();
+    const edition = store.competitions.editions.find((e) => e.id === editionId);
+    if (!edition) {
+      return res.status(404).json({ success: false, error: 'Édition introuvable.' });
+    }
+    const leaderboard = buildLeaderboard(edition, store.competitions.registrations);
+    return res.json({
+      success: true,
+      editionId: edition.id,
+      title: edition.title,
+      xpTotalPool: edition.xpTotalPool ?? 0,
+      xpPrizes: edition.xpPrizes ?? [],
+      winnersCount: edition.winnersCount ?? (edition.xpPrizes?.length || 0),
+      totalRegistered: store.competitions.registrations.filter((r) => r.editionId === edition.id).length,
+      leaderboard,
+    });
+  });
+
+  // --- COMPETITION QUESTIONS (ONLY REGISTERED, SINGLE ATTEMPT) ---
+  router.get('/api/competitions/:editionId/questions', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ success: false, error: 'Authentification requise.' });
+    const editionId = cleanString(req.params.editionId, 80, '');
+    const store = getStore();
+    const edition = store.competitions.editions.find((e) => e.id === editionId);
+    if (!edition) return res.status(404).json({ success: false, error: 'Édition introuvable.' });
+
+    const reg = store.competitions.registrations.find((r) => r.editionId === editionId && r.uid === claims.uid);
+    if (!reg) {
+      return res.status(403).json({
+        success: false,
+        error: 'Inscription vérifiée requise avant de commencer l’épreuve.',
+      });
+    }
+    if (reg.attemptCompletedAtIso) {
+      return res.status(409).json({
+        success: false,
+        alreadyCompleted: true,
+        error: 'Vous avez déjà utilisé votre essai unique pour cette édition de concours.',
+        previousResult: {
+          scorePct: reg.scorePct,
+          xpAwarded: reg.xpAwarded,
+          domainScores: reg.domainScores,
+          skillDeltas: reg.skillDeltas,
+          completedAtIso: reg.attemptCompletedAtIso,
+        },
+      });
+    }
+
+    if (!reg.attemptStartedAtIso) {
+      reg.attemptStartedAtIso = new Date().toISOString();
+      await storeManager.enqueueSave();
+    }
+
+    if (edition.isQpuc) {
+      return res.json({
+        success: true,
+        isQpuc: true,
+        questionDurationSec: edition.questionDurationSec ?? 35,
+        clueDurationSec: edition.clueDurationSec ?? 20,
+        questions: QPUC_QUESTIONS.map((q) => ({
+          id: q.id,
+          phase: q.phase,
+          domain: q.domain,
+          skillDomain: q.skillDomain,
+          difficultyPoints: q.difficultyPoints,
+          clues: q.clues,
+          prompt: q.prompt,
+          options: q.options,
+        })),
+      });
+    }
+
+    const count =
+      edition.frequency === 'journalier' ? 6 : edition.frequency === 'j3' ? 8 : 10;
+    const items = selectCompetitionQuestionsForEdition({
+      editionId: edition.id,
+      category: edition.category,
+      count,
+    });
+
+    return res.json({
+      success: true,
+      isQpuc: false,
+      questionDurationSec: edition.questionDurationSec ?? 40,
+      questions: items.map((q) => ({
+        id: q.id,
+        domain: q.domain,
+        domainLabel: q.domainLabel,
+        tier: q.tier,
+        prompt: q.prompt,
+        options: q.options,
+      })),
+    });
+  });
+
+  // --- SUBMIT SINGLE ATTEMPT (SERVER-GRADED, SKILL IMPACT, XP, LIVE RANK) ---
+  router.post('/api/competitions/:editionId/submit-attempt', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ success: false, error: 'Authentification requise.' });
+    const editionId = cleanString(req.params.editionId, 80, '');
+    const store = getStore();
+    const edition = store.competitions.editions.find((e) => e.id === editionId);
+    if (!edition) return res.status(404).json({ success: false, error: 'Édition introuvable.' });
+
+    const reg = store.competitions.registrations.find((r) => r.editionId === editionId && r.uid === claims.uid);
+    if (!reg) {
+      return res.status(403).json({ success: false, error: 'Inscription requise avant soumission.' });
+    }
+    if (reg.attemptCompletedAtIso) {
+      return res.status(409).json({
+        success: false,
+        alreadyCompleted: true,
+        error: 'Essai unique déjà soumis pour cette édition. Rejouer n’est pas autorisé.',
+      });
+    }
+
+    const rawAnswers: Array<{ questionId: string; selectedIndex: number }> = Array.isArray(req.body?.answers)
+      ? req.body.answers.slice(0, 40)
+      : [];
+    const answerMap = new Map<string, number>();
+    for (const a of rawAnswers) {
+      if (a && typeof a.questionId === 'string') {
+        answerMap.set(a.questionId, Number.isFinite(a.selectedIndex) ? Math.round(a.selectedIndex) : -1);
+      }
+    }
+
+    let gradedItems: Array<{
+      id: string;
+      domain: CompetitionSkillDomain;
+      selectedIndex: number;
+      correctIndex: number;
+      isCorrect: boolean;
+      explanation: string;
+    }> = [];
+
+    if (edition.isQpuc) {
+      gradedItems = QPUC_QUESTIONS.map((q) => {
+        const selectedIndex = answerMap.has(q.id) ? answerMap.get(q.id)! : -1;
+        return {
+          id: q.id,
+          domain: q.skillDomain,
+          selectedIndex,
+          correctIndex: q.correctIndex,
+          isCorrect: selectedIndex === q.correctIndex,
+          explanation: q.explanation,
+        };
+      });
+    } else {
+      const count =
+        edition.frequency === 'journalier' ? 6 : edition.frequency === 'j3' ? 8 : 10;
+      const expected = selectCompetitionQuestionsForEdition({
+        editionId: edition.id,
+        category: edition.category,
+        count,
+      });
+      gradedItems = expected.map((q) => {
+        const selectedIndex = answerMap.has(q.id) ? answerMap.get(q.id)! : -1;
+        return {
+          id: q.id,
+          domain: q.domain,
+          selectedIndex,
+          correctIndex: q.correctIndex,
+          isCorrect: selectedIndex === q.correctIndex,
+          explanation: q.explanation,
+        };
+      });
+    }
+
+    const evalRes = evaluateCompetitionAttemptImpact({
+      items: gradedItems.map((g) => ({ domain: g.domain, isCorrect: g.isCorrect })),
+      participationXp: edition.participationXp ?? 25,
+      maxBonusXp: edition.isQpuc ? 110 : 90,
+    });
+
+    const nowIso = new Date().toISOString();
+    const durationSec = Math.max(
+      1,
+      Math.min(
+        7200,
+        Math.round(
+          Number(req.body?.durationSec) ||
+            (reg.attemptStartedAtIso
+              ? (Date.now() - Date.parse(reg.attemptStartedAtIso)) / 1000
+              : 60)
+        )
+      )
+    );
+
+    reg.attemptCompletedAtIso = nowIso;
+    reg.attemptDurationSec = durationSec;
+    reg.scorePct = evalRes.scorePct;
+    reg.correctCount = evalRes.correctCount;
+    reg.totalQuestions = evalRes.totalQuestions;
+    reg.domainScores = evalRes.domainScores;
+    reg.skillDeltas = evalRes.skillDeltas;
+    reg.xpAwarded = evalRes.xpAwarded;
+
+    // Recompute live leaderboard & save rank on all completed entries
+    const leaderboard = buildLeaderboard(edition, store.competitions.registrations);
+    for (const entry of leaderboard) {
+      const r = store.competitions.registrations.find((x) => x.id === entry.registrationId);
+      if (r) r.rankingPosition = entry.rank;
+    }
+    const myRankEntry = leaderboard.find((e) => e.uid === claims.uid);
+
+    await storeManager.enqueueSave();
+    return res.json({
+      success: true,
+      result: {
+        scorePct: evalRes.scorePct,
+        correctCount: evalRes.correctCount,
+        totalQuestions: evalRes.totalQuestions,
+        durationSec,
+        domainScores: evalRes.domainScores,
+        skillDeltas: evalRes.skillDeltas,
+        xpAwarded: evalRes.xpAwarded,
+        rank: myRankEntry?.rank ?? 1,
+        winsPrize: myRankEntry?.winsPrize ?? false,
+        estimatedPrizeXp: myRankEntry?.prizeXp ?? 0,
+        coinsAwardedAc: 0, // Pre-monetization freeze preserved
+        review: gradedItems,
+      },
+      leaderboard: leaderboard.slice(0, 20),
+    });
+  });
+
+  // --- DISTRIBUTE XP PRIZES TO TOP WINNERS (ADMIN) ---
+  router.post('/api/admin/competitions/:editionId/distribute-prizes', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    const store = getStore();
+    const edition = store.competitions.editions.find((e) => e.id === req.params.editionId);
+    if (!edition) return res.status(404).json({ success: false, error: 'Édition introuvable.' });
+
+    const leaderboard = buildLeaderboard(edition, store.competitions.registrations);
+    const awarded: Array<{ learnerName: string; email: string; rank: number; prizeXp: number }> = [];
+    for (const entry of leaderboard) {
+      const reg = store.competitions.registrations.find((r) => r.id === entry.registrationId);
+      if (reg && entry.winsPrize && entry.prizeXp > 0) {
+        reg.rankingPosition = entry.rank;
+        reg.prizeRank = entry.rank;
+        reg.prizeXpAwarded = entry.prizeXp;
+        awarded.push({
+          learnerName: reg.learnerName,
+          email: reg.learnerEmail,
+          rank: entry.rank,
+          prizeXp: entry.prizeXp,
+        });
+      }
+    }
+    edition.prizesDistributedAtIso = new Date().toISOString();
+    edition.status = 'cloture';
+    if (edition.lifecycleStatus !== 'kept_permanent' && edition.lifecycleStatus !== 'retired') {
+      edition.lifecycleStatus = 'cloture';
+    }
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: access.role || 'super_admin',
+      action: 'COMPETITION_XP_PRIZES_DISTRIBUTED',
+      target: `competition/${edition.id}`,
+      nextValue: `${awarded.length} gagnant(s) primé(s) en XP (0 AC gelés)`,
+      reason: `Distribution officielle des prix XP pour ${edition.title}.`,
+      result: 'success',
+    });
+    await storeManager.enqueueSave();
+    return res.json({ success: true, awarded, edition });
   });
 
   router.post('/api/competitions/:editionId/sponsor-grade-override', async (req, res) => {
@@ -1703,6 +2235,489 @@ Retourne JSON {"verdict":"Pertinent et validable"|"À vérifier"|"Non pertinent"
     reg.appealStatus = 'pending_review';
     await storeManager.enqueueSave();
     return res.json({ success: true, registration: reg });
+  });
+
+  // =========================================================================
+  // 6B. WEIGHTED GOVERNANCE VOTING & AI NOVEL COMPETITIONS
+  // =========================================================================
+
+  router.get('/api/admin/votes', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    const store = getStore();
+    const closedAny = sweepDueGovernanceVotes();
+    const createdDaily = ensureDailyCuratedNovelProposal();
+    if (closedAny || createdDaily) {
+      await storeManager.enqueueSave();
+    }
+
+    const eligibleVoters = getEligibleVotingAdminMembers(store.adminGovernance.teamMembers);
+    const votesWithTally = store.adminGovernance.governanceVotes.map((v) => ({
+      ...v,
+      tally: computeWeightedVoteTally(v, eligibleVoters),
+    }));
+
+    // Transparency metrics: Super Admin alignment vs overrides
+    const decidedVotes = store.adminGovernance.governanceVotes.filter(
+      (v) => v.status === 'closed' && v.superAdminDecision
+    );
+    const overriddenMajorityCount = decidedVotes.filter((v) => v.superAdminOverrodeMajority === true).length;
+    const alignedWithMajorityCount = decidedVotes.length - overriddenMajorityCount;
+    const alignmentRatePct =
+      decidedVotes.length > 0 ? Math.round((alignedWithMajorityCount / decidedVotes.length) * 100) : 100;
+
+    return res.json({
+      success: true,
+      votes: votesWithTally,
+      eligibleVoters: eligibleVoters.map((m) => ({
+        email: m.email,
+        displayName: m.displayName,
+        role: m.role,
+        seatType: m.seatType || 'permanent',
+        seatOrder: m.seatOrder || 1,
+        voteWeight: m.voteWeight ?? (m.seatType === 'permanent' ? 10 : 5),
+      })),
+      teamMembers: store.adminGovernance.teamMembers,
+      novelQuota: computeNovelQuota(),
+      governanceStats: {
+        closedDecidedCount: decidedVotes.length,
+        alignedWithMajorityCount,
+        overriddenMajorityCount,
+        alignmentRatePct,
+      },
+      novelEditions: store.competitions.editions
+        .filter((e) => e.isNovelAi)
+        .map((e) => ({
+          ...e,
+          registeredCount: store.competitions.registrations.filter((r) => r.editionId === e.id).length,
+          completedAttemptsCount: store.competitions.registrations.filter(
+            (r) => r.editionId === e.id && Boolean(r.attemptCompletedAtIso)
+          ).length,
+        })),
+    });
+  });
+
+  // Super Admin adjusts custom vote weight (1..100) per member
+  router.post('/api/admin/team/vote-weight', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.isSuperAdmin) {
+      return res.status(403).json({ success: false, error: 'Seul le Super Administrateur peut définir le poids des votes.' });
+    }
+    const email = cleanString(req.body?.email, 120, '').toLowerCase();
+    const voteWeight = Math.max(1, Math.min(100, Math.round(Number(req.body?.voteWeight) || 0)));
+    if (!email || voteWeight < 1) {
+      return res.status(400).json({ success: false, error: 'Email et poids (1 à 100) requis.' });
+    }
+    const store = getStore();
+    const member = store.adminGovernance.teamMembers.find((m) => m.email.toLowerCase() === email);
+    if (!member) return res.status(404).json({ success: false, error: 'Membre introuvable.' });
+
+    const prevWeight = member.voteWeight ?? 5;
+    member.voteWeight = voteWeight;
+    member.voteWeightUpdatedAtIso = new Date().toISOString();
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: 'super_admin',
+      action: 'ADMIN_VOTE_WEIGHT_UPDATED',
+      target: `team/${member.email}`,
+      previousValue: String(prevWeight),
+      nextValue: String(voteWeight),
+      reason: cleanString(req.body?.reason, 200, 'Ajustement pondération efficacité / performance'),
+      result: 'success',
+    });
+    await storeManager.enqueueSave();
+    return res.json({ success: true, member });
+  });
+
+  // Propose a vote (member => pending_super_admin_launch; Super Admin => open immediately)
+  router.post('/api/admin/votes/propose', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    const title = cleanString(req.body?.title, 160, '');
+    const description = cleanString(req.body?.description, 1000, '');
+    const voteTypeRaw = cleanString(req.body?.voteType, 40, 'policy_proposal');
+    const voteType: GovernanceVoteType =
+      voteTypeRaw === 'novel_competition_launch' || voteTypeRaw === 'novel_competition_keep_retire'
+        ? voteTypeRaw
+        : 'policy_proposal';
+    if (title.length < 5 || description.length < 10) {
+      return res.status(400).json({ success: false, error: 'Titre (≥ 5 car.) et description (≥ 10 car.) requis.' });
+    }
+    const noDeadline = voteType === 'novel_competition_launch' || req.body?.noDeadline === true;
+    const deadlineMinutes = Math.max(5, Math.min(30 * 1440, Math.round(Number(req.body?.deadlineMinutes) || 1440)));
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    const vote: GovernanceVoteRecord = {
+      id: `VOTE-${nowMs.toString(36).toUpperCase()}`,
+      voteType,
+      title,
+      description,
+      targetEditionId: cleanString(req.body?.targetEditionId, 80, '') || undefined,
+      proposedByEmail: claims.email,
+      proposedByRole: access.role || 'operations_director',
+      createdAtIso: nowIso,
+      launchedByEmail: access.isSuperAdmin ? claims.email : undefined,
+      launchedAtIso: access.isSuperAdmin ? nowIso : undefined,
+      deadlineIso: noDeadline ? null : new Date(nowMs + deadlineMinutes * 60 * 1000).toISOString(),
+      status: access.isSuperAdmin ? 'open' : 'pending_super_admin_launch',
+      ballots: [],
+    };
+    getStore().adminGovernance.governanceVotes.unshift(vote);
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: access.role || 'operations_director',
+      action: access.isSuperAdmin ? 'GOVERNANCE_VOTE_LAUNCHED' : 'GOVERNANCE_VOTE_PROPOSED',
+      target: `vote/${vote.id}`,
+      nextValue: `${vote.status} (${vote.deadlineIso || 'sans délai'})`,
+      reason: title,
+      result: 'success',
+    });
+    await storeManager.enqueueSave();
+    return res.json({ success: true, vote });
+  });
+
+  // Super Admin approves/launches a member-proposed vote
+  router.post('/api/admin/votes/:id/launch', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.isSuperAdmin) {
+      return res.status(403).json({ success: false, error: 'Seul le Super Administrateur peut lancer ou refuser un vote proposé.' });
+    }
+    const store = getStore();
+    const vote = store.adminGovernance.governanceVotes.find((v) => v.id === req.params.id);
+    if (!vote) return res.status(404).json({ success: false, error: 'Vote introuvable.' });
+    if (vote.status !== 'pending_super_admin_launch') {
+      return res.status(400).json({ success: false, error: 'Ce vote n’est plus en attente de lancement.' });
+    }
+    if (req.body?.approve === false) {
+      vote.status = 'rejected_launch';
+      vote.closedAtIso = new Date().toISOString();
+      vote.closedReason = 'rejected_launch';
+      await storeManager.enqueueSave();
+      return res.json({ success: true, vote });
+    }
+    const noDeadline = vote.voteType === 'novel_competition_launch' || req.body?.noDeadline === true;
+    const deadlineMinutes = Math.max(5, Math.min(30 * 1440, Math.round(Number(req.body?.deadlineMinutes) || 1440)));
+    const nowMs = Date.now();
+    vote.status = 'open';
+    vote.launchedByEmail = claims.email;
+    vote.launchedAtIso = new Date(nowMs).toISOString();
+    vote.deadlineIso = noDeadline ? null : new Date(nowMs + deadlineMinutes * 60 * 1000).toISOString();
+    await storeManager.enqueueSave();
+    return res.json({ success: true, vote });
+  });
+
+  // Admin member casts weighted ballot (Super Admin CANNOT vote!)
+  router.post('/api/admin/votes/:id/cast', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    if (access.isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Le Super Administrateur ne vote pas. Il dispose uniquement du droit de décision souveraine finale (adopter/rejeter).',
+      });
+    }
+    const store = getStore();
+    const vote = store.adminGovernance.governanceVotes.find((v) => v.id === req.params.id);
+    if (!vote) return res.status(404).json({ success: false, error: 'Vote introuvable.' });
+
+    const eligibleVoters = getEligibleVotingAdminMembers(store.adminGovernance.teamMembers);
+    finalizeVoteIfDue(vote, eligibleVoters);
+    if (vote.status !== 'open') {
+      return res.status(400).json({ success: false, error: 'Ce vote est clôturé ou n’est pas encore lancé.' });
+    }
+
+    const member = eligibleVoters.find((m) => m.email.toLowerCase() === claims.email.toLowerCase());
+    if (!member) {
+      return res.status(403).json({ success: false, error: 'Votre siège administrateur doit être actif pour voter.' });
+    }
+
+    const rawChoice = cleanString(req.body?.choice, 16, '').toLowerCase();
+    if (rawChoice !== 'pour' && rawChoice !== 'contre' && rawChoice !== 'neutre') {
+      return res.status(400).json({ success: false, error: 'Choix invalide (pour, contre ou neutre).' });
+    }
+    const choice = rawChoice as GovernanceVoteChoice;
+    const weightSnapshot = Math.max(1, Math.min(100, Math.round(member.voteWeight ?? (member.seatType === 'permanent' ? 10 : 5))));
+    const comment = cleanString(req.body?.comment, 300, '');
+
+    const existingIdx = vote.ballots.findIndex((b) => b.voterEmail.toLowerCase() === claims.email.toLowerCase());
+    const ballot = {
+      voterEmail: member.email,
+      voterName: member.displayName || member.email,
+      voterRole: member.role,
+      seatType: member.seatType || 'permanent',
+      weightSnapshot,
+      choice,
+      comment: comment || undefined,
+      castAtIso: new Date().toISOString(),
+    };
+    if (existingIdx >= 0) {
+      vote.ballots[existingIdx] = ballot;
+    } else {
+      vote.ballots.push(ballot);
+    }
+
+    // Early auto-close if ALL eligible admin members have voted!
+    const { changed: closedEarly, tally } = finalizeVoteIfDue(vote, eligibleVoters);
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: member.role,
+      action: 'GOVERNANCE_BALLOT_CAST',
+      target: `vote/${vote.id}`,
+      nextValue: `${choice} (poids ${weightSnapshot}, ${ballot.seatType})`,
+      reason: closedEarly ? 'Clôture anticipée automatique (unanimité de participation).' : 'Vote enregistré.',
+      result: 'success',
+    });
+    await storeManager.enqueueSave();
+    return res.json({ success: true, vote, tally });
+  });
+
+  // Super Admin SOVEREIGN FINAL DECISION (can decide early before deadline & override majority!)
+  router.post('/api/admin/votes/:id/decide', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Seul le Super Administrateur possède le droit de décision souveraine finale.',
+      });
+    }
+    const store = getStore();
+    const vote = store.adminGovernance.governanceVotes.find((v) => v.id === req.params.id);
+    if (!vote) return res.status(404).json({ success: false, error: 'Vote introuvable.' });
+
+    const decisionRaw = cleanString(req.body?.decision, 20, '').toLowerCase();
+    const allowedDecisions = ['adopt', 'reject', 'keep', 'retire'];
+    if (!allowedDecisions.includes(decisionRaw)) {
+      return res.status(400).json({ success: false, error: 'Décision invalide (adopt, reject, keep, retire).' });
+    }
+    const decision = decisionRaw as 'adopt' | 'reject' | 'keep' | 'retire';
+    const note = cleanString(req.body?.note, 400, '');
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    const eligibleVoters = getEligibleVotingAdminMembers(store.adminGovernance.teamMembers);
+    const tally = computeWeightedVoteTally(vote, eligibleVoters, nowMs);
+
+    if (vote.status === 'open') {
+      vote.status = 'closed';
+      vote.closedAtIso = nowIso;
+      vote.closedReason = 'super_admin_early_decision';
+    }
+    vote.eligibleVoterCountSnapshot = tally.eligibleCount;
+    vote.pourPct = tally.pourPct;
+    vote.contrePct = tally.contrePct;
+    vote.neutrePct = tally.neutrePct;
+    vote.totalCastWeight = tally.totalCastWeight;
+    vote.majorityOutcome = tally.majorityOutcome;
+
+    const decisionFavorsYes = decision === 'adopt' || decision === 'keep';
+    const overrodeMajority =
+      (tally.majorityOutcome === 'pour' && !decisionFavorsYes) ||
+      (tally.majorityOutcome === 'contre' && decisionFavorsYes);
+
+    vote.superAdminDecision = decision;
+    vote.superAdminDecidedByEmail = claims.email;
+    vote.superAdminDecidedAtIso = nowIso;
+    vote.superAdminDecisionNote = note || (overrodeMajority ? 'Arbitrage souverain contraire à la majorité pondérée.' : 'Décision finale alignée.');
+    vote.superAdminOverrodeMajority = overrodeMajority;
+
+    // Apply effect to linked novel competition edition
+    let updatedEdition: CompetitionEditionRecord | undefined;
+    if (vote.targetEditionId) {
+      const edition = store.competitions.editions.find((e) => e.id === vote.targetEditionId);
+      if (edition) {
+        if (vote.voteType === 'novel_competition_launch') {
+          if (decision === 'adopt') {
+            const requestedStart = typeof req.body?.startsAtIso === 'string' && Number.isFinite(Date.parse(req.body.startsAtIso))
+              ? new Date(Date.parse(req.body.startsAtIso)).toISOString()
+              : new Date(nowMs + 15 * 60 * 1000).toISOString(); // Auto-scheduled start time!
+            const endsMs = Date.parse(requestedStart) + 72 * 3600 * 1000;
+            edition.lifecycleStatus = 'scheduled';
+            edition.status = 'ouvert';
+            edition.startsAtIso = requestedStart;
+            edition.endsAtIso = new Date(endsMs).toISOString();
+            edition.periodLabel = `Inédit IA · Début programmé`;
+          } else {
+            edition.lifecycleStatus = 'retired';
+            edition.status = 'cloture';
+          }
+        } else if (vote.voteType === 'novel_competition_keep_retire') {
+          if (decision === 'keep') {
+            edition.lifecycleStatus = 'kept_permanent';
+            edition.status = 'ouvert';
+            edition.periodLabel = 'Concours Inédit Conservé (Permanent)';
+          } else {
+            edition.lifecycleStatus = 'retired';
+            edition.status = 'cloture';
+            edition.periodLabel = 'Retiré après vote';
+          }
+        }
+        updatedEdition = edition;
+      }
+    }
+
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: 'super_admin',
+      action: overrodeMajority ? 'SUPER_ADMIN_VETO_OVERRIDE' : 'SUPER_ADMIN_FINAL_DECISION',
+      target: `vote/${vote.id}`,
+      previousValue: `majorite:${tally.majorityOutcome} (P:${tally.pourPct}%/C:${tally.contrePct}%/N:${tally.neutrePct}%)`,
+      nextValue: `decision:${decision}`,
+      reason: vote.superAdminDecisionNote,
+      result: 'success',
+    });
+
+    await storeManager.enqueueSave();
+    return res.json({ success: true, vote, tally, updatedEdition });
+  });
+
+  // Explicit admin button to generate a novel AI competition ("concours du jamais vu")
+  // Cap: max 10 proposals / rolling 7-day window. ZERO automatic background AI calls!
+  router.post('/api/admin/competitions/propose-novel', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    const quota = computeNovelQuota();
+    if (!quota.canProposeMore) {
+      return res.status(429).json({
+        success: false,
+        error: `Plafond hebdomadaire atteint (${quota.weekCount}/${quota.weeklyMax} concours inédits sur 7 jours).`,
+        novelQuota: quota,
+      });
+    }
+
+    const mode = req.body?.mode === 'ai_council' ? 'ai_council' : 'curated';
+    const store = getStore();
+    const existingTitles = new Set(store.competitions.editions.map((e) => e.title.toLowerCase()));
+    const fallbackBlueprint =
+      CURATED_NOVEL_COMPETITION_BLUEPRINTS.find((b) => !existingTitles.has(b.title.toLowerCase())) ||
+      CURATED_NOVEL_COMPETITION_BLUEPRINTS[quota.weekCount % CURATED_NOVEL_COMPETITION_BLUEPRINTS.length];
+
+    let chosen = {
+      title: fallbackBlueprint.title,
+      concept: fallbackBlueprint.concept,
+      specialty: fallbackBlueprint.specialty,
+      category: fallbackBlueprint.category,
+      minStageOrder: fallbackBlueprint.minStageOrder,
+      minMasteryPct: fallbackBlueprint.minMasteryPct,
+      xpPrizes: fallbackBlueprint.xpPrizes,
+      questionDurationSec: fallbackBlueprint.questionDurationSec,
+      isQpuc: Boolean(fallbackBlueprint.isQpuc),
+      source: 'curated_engine' as 'ai_council' | 'curated_engine',
+    };
+
+    if (mode === 'ai_council') {
+      try {
+        const aiRes = await runGeminiInteraction({
+          input: `Propose un UNIQUE concept de concours académique inédit ("du jamais vu") pour l'académie AEHS (RDC / OHADA / entrepreneuriat / sciences / logique / langage / social).
+Interdictions : pas d'argent réel (XP uniquement, 0 AC), pas d'aide IA pendant l'épreuve.
+Réponds STRICTEMENT en JSON :
+{"title":"...","concept":"...","specialty":"...","category":"Initiation|Intermédiaire|Avancé","minStageOrder":3,"minMasteryPct":60,"questionDurationSec":45,"isQpuc":false}`,
+          systemInstruction: 'Tu es le Conseil Pédagogique Multi-IA de AEHS. Sois original, rigoureux et concis.',
+          thinkingLevel: 'low',
+        });
+        const match = (aiRes.text || '').match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          const catRaw = String(parsed.category || '');
+          const category =
+            catRaw === 'Initiation' || catRaw === 'Intermédiaire' || catRaw === 'Avancé'
+              ? catRaw
+              : fallbackBlueprint.category;
+          chosen = {
+            title: cleanString(parsed.title, 100, fallbackBlueprint.title),
+            concept: cleanString(parsed.concept, 280, fallbackBlueprint.concept),
+            specialty: cleanString(parsed.specialty, 120, fallbackBlueprint.specialty),
+            category,
+            minStageOrder: Math.max(2, Math.min(14, Math.round(Number(parsed.minStageOrder) || 4))),
+            minMasteryPct: Math.max(45, Math.min(88, Math.round(Number(parsed.minMasteryPct) || 60))),
+            xpPrizes: fallbackBlueprint.xpPrizes,
+            questionDurationSec: Math.max(30, Math.min(60, Math.round(Number(parsed.questionDurationSec) || 45))),
+            isQpuc: parsed.isQpuc === true,
+            source: 'ai_council',
+          };
+        }
+      } catch {
+        // Fallback safely to curated blueprint without blocking the admin
+        chosen.source = 'curated_engine';
+      }
+    }
+
+    if (existingTitles.has(chosen.title.toLowerCase())) {
+      chosen.title = `${chosen.title} #${quota.weekCount + 1}`;
+    }
+
+    const { edition, vote } = createNovelEditionAndVote({
+      ...chosen,
+      actorEmail: claims.email,
+      actorRole: access.role || 'super_admin',
+    });
+
+    appendAuditLog({
+      actorEmail: claims.email,
+      actorRole: access.role || 'super_admin',
+      action: 'NOVEL_COMPETITION_PROPOSED',
+      target: `competition/${edition.id}`,
+      nextValue: `${chosen.source} · Vote sans délai ${vote.id}`,
+      reason: edition.title,
+      result: 'success',
+    });
+    await storeManager.enqueueSave();
+    return res.json({
+      success: true,
+      edition,
+      vote,
+      novelQuota: computeNovelQuota(),
+    });
+  });
+
+  // After a novel competition ends & XP prizes distributed => launch Keep / Retire vote
+  router.post('/api/admin/competitions/:editionId/launch-keep-retire-vote', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    const access = resolveAdmin(claims);
+    if (!claims || !access.canAccessAdmin) {
+      return res.status(403).json({ success: false, error: 'Accès administrateur requis.' });
+    }
+    const store = getStore();
+    const edition = store.competitions.editions.find((e) => e.id === req.params.editionId);
+    if (!edition || !edition.isNovelAi) {
+      return res.status(404).json({ success: false, error: 'Concours inédit introuvable.' });
+    }
+    const nowMs = Date.now();
+    const deadlineMinutes = Math.max(15, Math.min(14 * 1440, Math.round(Number(req.body?.deadlineMinutes) || 4320)));
+    const vote: GovernanceVoteRecord = {
+      id: `VOTE-KR-${nowMs.toString(36).toUpperCase()}`,
+      voteType: 'novel_competition_keep_retire',
+      title: `Conserver définitivement « ${edition.title} » ?`,
+      description: `Suite à la clôture du concours inédit et la distribution des prix XP, votez : POUR (conserver définitivement dans AEHS) ou CONTRE (retirer de la plateforme).`,
+      targetEditionId: edition.id,
+      proposedByEmail: claims.email,
+      proposedByRole: access.role || 'super_admin',
+      createdAtIso: new Date(nowMs).toISOString(),
+      launchedByEmail: access.isSuperAdmin ? claims.email : undefined,
+      launchedAtIso: access.isSuperAdmin ? new Date(nowMs).toISOString() : undefined,
+      deadlineIso: new Date(nowMs + deadlineMinutes * 60 * 1000).toISOString(),
+      status: access.isSuperAdmin ? 'open' : 'pending_super_admin_launch',
+      ballots: [],
+    };
+    edition.linkedKeepRetireVoteId = vote.id;
+    store.adminGovernance.governanceVotes.unshift(vote);
+    await storeManager.enqueueSave();
+    return res.json({ success: true, vote, edition });
   });
 
   // =========================================================================

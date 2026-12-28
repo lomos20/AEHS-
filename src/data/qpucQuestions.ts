@@ -1,9 +1,11 @@
 export type QpucPhase = '9_points_gagnants' | '4_a_la_suite' | 'face_a_face';
+export type QpucSkillDomain = 'langage' | 'logique' | 'economie' | 'social';
 
 export interface QpucQuestion {
   id: string;
   phase: QpucPhase;
   domain: 'RDC & Afrique' | 'Sciences & Logique' | 'Économie & OHADA' | 'Culture & Langage';
+  skillDomain: QpucSkillDomain;
   difficultyPoints: 1 | 2 | 3 | 4;
   clues?: string[]; // Progressive clues used in Face à Face
   prompt: string;
@@ -18,6 +20,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_1',
     phase: '9_points_gagnants',
     domain: 'RDC & Afrique',
+    skillDomain: 'social',
     difficultyPoints: 1,
     prompt: 'Quelle ville est la capitale administrative et économique de la République démocratique du Congo ?',
     options: ['Lubumbashi', 'Kinshasa', 'Goma', 'Kisangani'],
@@ -28,6 +31,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_2',
     phase: '9_points_gagnants',
     domain: 'Économie & OHADA',
+    skillDomain: 'economie',
     difficultyPoints: 2,
     prompt: 'En comptabilité SYSCOHADA, quel état financier présente le patrimoine à une date donnée (Actif = Passif) ?',
     options: ['Le compte de résultat', 'Le tableau des flux', 'Le bilan', 'Le journal auxiliaire'],
@@ -38,6 +42,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_3',
     phase: '9_points_gagnants',
     domain: 'Sciences & Logique',
+    skillDomain: 'logique',
     difficultyPoints: 2,
     prompt: 'Si un train parcourt 120 km en 2 heures à vitesse constante, quelle est sa vitesse moyenne ?',
     options: ['40 km/h', '50 km/h', '60 km/h', '80 km/h'],
@@ -48,6 +53,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_4',
     phase: '9_points_gagnants',
     domain: 'Culture & Langage',
+    skillDomain: 'langage',
     difficultyPoints: 1,
     prompt: 'Combien de syllabes prononce-t-on naturellement dans le mot « république » ?',
     options: ['2', '3', '4', '5'],
@@ -58,6 +64,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_5',
     phase: '9_points_gagnants',
     domain: 'Économie & OHADA',
+    skillDomain: 'economie',
     difficultyPoints: 3,
     prompt: 'Comment appelle-t-on la différence entre la TVA collectée sur ventes et la TVA déductible sur achats ?',
     options: ['L’impôt sur le revenu', 'La TVA nette à payer (ou crédit)', 'La marge commerciale', 'Le fonds de roulement'],
@@ -68,6 +75,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_6',
     phase: '9_points_gagnants',
     domain: 'RDC & Afrique',
+    skillDomain: 'social',
     difficultyPoints: 2,
     prompt: 'Quel grand fleuve traverse la RDC et possède l’un des plus forts potentiels hydroélectriques mondiaux (Inga) ?',
     options: ['Le Nil', 'Le Niger', 'Le fleuve Congo', 'Le Zambèze'],
@@ -78,11 +86,44 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_9_7',
     phase: '9_points_gagnants',
     domain: 'Sciences & Logique',
+    skillDomain: 'logique',
     difficultyPoints: 3,
     prompt: 'Un article à 20 000 FC subit une remise de 15 %. Quel est son nouveau prix ?',
     options: ['16 500 FC', '17 000 FC', '17 500 FC', '18 500 FC'],
     correctIndex: 1,
     explanation: '15 % de 20 000 FC = 3 000 FC. Nouveau prix : 20 000 - 3 000 = 17 000 FC.',
+  },
+  {
+    id: 'qpuc_9_8',
+    phase: '9_points_gagnants',
+    domain: 'Culture & Langage',
+    skillDomain: 'langage',
+    difficultyPoints: 2,
+    prompt: 'Quelle tournure respecte le mieux l’accord du participe passé avec « avoir » ?',
+    options: [
+      'Les factures que j’ai vérifié sont prêtes.',
+      'Les factures que j’ai vérifiées sont prêtes.',
+      'Les factures que j’ai vérifiés sont prêtes.',
+      'Les factures que je vérifiées sont prêtes.',
+    ],
+    correctIndex: 1,
+    explanation: 'Le COD « les factures » (féminin pluriel) est placé avant l’auxiliaire avoir : on accorde « vérifiées ».',
+  },
+  {
+    id: 'qpuc_9_9',
+    phase: '9_points_gagnants',
+    domain: 'RDC & Afrique',
+    skillDomain: 'social',
+    difficultyPoints: 3,
+    prompt: 'Dans une coopérative de quartier, quelle pratique renforce le plus la confiance et l’équité entre membres ?',
+    options: [
+      'Tenir des comptes opaques réservés au chef',
+      'Publier un bilan périodique vérifiable par tous',
+      'Changer les règles après chaque cotisation',
+      'Refuser tout droit de recours interne',
+    ],
+    correctIndex: 1,
+    explanation: 'La transparence financière et des règles stables sont les piliers d’une gouvernance coopérative durable.',
   },
 
   // --- PHASE 2 : 4 À LA SUITE ---
@@ -90,6 +131,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_4_1',
     phase: '4_a_la_suite',
     domain: 'Économie & OHADA',
+    skillDomain: 'economie',
     difficultyPoints: 1,
     prompt: 'Quel sigle désigne le registre public d’immatriculation des sociétés dans l’espace OHADA ?',
     options: ['RCCM', 'DGI', 'TVA', 'BFR'],
@@ -100,6 +142,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_4_2',
     phase: '4_a_la_suite',
     domain: 'Sciences & Logique',
+    skillDomain: 'logique',
     difficultyPoints: 1,
     prompt: 'Quel est le résultat exact de 9 × 7 - 3 ?',
     options: ['56', '60', '63', '66'],
@@ -110,6 +153,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_4_3',
     phase: '4_a_la_suite',
     domain: 'RDC & Afrique',
+    skillDomain: 'social',
     difficultyPoints: 1,
     prompt: 'Quelle langue nationale congolaise est majoritairement parlée à Kinshasa et le long du fleuve vers Mbandaka ?',
     options: ['Tshiluba', 'Lingala', 'Kikongo', 'Kiswahili'],
@@ -120,6 +164,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_4_4',
     phase: '4_a_la_suite',
     domain: 'Culture & Langage',
+    skillDomain: 'langage',
     difficultyPoints: 1,
     prompt: 'Quel est le synonyme le plus proche du mot « rigueur » dans un travail académique ?',
     options: ['Improvisation', 'Exactitude', 'Hésitation', 'Lenteur'],
@@ -130,11 +175,45 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_4_5',
     phase: '4_a_la_suite',
     domain: 'Économie & OHADA',
+    skillDomain: 'economie',
     difficultyPoints: 1,
     prompt: 'Que mesure principalement le BFR (Besoin en Fonds de Roulement) ?',
     options: ['Le cash à décaler dans le cycle d’exploitation', 'Le prix du loyer annuel', 'Le taux d’intérêt bancaire', 'La valeur des impôts différés'],
     correctIndex: 0,
     explanation: 'BFR = Stocks + Créances clients - Dettes fournisseurs (besoin de financement lié au cycle courant).',
+  },
+  {
+    id: 'qpuc_4_6',
+    phase: '4_a_la_suite',
+    domain: 'Sciences & Logique',
+    skillDomain: 'logique',
+    difficultyPoints: 1,
+    prompt: 'Quelle suite numérique suit logiquement : 3, 6, 12, 24, ... ?',
+    options: ['30', '36', '42', '48'],
+    correctIndex: 3,
+    explanation: 'Chaque terme est multiplié par 2 : 24 × 2 = 48.',
+  },
+  {
+    id: 'qpuc_4_7',
+    phase: '4_a_la_suite',
+    domain: 'Culture & Langage',
+    skillDomain: 'langage',
+    difficultyPoints: 1,
+    prompt: 'Dans un argumentaire clair, que place-t-on juste après la thèse principale ?',
+    options: ['Un slogan sans lien', 'Des preuves et exemples vérifiables', 'Une insulte au contradicteur', 'Une répétition mot pour mot'],
+    correctIndex: 1,
+    explanation: 'Une argumentation crédible appuie la thèse par des arguments et exemples vérifiables.',
+  },
+  {
+    id: 'qpuc_4_8',
+    phase: '4_a_la_suite',
+    domain: 'RDC & Afrique',
+    skillDomain: 'social',
+    difficultyPoints: 1,
+    prompt: 'Comment appelle-t-on la capacité à résoudre un désaccord sans violence ni humiliation ?',
+    options: ['L’escalade', 'La médiation', 'Le favoritisme', 'L’isolement'],
+    correctIndex: 1,
+    explanation: 'La médiation recherche une solution équitable en écoutant chaque partie.',
   },
 
   // --- PHASE 3 : FACE À FACE (indices progressifs 4 -> 3 -> 2 -> 1 pts) ---
@@ -142,6 +221,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_f_1',
     phase: 'face_a_face',
     domain: 'Économie & OHADA',
+    skillDomain: 'economie',
     difficultyPoints: 4,
     clues: [
       '4 pts · Je suis un principe fondamental inscrit dans le droit comptable SYSCOHADA.',
@@ -158,6 +238,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_f_2',
     phase: 'face_a_face',
     domain: 'RDC & Afrique',
+    skillDomain: 'social',
     difficultyPoints: 4,
     clues: [
       '4 pts · Je suis un examen national majeur organisé en République démocratique du Congo.',
@@ -174,6 +255,7 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     id: 'qpuc_f_3',
     phase: 'face_a_face',
     domain: 'Sciences & Logique',
+    skillDomain: 'logique',
     difficultyPoints: 4,
     clues: [
       '4 pts · Je suis une grandeur statistique centrale très utilisée en économie.',
@@ -186,26 +268,47 @@ export const QPUC_QUESTIONS: QpucQuestion[] = [
     correctIndex: 1,
     explanation: 'La médiane est la valeur centrale d’une série ordonnée : 50 % au-dessous, 50 % au-dessus.',
   },
+  {
+    id: 'qpuc_f_4',
+    phase: 'face_a_face',
+    domain: 'Culture & Langage',
+    skillDomain: 'langage',
+    difficultyPoints: 4,
+    clues: [
+      '4 pts · Je suis une erreur de raisonnement très fréquente dans les débats publics.',
+      '3 pts · Je consiste à attaquer la personne au lieu de répondre à son argument.',
+      '2 pts · Mon nom vient directement du latin.',
+      '1 pt · Je commence par « ad » et signifie littéralement « contre l’homme ».',
+    ],
+    prompt: 'Quel est ce sophisme ?',
+    options: ['Homme de paille', 'Argument ad hominem', 'Faux dilemme', 'Pente glissante'],
+    correctIndex: 1,
+    explanation: 'L’argument ad hominem discrédite l’interlocuteur plutôt que d’examiner le fond de sa thèse.',
+  },
 ];
 
 export const QPUC_PHASES_ORDER: Array<{
   id: QpucPhase;
   title: string;
   subtitle: string;
+  recommendedDurationSec: number;
 }> = [
   {
     id: '9_points_gagnants',
     title: 'Manche 1 · 9 Points Gagnants',
-    subtitle: 'Questions de 1 à 3 points — atteignez 9 points pour passer en finale.',
+    subtitle: 'Temps réfléchi : 35s par question — atteignez 9 points sur les 4 compétences.',
+    recommendedDurationSec: 35,
   },
   {
     id: '4_a_la_suite',
     title: 'Manche 2 · 4 à la Suite',
-    subtitle: 'Enchaînez les bonnes réponses pour maximiser votre série.',
+    subtitle: 'Temps réfléchi : 25s par question — enchaînez sans vous précipiter.',
+    recommendedDurationSec: 25,
   },
   {
     id: 'face_a_face',
     title: 'Manche 3 · Face à Face',
-    subtitle: 'Indices progressifs (4 → 3 → 2 → 1 pt) : buzzez dès que vous savez !',
+    subtitle: 'Indices progressifs (4 → 3 → 2 → 1 pt) · 20s par indice pour bien analyser !',
+    recommendedDurationSec: 20,
   },
 ];

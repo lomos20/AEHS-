@@ -1,10 +1,16 @@
 import crypto from 'node:crypto';
 import type {
+  AdminSeatType,
+  AdminTeamMember,
   AdminTeamRole,
+  CompetitionFrequency,
+  CompetitionSkillDomain,
   DisciplineCaseRecord,
   DisciplineCaseStatus,
   DisciplineIncidentLevel,
   DisciplineMeasureType,
+  GovernanceVoteChoice,
+  GovernanceVoteRecord,
   KnowledgeVerdict,
   ReversibleCareerStatus,
 } from '../src/config/aehsEconomy.ts';
@@ -552,13 +558,41 @@ export function verifyCompetitionEligibilityServer(params: {
   isMinor: boolean;
   parentalConsentConfirmed: boolean;
   hasConfirmedFraud: boolean;
+  learnerActiveDays7d?: number;
+  learnerDomainScores?: Partial<Record<CompetitionSkillDomain, number>>;
+  enforceActiveCohortReservation?: boolean;
 }): { eligible: boolean; reasons: string[] } {
   const reasons: string[] = [];
+  if (params.edition.lifecycleStatus === 'retired') {
+    reasons.push('Ce concours inédit a été retiré de la plateforme après décision de gouvernance.');
+  }
+  if (params.edition.lifecycleStatus === 'proposed') {
+    reasons.push('Ce concours inédit est en cours de vote administratif et n’est pas encore ouvert.');
+  }
+  if (params.edition.lifecycleStatus === 'scheduled' && params.edition.startsAtIso) {
+    const startMs = Date.parse(params.edition.startsAtIso);
+    if (Number.isFinite(startMs) && startMs > Date.now() && params.edition.status !== 'ouvert') {
+      reasons.push(`Les inscriptions ouvrent à la date programmée (${params.edition.startsAtIso}).`);
+    }
+  }
   if (params.edition.status !== 'ouvert') {
     reasons.push('Les inscriptions pour cette édition ne sont pas ouvertes.');
   }
   if (params.currentRegistrationsCount >= params.edition.maxCapacity) {
-    reasons.push(`Capacité maximale atteinte (${params.edition.maxCapacity} participants).`);
+    reasons.push(
+      `Les places ne sont plus accessibles : capacité dynamique atteinte (${params.currentRegistrationsCount} / ${params.edition.maxCapacity} participants).`
+    );
+  }
+  const minActiveDays = params.edition.requireActiveDays7d ?? 0;
+  const learnerActiveDays = params.learnerActiveDays7d;
+  if (typeof learnerActiveDays === 'number' && minActiveDays > 0 && learnerActiveDays < minActiveDays) {
+    const reservePct = params.edition.dynamicCapacityMeta?.reserveForActivePct ?? 80;
+    const fillRatio = params.edition.maxCapacity > 0 ? params.currentRegistrationsCount / params.edition.maxCapacity : 1;
+    if (params.enforceActiveCohortReservation !== false || fillRatio >= (100 - reservePct) / 100) {
+      reasons.push(
+        `Places réservées prioritairement aux membres actifs (${minActiveDays} jour(s) d’activité sur 7 jours requis — votre activité : ${learnerActiveDays} j). Pour les membres inactifs, les places ne sont plus accessibles.`
+      );
+    }
   }
   if (params.learnerStageOrder < params.edition.minStageOrder) {
     reasons.push(
@@ -567,8 +601,28 @@ export function verifyCompetitionEligibilityServer(params: {
   }
   if (params.learnerMasteryPct < params.edition.minMasteryPct) {
     reasons.push(
-      `Maîtrise insuffisante : ${params.edition.minMasteryPct}% requis pour ${params.edition.category} (votre score : ${params.learnerMasteryPct}%).`
+      `Maîtrise insuffisante : ${params.edition.minMasteryPct}% requis pour ${params.edition.category} (votre score réel : ${params.learnerMasteryPct}%).`
     );
+  }
+  if (
+    typeof params.edition.minSkillAvg === 'number' &&
+    params.edition.minSkillAvg > 0 &&
+    params.learnerDomainScores
+  ) {
+    const domains: CompetitionSkillDomain[] = params.edition.requiredDomains?.length
+      ? params.edition.requiredDomains
+      : ['langage', 'logique', 'economie', 'social'];
+    const vals = domains
+      .map((d) => params.learnerDomainScores?.[d])
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (vals.length > 0) {
+      const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+      if (avg < params.edition.minSkillAvg) {
+        reasons.push(
+          `Compétences insuffisantes sur les domaines évalués (${domains.join(', ')}) : moyenne ${params.edition.minSkillAvg}% requise (votre moyenne : ${avg}%).`
+        );
+      }
+    }
   }
   if (params.edition.requireIntegrityClean && params.hasConfirmedFraud) {
     reasons.push('Dossier d’intégrité non éligible : fraude confirmée active (voie de recours disponible).');
@@ -643,3 +697,341 @@ export function build10kFinOpsScenarios(activeUsersTarget: number = 10000) {
     },
   ];
 }
+
+// ============================================================================
+// GOVERNANCE WEIGHTED VOTING ENGINE (PERMANENT / NON-PERMANENT SEATS)
+// ============================================================================
+
+/**
+ * Le tout premier membre invité pour un rôle donné est automatiquement PERMANENT (poids par défaut 10).
+ * Les suivants invités pour ce même rôle sont NON PERMANENTS (poids par défaut 5).
+ * Le Super Administrateur peut ensuite ajuster librement la pondération (1..100) selon l'efficacité.
+ */
+export function assignSeatMetadataForInvite(
+  existingMembers: AdminTeamMember[],
+  role: Exclude<AdminTeamRole, 'super_admin'>
+): { seatType: AdminSeatType; seatOrder: number; defaultVoteWeight: number } {
+  const nonRevokedSameRole = existingMembers.filter(
+    (m) => m.role === role && m.status !== 'revoked'
+  );
+  const hasPermanent = nonRevokedSameRole.some((m) => m.seatType === 'permanent');
+  const seatOrder = nonRevokedSameRole.length + 1;
+  const seatType: AdminSeatType = !hasPermanent && seatOrder === 1 ? 'permanent' : 'non_permanent';
+  return {
+    seatType,
+    seatOrder,
+    defaultVoteWeight: seatType === 'permanent' ? 10 : 5,
+  };
+}
+
+export function getEligibleVotingAdminMembers(
+  teamMembers: AdminTeamMember[]
+): AdminTeamMember[] {
+  return teamMembers.filter(
+    (m) => m.active && m.status !== 'revoked'
+  );
+}
+
+export interface WeightedVoteTally {
+  eligibleCount: number;
+  ballotsCastCount: number;
+  totalEligibleWeight: number;
+  totalCastWeight: number;
+  pourWeight: number;
+  contreWeight: number;
+  neutreWeight: number;
+  pourPct: number;
+  contrePct: number;
+  neutrePct: number;
+  majorityOutcome: GovernanceVoteChoice;
+  allEligibleVoted: boolean;
+  isDeadlineExpired: boolean;
+}
+
+/**
+ * Calcul strict des pourcentages pondérés :
+ * - Exclusivement sur les votes exprimés (si 1 ou 2 membres votent sur 7 avant clôture, le % est sur ces poids exprimés).
+ * - Si 0 vote exprimé à l'échéance => résultat automatique « neutre ».
+ * - Le Super Administrateur ne vote jamais (il détient uniquement la décision souveraine finale / veto).
+ */
+export function computeWeightedVoteTally(
+  vote: GovernanceVoteRecord,
+  eligibleVoters: AdminTeamMember[],
+  nowMs: number = Date.now()
+): WeightedVoteTally {
+  const eligibleCount = eligibleVoters.length;
+  const totalEligibleWeight = eligibleVoters.reduce(
+    (sum, m) => sum + Math.max(1, Math.min(100, Math.round(m.voteWeight ?? (m.seatType === 'permanent' ? 10 : 5)))),
+    0
+  );
+
+  const ballots = Array.isArray(vote.ballots) ? vote.ballots : [];
+  let pourWeight = 0;
+  let contreWeight = 0;
+  let neutreWeight = 0;
+
+  for (const b of ballots) {
+    const w = Math.max(1, Math.min(100, Math.round(b.weightSnapshot || 1)));
+    if (b.choice === 'pour') pourWeight += w;
+    else if (b.choice === 'contre') contreWeight += w;
+    else neutreWeight += w;
+  }
+
+  const totalCastWeight = pourWeight + contreWeight + neutreWeight;
+  let pourPct = 0;
+  let contrePct = 0;
+  let neutrePct = 100;
+  let majorityOutcome: GovernanceVoteChoice = 'neutre';
+
+  if (totalCastWeight > 0) {
+    pourPct = Math.round((pourWeight / totalCastWeight) * 1000) / 10;
+    contrePct = Math.round((contreWeight / totalCastWeight) * 1000) / 10;
+    neutrePct = Math.max(0, Math.round((100 - pourPct - contrePct) * 10) / 10);
+
+    if (pourWeight > contreWeight && pourWeight > neutreWeight) {
+      majorityOutcome = 'pour';
+    } else if (contreWeight > pourWeight && contreWeight > neutreWeight) {
+      majorityOutcome = 'contre';
+    } else {
+      majorityOutcome = 'neutre';
+    }
+  }
+
+  const eligibleEmails = new Set(eligibleVoters.map((m) => m.email.toLowerCase()));
+  const distinctEligibleBallots = new Set(
+    ballots
+      .map((b) => b.voterEmail.toLowerCase())
+      .filter((em) => eligibleEmails.size === 0 || eligibleEmails.has(em))
+  );
+  const allEligibleVoted = eligibleCount > 0 && distinctEligibleBallots.size >= eligibleCount;
+
+  const isDeadlineExpired =
+    vote.deadlineIso !== null &&
+    Number.isFinite(Date.parse(vote.deadlineIso)) &&
+    Date.parse(vote.deadlineIso) <= nowMs;
+
+  return {
+    eligibleCount,
+    ballotsCastCount: ballots.length,
+    totalEligibleWeight,
+    totalCastWeight,
+    pourWeight,
+    contreWeight,
+    neutreWeight,
+    pourPct,
+    contrePct,
+    neutrePct,
+    majorityOutcome,
+    allEligibleVoted,
+    isDeadlineExpired,
+  };
+}
+
+/**
+ * Clôture automatique d'un vote ouvert :
+ * - immédiatement si TOUS les membres éligibles ont voté (clôture anticipée),
+ * - OU à l'expiration de la date limite (si deadlineIso !== null).
+ * Les concours inédits IA (deadlineIso === null) restent ouverts jusqu'à ce que tous votent ou que le Super Admin tranche.
+ */
+export function finalizeVoteIfDue(
+  vote: GovernanceVoteRecord,
+  eligibleVoters: AdminTeamMember[],
+  nowMs: number = Date.now()
+): { changed: boolean; tally: WeightedVoteTally } {
+  const tally = computeWeightedVoteTally(vote, eligibleVoters, nowMs);
+  if (vote.status !== 'open') {
+    return { changed: false, tally };
+  }
+  if (tally.allEligibleVoted || tally.isDeadlineExpired) {
+    vote.status = 'closed';
+    vote.closedAtIso = new Date(nowMs).toISOString();
+    vote.closedReason = tally.allEligibleVoted ? 'all_voted' : 'deadline_expired';
+    vote.eligibleVoterCountSnapshot = tally.eligibleCount;
+    vote.pourPct = tally.pourPct;
+    vote.contrePct = tally.contrePct;
+    vote.neutrePct = tally.neutrePct;
+    vote.totalCastWeight = tally.totalCastWeight;
+    vote.majorityOutcome = tally.majorityOutcome;
+    return { changed: true, tally };
+  }
+  return { changed: false, tally };
+}
+
+// ============================================================================
+// DYNAMIC COMPETITION CAPACITY, SKILL IMPACT & NOVEL AI PROPOSALS
+// ============================================================================
+
+export function computeDynamicCompetitionCapacity(
+  frequency: CompetitionFrequency,
+  activeCohortCount: number,
+  seedKey: string
+): { maxCapacity: number; variationFactor: number; baseCapacity: number; reserveForActivePct: number } {
+  const baseByFreq: Record<CompetitionFrequency, number> = {
+    journalier: 90,
+    j3: 75,
+    hebdomadaire: 140,
+    mensuel: 200,
+    trimestriel: 130,
+    semestriel: 85,
+    annuel: 45,
+    exceptionnel: 60,
+  };
+  const reserveByFreq: Record<CompetitionFrequency, number> = {
+    journalier: 80,
+    j3: 85,
+    hebdomadaire: 80,
+    mensuel: 80,
+    trimestriel: 90,
+    semestriel: 90,
+    annuel: 95,
+    exceptionnel: 85,
+  };
+  const hash = crypto.createHash('sha256').update(seedKey).digest();
+  const variancePct = ((hash[0] % 31) - 15) / 100; // -0.15 .. +0.15
+  const variationFactor = Math.round((1 + variancePct) * 100) / 100;
+  const baseCapacity = baseByFreq[frequency] || 100;
+  const cohortScaled = Math.max(baseCapacity * 0.65, activeCohortCount * 2.4 + baseCapacity * 0.55);
+  const maxCapacity = Math.max(20, Math.round(cohortScaled * variationFactor));
+  return {
+    maxCapacity,
+    variationFactor,
+    baseCapacity,
+    reserveForActivePct: reserveByFreq[frequency] || 80,
+  };
+}
+
+export function evaluateCompetitionAttemptImpact(params: {
+  items: Array<{ domain: CompetitionSkillDomain; isCorrect: boolean }>;
+  participationXp: number;
+  maxBonusXp?: number;
+}): {
+  scorePct: number;
+  correctCount: number;
+  totalQuestions: number;
+  domainScores: Record<CompetitionSkillDomain, number>;
+  skillDeltas: Record<CompetitionSkillDomain, number>;
+  xpAwarded: number;
+} {
+  const totalQuestions = Math.max(1, params.items.length);
+  const correctCount = params.items.filter((x) => x.isCorrect).length;
+  const scorePct = Math.round((correctCount / totalQuestions) * 100);
+
+  const domains: CompetitionSkillDomain[] = ['langage', 'logique', 'economie', 'social'];
+  const domainScores: Record<CompetitionSkillDomain, number> = {
+    langage: 0,
+    logique: 0,
+    economie: 0,
+    social: 0,
+  };
+  const skillDeltas: Record<CompetitionSkillDomain, number> = {
+    langage: 0,
+    logique: 0,
+    economie: 0,
+    social: 0,
+  };
+
+  for (const d of domains) {
+    const bucket = params.items.filter((x) => x.domain === d);
+    if (bucket.length === 0) {
+      domainScores[d] = -1; // non évalué dans ce lot
+      skillDeltas[d] = 0;
+      continue;
+    }
+    const ok = bucket.filter((x) => x.isCorrect).length;
+    const pct = Math.round((ok / bucket.length) * 100);
+    domainScores[d] = pct;
+    // Impact réel positif si >= 60%, léger ajustement négatif si <= 25% (plafonné pour encourager la progression)
+    if (pct >= 85) skillDeltas[d] = 3;
+    else if (pct >= 65) skillDeltas[d] = 2;
+    else if (pct >= 50) skillDeltas[d] = 1;
+    else if (pct >= 30) skillDeltas[d] = 0;
+    else skillDeltas[d] = -1;
+  }
+
+  const maxBonusXp = params.maxBonusXp ?? 90;
+  const xpAwarded = Math.round(params.participationXp + (scorePct / 100) * maxBonusXp);
+
+  return {
+    scorePct,
+    correctCount,
+    totalQuestions,
+    domainScores,
+    skillDeltas,
+    xpAwarded,
+  };
+}
+
+export const CURATED_NOVEL_COMPETITION_BLUEPRINTS: Array<{
+  title: string;
+  concept: string;
+  specialty: string;
+  category: 'Initiation' | 'Intermédiaire' | 'Avancé' | 'Championnat d’excellence';
+  minStageOrder: number;
+  minMasteryPct: number;
+  xpPrizes: number[];
+  questionDurationSec: number;
+  isQpuc?: boolean;
+}> = [
+  {
+    title: 'Tribunal Économique Express — Inédit IA',
+    concept: 'Défendez ou réfutez un diagnostic financier PME sous contraintes temporelles avec indices croisés et arbitrage logique.',
+    specialty: 'Économie, Logique & Argumentation',
+    category: 'Intermédiaire',
+    minStageOrder: 4,
+    minMasteryPct: 60,
+    xpPrizes: [420, 290, 210, 160, 120, 100],
+    questionDurationSec: 45,
+  },
+  {
+    title: 'Relais des 4 Domaines (Sprint Inversé) — Inédit IA',
+    concept: 'Chaque bonne réponse dans un domaine débloque une question de niveau supérieur dans le domaine opposé.',
+    specialty: 'Langage, Logique, Économie & Social',
+    category: 'Initiation',
+    minStageOrder: 2,
+    minMasteryPct: 50,
+    xpPrizes: [350, 240, 180, 140, 110, 90, 75, 65],
+    questionDurationSec: 40,
+    isQpuc: true,
+  },
+  {
+    title: 'Chronique de Kinshasa 2035 — Défi Prospectif',
+    concept: 'Évaluez des scénarios réalistes d’entrepreneuriat, logistique, énergie et citoyenneté en RDC.',
+    specialty: 'Social, Économie & Culture RDC',
+    category: 'Intermédiaire',
+    minStageOrder: 5,
+    minMasteryPct: 65,
+    xpPrizes: [480, 320, 240, 180, 140, 110],
+    questionDurationSec: 50,
+  },
+  {
+    title: 'Défi du Double Miroir — Erreurs Cachées',
+    concept: 'Repérez l’erreur subtile glissée dans une règle SYSCOHADA, un raisonnement statistique ou une formulation juridique.',
+    specialty: 'Logique Critique, OHADA & Langage',
+    category: 'Avancé',
+    minStageOrder: 8,
+    minMasteryPct: 75,
+    xpPrizes: [650, 440, 320, 240, 190, 150],
+    questionDurationSec: 55,
+  },
+  {
+    title: 'Bataille des Indices Inversés — QPUC Inédit',
+    concept: 'Partez d’indices très exigeants et construisez la déduction avant l’indice final pour maximiser votre impact compétence.',
+    specialty: 'Culture Générale, Sciences & OHADA',
+    category: 'Intermédiaire',
+    minStageOrder: 3,
+    minMasteryPct: 55,
+    xpPrizes: [400, 270, 200, 150, 120, 95, 85],
+    questionDurationSec: 40,
+    isQpuc: true,
+  },
+  {
+    title: 'Architecte de Trésorerie — Simulation Flash',
+    concept: 'Enchaînez les décisions DSO/DPO, marges et priorités sociales pour maintenir une PME équilibrée.',
+    specialty: 'Économie, Gestion & Éthique Sociale',
+    category: 'Avancé',
+    minStageOrder: 7,
+    minMasteryPct: 70,
+    xpPrizes: [580, 400, 290, 220, 175, 140],
+    questionDurationSec: 50,
+  },
+];

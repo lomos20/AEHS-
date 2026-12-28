@@ -625,10 +625,92 @@ export interface AdminAuditEntry {
   createdAtIso: string;
 }
 
+export type AdminSeatType = 'permanent' | 'non_permanent';
+export type GovernanceVoteChoice = 'pour' | 'contre' | 'neutre';
+export type GovernanceVoteType =
+  | 'novel_competition_launch'
+  | 'novel_competition_keep_retire'
+  | 'policy_proposal';
+export type GovernanceVoteStatus =
+  | 'pending_super_admin_launch'
+  | 'open'
+  | 'closed'
+  | 'rejected_launch';
+
+export type CompetitionFrequency =
+  | 'journalier'
+  | 'j3'
+  | 'hebdomadaire'
+  | 'mensuel'
+  | 'trimestriel'
+  | 'semestriel'
+  | 'annuel'
+  | 'exceptionnel';
+
+export const COMPETITION_FREQUENCY_LABELS: Record<CompetitionFrequency, string> = {
+  journalier: 'Journalier',
+  j3: 'Tous les 3 jours (J3)',
+  hebdomadaire: 'Hebdomadaire',
+  mensuel: 'Mensuel',
+  trimestriel: 'Trimestriel',
+  semestriel: 'Semestriel',
+  annuel: 'Annuel',
+  exceptionnel: 'Inédit / Spécial',
+};
+
+export type CompetitionSkillDomain = 'langage' | 'logique' | 'economie' | 'social';
+
+export interface GovernanceVoteBallot {
+  voterEmail: string;
+  voterName: string;
+  voterRole: Exclude<AdminTeamRole, 'super_admin'>;
+  seatType: AdminSeatType;
+  weightSnapshot: number;
+  choice: GovernanceVoteChoice;
+  comment?: string;
+  castAtIso: string;
+}
+
+export interface GovernanceVoteRecord {
+  id: string;
+  voteType: GovernanceVoteType;
+  title: string;
+  description: string;
+  targetEditionId?: string;
+  proposedByEmail: string;
+  proposedByRole: AdminTeamRole;
+  createdAtIso: string;
+  launchedByEmail?: string;
+  launchedAtIso?: string;
+  /** null = sans délai de clôture (ex : concours inédits proposés par l'IA) */
+  deadlineIso: string | null;
+  status: GovernanceVoteStatus;
+  ballots: GovernanceVoteBallot[];
+  eligibleVoterCountSnapshot?: number;
+  closedAtIso?: string;
+  closedReason?: 'all_voted' | 'deadline_expired' | 'super_admin_early_decision' | 'rejected_launch';
+  /** Issue pondérée des membres administrateurs (hors Super Admin qui ne vote pas) */
+  majorityOutcome?: GovernanceVoteChoice;
+  pourPct?: number;
+  contrePct?: number;
+  neutrePct?: number;
+  totalCastWeight?: number;
+  /** Décision souveraine finale du Super Administrateur */
+  superAdminDecision?: 'adopt' | 'reject' | 'keep' | 'retire';
+  superAdminDecidedByEmail?: string;
+  superAdminDecidedAtIso?: string;
+  superAdminDecisionNote?: string;
+  superAdminOverrodeMajority?: boolean;
+}
+
 export interface AdminTeamMember {
   email: string;
   displayName: string;
   role: Exclude<AdminTeamRole, 'super_admin'>;
+  seatType?: AdminSeatType;
+  seatOrder?: number;
+  voteWeight?: number;
+  voteWeightUpdatedAtIso?: string;
   assignedByEmail: string;
   assignedAtIso: string;
   active: boolean;
