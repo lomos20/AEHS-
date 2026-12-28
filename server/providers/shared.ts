@@ -2,10 +2,11 @@ import crypto from 'node:crypto';
 import {
   AI_ROLE_MATRIX,
   recordQuotaSaverEvent,
+  resetProviderCooldown,
   type AdminAiAlert,
   type AiProviderId,
 } from '../aiOrchestrator.ts';
-import { AI_MODEL, readSanitizedSecret } from '../services/sharedUtils.ts';
+import { AI_MODEL, isAllowedGeminiTextModel, readSanitizedSecret } from '../services/sharedUtils.ts';
 import { storeManager } from '../services/storeInstance.ts';
 
 export interface InteractionJsonSchema {
@@ -30,13 +31,22 @@ export interface AiProviderDiagnostic {
   errorMessage?: string;
 }
 
+export interface ProviderModelOption {
+  id: string;
+  label: string;
+  tier: string;
+}
+
 export const OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/completions';
+export const OPENAI_MODELS_URL = 'https://api.openai.com/v1/models';
 export const OPENAI_DEFAULT_MODEL = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini';
 
 export const DEEPSEEK_BASE_URL = 'https://api.deepseek.com/chat/completions';
+export const DEEPSEEK_MODELS_URL = 'https://api.deepseek.com/models';
 export const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat';
 
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1/chat/completions';
+export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 export const OPENROUTER_JURY_MODEL =
   process.env.OPENROUTER_JUDGE_MODEL?.trim() ||
   process.env.OPENROUTER_JURY_MODEL?.trim() ||
@@ -60,8 +70,73 @@ export const DEEPINFRA_MODEL =
   process.env.DEEPINFRA_MODEL?.trim() || 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
 
 export const discoveredProviderModel: Partial<Record<AiProviderId, string>> = {};
+export const discoveredProviderModels: Partial<Record<AiProviderId, string[]>> = {};
+const discoveredProviderModelsAtMs: Partial<Record<AiProviderId, number>> = {};
+const DISCOVERY_CACHE_TTL_MS = 15 * 60_000;
 
-const PREFERRED_CHAT_MODELS: Record<string, string[]> = {
+// Universal per-model cooldown: `${provider}::${model}` -> epochMs
+const modelCooldownUntil = new Map<string, number>();
+
+export function markModelCooldown(provider: AiProviderId, model: string, durationMs: number): void {
+  modelCooldownUntil.set(`${provider}::${model}`, Date.now() + Math.max(15_000, durationMs));
+}
+
+export function clearModelCooldown(provider: AiProviderId, model?: string): void {
+  if (model) {
+    modelCooldownUntil.delete(`${provider}::${model}`);
+    return;
+  }
+  const prefix = `${provider}::`;
+  for (const key of Array.from(modelCooldownUntil.keys())) {
+    if (key.startsWith(prefix)) modelCooldownUntil.delete(key);
+  }
+}
+
+export function isModelCoolingDown(provider: AiProviderId, model: string): boolean {
+  const until = modelCooldownUntil.get(`${provider}::${model}`) || 0;
+  return until > Date.now();
+}
+
+export function getCoolingModelsForProvider(provider: AiProviderId): string[] {
+  const now = Date.now();
+  const prefix = `${provider}::`;
+  const result: string[] = [];
+  for (const [key, until] of modelCooldownUntil.entries()) {
+    if (key.startsWith(prefix) && until > now) {
+      result.push(key.slice(prefix.length));
+    }
+  }
+  return result;
+}
+
+export const PREFERRED_CHAT_MODELS: Record<AiProviderId, string[]> = {
+  gemini: [
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+    'gemini-4-hydrogen',
+  ],
+  openai: [
+    'gpt-4.1-mini',
+    'gpt-4o-mini',
+    'gpt-4.1',
+    'gpt-4o',
+    'gpt-4.1-nano',
+    'o4-mini',
+    'o3-mini',
+  ],
+  deepseek: [
+    'deepseek-chat',
+    'deepseek-reasoner',
+  ],
+  openrouter: [
+    'openai/gpt-4o-mini',
+    'meta-llama/llama-3.3-70b-instruct',
+    'meta-llama/llama-3.3-70b-instruct:free',
+    'google/gemma-3-27b-it:free',
+    'qwen/qwen-2.5-72b-instruct',
+    'mistralai/mistral-small-3.1-24b-instruct',
+    'deepseek/deepseek-chat',
+  ],
   groq: [
     'llama-3.3-70b-versatile',
     'llama-3.1-8b-instant',
@@ -79,47 +154,373 @@ const PREFERRED_CHAT_MODELS: Record<string, string[]> = {
     'Qwen/Qwen2.5-72B-Instruct',
     'Qwen/Qwen3-32B',
     'mistralai/Mistral-Small-24B-Instruct-2501',
+    'deepseek-ai/DeepSeek-V3',
   ],
 };
 
-function isLikelyChatModelId(id: string): boolean {
-  const lower = id.toLowerCase();
-  if (!lower) return false;
-  return !/(whisper|tts|audio|speech|playai|orpheus|embed|rerank|moderation|safeguard|guard|compound|sdxl|flux|stable-diffusion|image|video|bark|kokoro|chatterbox|transcrib)/.test(
-    lower
-  );
+export function getProviderModelOverride(provider: AiProviderId): string | null {
+  try {
+    const gov = storeManager.getState()?.adminGovernance;
+    const mapOverride = gov?.providerModelOverrides?.[provider]?.trim();
+    if (mapOverride && mapOverride !== 'auto') {
+      if (provider === 'gemini' && !isAllowedGeminiTextModel(mapOverride)) return null;
+      return mapOverride;
+    }
+    if (mapOverride === 'auto') return 'auto';
+    if (provider === 'gemini' && gov?.geminiModelOverride?.trim()) {
+      const legacy = gov.geminiModelOverride.trim();
+      return legacy === 'auto' || isAllowedGeminiTextModel(legacy) ? legacy : null;
+    }
+  } catch {
+    // Store not ready
+  }
+  return null;
 }
 
-export async function discoverOpenAICompatibleChatModel(
+export function setProviderModelOverride(provider: AiProviderId, model: string): string {
+  const trimmed = model.trim();
+  if (!trimmed) {
+    throw new Error('INVALID_MODEL_ID');
+  }
+  if (trimmed !== 'auto' && provider === 'gemini' && !isAllowedGeminiTextModel(trimmed)) {
+    throw new Error('INVALID_GEMINI_MODEL');
+  }
+  const store = storeManager.getState();
+  if (!store.adminGovernance.providerModelOverrides) {
+    store.adminGovernance.providerModelOverrides = {};
+  }
+  store.adminGovernance.providerModelOverrides[provider] = trimmed;
+  if (provider === 'gemini') {
+    store.adminGovernance.geminiModelOverride = trimmed;
+  }
+  if (trimmed === 'auto') {
+    clearModelCooldown(provider);
+    delete discoveredProviderModel[provider];
+  } else {
+    clearModelCooldown(provider, trimmed);
+    discoveredProviderModel[provider] = trimmed;
+  }
+  resetProviderCooldown(provider, trimmed === 'auto' ? undefined : trimmed);
+  return trimmed;
+}
+
+export function getProviderAvailableModels(provider: AiProviderId): ProviderModelOption[] {
+  const seed = PREFERRED_CHAT_MODELS[provider] || [];
+  const discovered = discoveredProviderModels[provider] || [];
+  const active = getAiProviderConfig(provider).model;
+  const rawList = Array.from(new Set([active, ...seed, ...discovered].filter(Boolean)));
+  const filtered =
+    provider === 'gemini' ? rawList.filter((id) => isAllowedGeminiTextModel(id)) : rawList;
+
+  const opts: ProviderModelOption[] = [
+    { id: 'auto', label: 'Auto (tous les modèles disponibles)', tier: 'Bascule automatique' },
+  ];
+  for (const id of filtered) {
+    let tier = discovered.includes(id) ? 'Détecté en direct' : 'Recommandé';
+    if (provider === 'gemini') {
+      if (id === 'gemini-3.5-flash-lite') tier = 'Ultra-rapide · Recommandé';
+      else if (id === 'gemini-helium') tier = 'Équilibré';
+      else if (id === 'gemini-4-hydrogen') tier = 'Raisonnement avancé';
+      else if (discovered.includes(id)) tier = 'Détecté sur votre clé';
+    } else if (id === active && discovered.includes(id)) {
+      tier = 'Actif · Détecté';
+    }
+    opts.push({ id, label: id, tier });
+  }
+  return opts;
+}
+
+export function isLikelyChatModelId(provider: AiProviderId, id: string): boolean {
+  const lower = id.toLowerCase();
+  if (!lower) return false;
+  if (provider === 'gemini') {
+    return isAllowedGeminiTextModel(id);
+  }
+  if (
+    /(whisper|tts|audio|speech|playai|orpheus|embed|rerank|moderation|safeguard|guard|compound|sdxl|flux|stable-diffusion|image|video|bark|kokoro|chatterbox|transcrib|dall-e|sora|realtime|babbage|davinci|ada-002|curie|omni-moderation|gpt-image)/i.test(
+      lower
+    )
+  ) {
+    return false;
+  }
+  if (provider === 'openai') {
+    // Keep standard OpenAI chat/reasoning families (avoid legacy instruct/completion snapshots)
+    return /^(gpt-4|gpt-5|o1|o3|o4|chatgpt)/i.test(lower) && !/(instruct|audio|realtime|search-preview|transcribe)/i.test(lower);
+  }
+  return true;
+}
+
+function sortDiscoveredModels(provider: AiProviderId, ids: string[]): string[] {
+  const preferred = PREFERRED_CHAT_MODELS[provider] || [];
+  const preferredRank = new Map<string, number>();
+  preferred.forEach((p, idx) => preferredRank.set(p.toLowerCase(), idx));
+
+  return [...ids].sort((a, b) => {
+    const ra = preferredRank.has(a.toLowerCase()) ? (preferredRank.get(a.toLowerCase()) as number) : 999;
+    const rb = preferredRank.has(b.toLowerCase()) ? (preferredRank.get(b.toLowerCase()) as number) : 999;
+    if (ra !== rb) return ra - rb;
+    // Prefer free/fast/mini/chat/instruct models ahead of obscure variants on OpenRouter/others
+    const aFree = /:free$/i.test(a) ? 0 : 1;
+    const bFree = /:free$/i.test(b) ? 0 : 1;
+    if (provider === 'openrouter' && aFree !== bFree) return aFree - bFree;
+    const aCore = /(mini|flash|instant|turbo|chat|70b|32b|27b|24b)/i.test(a) ? 0 : 1;
+    const bCore = /(mini|flash|instant|turbo|chat|70b|32b|27b|24b)/i.test(b) ? 0 : 1;
+    if (aCore !== bCore) return aCore - bCore;
+    return a.localeCompare(b);
+  });
+}
+
+export function buildProviderModelCandidates(
   provider: AiProviderId,
+  preferredModel?: string,
+  extraSeeds: string[] = []
+): string[] {
+  const override = getProviderModelOverride(provider);
+  const effectivePreferred =
+    preferredModel && preferredModel !== 'auto'
+      ? preferredModel
+      : override && override !== 'auto'
+      ? override
+      : undefined;
+
+  const baseOrder = [
+    ...(effectivePreferred ? [effectivePreferred] : []),
+    ...(discoveredProviderModel[provider] ? [discoveredProviderModel[provider] as string] : []),
+    ...extraSeeds,
+    ...(PREFERRED_CHAT_MODELS[provider] || []),
+    ...(discoveredProviderModels[provider] || []),
+  ];
+
+  const unique = Array.from(
+    new Set(
+      baseOrder
+        .map((m) => (typeof m === 'string' ? m.trim() : ''))
+        .filter((m) => m && m !== 'auto' && (provider !== 'gemini' || isAllowedGeminiTextModel(m)))
+    )
+  );
+
+  const now = Date.now();
+  const healthy = unique.filter((id) => (modelCooldownUntil.get(`${provider}::${id}`) || 0) <= now);
+  const cooling = unique.filter((id) => (modelCooldownUntil.get(`${provider}::${id}`) || 0) > now);
+  return healthy.length > 0 ? [...healthy, ...cooling] : unique;
+}
+
+export async function discoverAllOpenAICompatibleChatModels(
+  provider: Exclude<AiProviderId, 'gemini'>,
   modelsUrl: string,
   apiKey: string,
-  timeoutMs = 8_000
-): Promise<string | null> {
+  timeoutMs = 8_000,
+  forceRefresh = false
+): Promise<string[]> {
+  const cached = discoveredProviderModels[provider];
+  const cachedAt = discoveredProviderModelsAtMs[provider] || 0;
+  if (!forceRefresh && cached && cached.length > 0 && Date.now() - cachedAt < DISCOVERY_CACHE_TTL_MS) {
+    return cached;
+  }
   try {
     const resp = await fetch(modelsUrl, {
       method: 'GET',
       headers: { Authorization: `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) return cached || [];
     const data = (await resp.json()) as { data?: Array<{ id?: string; active?: boolean }> };
-    if (!Array.isArray(data.data)) return null;
-    const ids = data.data
-      .filter((m) => typeof m?.id === 'string' && m.active !== false)
-      .map((m) => m.id as string)
-      .filter(isLikelyChatModelId);
-    if (ids.length === 0) return null;
-    const preferred = PREFERRED_CHAT_MODELS[provider] || [];
-    for (const cand of preferred) {
-      const exact = ids.find((x) => x.toLowerCase() === cand.toLowerCase());
-      if (exact) return exact;
-    }
-    const llamaOrQwen = ids.find((x) => /(llama|qwen|mistral|gpt|deepseek|gemma)/i.test(x));
-    return llamaOrQwen || ids[0];
+    if (!Array.isArray(data.data)) return cached || [];
+    const ids = Array.from(
+      new Set(
+        data.data
+          .filter((m) => typeof m?.id === 'string' && m.active !== false)
+          .map((m) => (m.id as string).trim())
+          .filter((id) => isLikelyChatModelId(provider, id))
+      )
+    );
+    if (ids.length === 0) return cached || [];
+    const sorted = sortDiscoveredModels(provider, ids);
+    discoveredProviderModels[provider] = sorted;
+    discoveredProviderModelsAtMs[provider] = Date.now();
+    return sorted;
   } catch {
-    return null;
+    return cached || [];
   }
+}
+
+export async function discoverOpenAICompatibleChatModel(
+  provider: Exclude<AiProviderId, 'gemini'>,
+  modelsUrl: string,
+  apiKey: string,
+  timeoutMs = 8_000
+): Promise<string | null> {
+  const all = await discoverAllOpenAICompatibleChatModels(provider, modelsUrl, apiKey, timeoutMs, true);
+  return all[0] || null;
+}
+
+export function isReasoningNoTempModel(model: string): boolean {
+  return /(reasoner|deepseek-r1|thinking|^o1|^o3|^o4)/i.test(model);
+}
+
+export function classifyModelCooldownMs(code: string, httpStatus: number | null): number {
+  if (code === 'TIMEOUT') return 90_000;
+  if (code === 'RATE_LIMIT_OR_QUOTA' || httpStatus === 429) return 3 * 60_000;
+  if (code === 'MODEL_NOT_FOUND' || httpStatus === 404) return 30 * 60_000;
+  return 60_000;
+}
+
+export async function runOpenAICompatibleChatWithFailover<
+  P extends Exclude<AiProviderId, 'gemini'>
+>(params: {
+  provider: P;
+  chatUrl: string;
+  modelsUrl: string;
+  apiKey: string;
+  preferredModel?: string;
+  defaultModel: string;
+  prompt: string;
+  systemInstruction?: string;
+  temperature?: number;
+  maxTokens?: number;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+  extraHeaders?: Record<string, string>;
+  maxModelAttempts?: number;
+}): Promise<{ text: string; model: string; provider: P }> {
+  const messages: Array<{ role: 'system' | 'user'; content: string }> = [];
+  if (params.systemInstruction) {
+    messages.push({ role: 'system', content: params.systemInstruction });
+  }
+  messages.push({ role: 'user', content: params.prompt });
+
+  let candidates = buildProviderModelCandidates(params.provider, params.preferredModel, [params.defaultModel]);
+  const maxAttempts = params.maxModelAttempts || 6;
+  const perModelTimeoutMs = Math.min(params.timeoutMs || 16_000, 18_000);
+  let didRefreshCatalog = false;
+  let lastError: unknown;
+  const tried = new Set<string>();
+
+  let attempt = 0;
+  while (attempt < maxAttempts) {
+    let chosenModel = candidates.find((m) => !tried.has(m));
+    if (!chosenModel && !didRefreshCatalog) {
+      didRefreshCatalog = true;
+      await discoverAllOpenAICompatibleChatModels(params.provider, params.modelsUrl, params.apiKey, 6_000, true);
+      candidates = buildProviderModelCandidates(params.provider, params.preferredModel, [params.defaultModel]);
+      chosenModel = candidates.find((m) => !tried.has(m));
+    }
+    if (!chosenModel) break;
+
+    tried.add(chosenModel);
+    attempt += 1;
+
+    const noTemp = isReasoningNoTempModel(chosenModel);
+    const makeBody = (includeJsonFormat: boolean): Record<string, unknown> => {
+      const body: Record<string, unknown> = {
+        model: chosenModel,
+        messages,
+        max_tokens: params.maxTokens || 1800,
+      };
+      if (!noTemp) {
+        body.temperature = typeof params.temperature === 'number' ? params.temperature : 0.2;
+      }
+      if (includeJsonFormat && params.jsonMode) {
+        body.response_format = { type: 'json_object' };
+      }
+      return body;
+    };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), perModelTimeoutMs);
+    try {
+      let response = await fetch(params.chatUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${params.apiKey}`,
+          'Content-Type': 'application/json',
+          ...(params.extraHeaders || {}),
+        },
+        body: JSON.stringify(makeBody(true)),
+        signal: controller.signal,
+      });
+
+      // Some fallback models reject response_format json_object with HTTP 400 — retry cleanly without it
+      if (response.status === 400 && params.jsonMode) {
+        response = await fetch(params.chatUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${params.apiKey}`,
+            'Content-Type': 'application/json',
+            ...(params.extraHeaders || {}),
+          },
+          body: JSON.stringify(makeBody(false)),
+          signal: controller.signal,
+        });
+      }
+
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => null);
+        const detail = extractSafeUpstreamErrorDetail(errPayload);
+        const err = new Error(`${params.provider.toUpperCase()}_HTTP_${response.status}`) as Error & {
+          httpStatus?: number;
+          detail?: string;
+        };
+        err.httpStatus = response.status;
+        err.detail = detail;
+        lastError = err;
+
+        // Account-level auth/billing errors won't improve by switching models on the same key
+        if (response.status === 401 || response.status === 402 || response.status === 403) {
+          throw err;
+        }
+        const classified = classifyAiDiagnosticError(err, response.status, detail);
+        markModelCooldown(params.provider, chosenModel, classifyModelCooldownMs(classified.code, response.status));
+
+        // On 404 refresh the live model catalog once so every active model is discovered
+        if (response.status === 404 && !didRefreshCatalog) {
+          didRefreshCatalog = true;
+          await discoverAllOpenAICompatibleChatModels(params.provider, params.modelsUrl, params.apiKey, 6_000, true);
+          candidates = buildProviderModelCandidates(params.provider, params.preferredModel, [params.defaultModel]);
+        }
+        continue;
+      }
+
+      const data = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+        model?: string;
+      };
+      const text = data.choices?.[0]?.message?.content?.trim() || '';
+      if (!text) {
+        lastError = new Error(`${params.provider.toUpperCase()}_EMPTY_RESPONSE`);
+        markModelCooldown(params.provider, chosenModel, 60_000);
+        continue;
+      }
+      const resolved = data.model || chosenModel;
+      clearModelCooldown(params.provider, chosenModel);
+      clearModelCooldown(params.provider, resolved);
+      if (getProviderModelOverride(params.provider) !== 'auto' || !discoveredProviderModel[params.provider]) {
+        discoveredProviderModel[params.provider] = resolved;
+      }
+      return { text, model: resolved, provider: params.provider };
+    } catch (err) {
+      lastError = err;
+      const typedErr = err as Error & { httpStatus?: number; detail?: string };
+      const classified = classifyAiDiagnosticError(err, typedErr.httpStatus, typedErr.detail);
+      if (
+        classified.code === 'AUTHENTICATION' ||
+        classified.code === 'CREDIT_OR_BILLING' ||
+        classified.code === 'MISSING_KEY'
+      ) {
+        throw err;
+      }
+      markModelCooldown(params.provider, chosenModel, classifyModelCooldownMs(classified.code, classified.httpStatus));
+      if (!didRefreshCatalog) {
+        didRefreshCatalog = true;
+        await discoverAllOpenAICompatibleChatModels(params.provider, params.modelsUrl, params.apiKey, 6_000, true);
+        candidates = buildProviderModelCandidates(params.provider, params.preferredModel, [params.defaultModel]);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(`${params.provider.toUpperCase()}_ALL_MODELS_FAILED`);
 }
 
 export const AI_PROVIDER_META: Record<AiProviderId, { displayName: string; envVar: string }> = {
@@ -132,39 +533,42 @@ export const AI_PROVIDER_META: Record<AiProviderId, { displayName: string; envVa
 };
 
 export function getAiProviderConfig(provider: AiProviderId): { configured: boolean; model: string } {
+  const override = getProviderModelOverride(provider);
+  const explicit = override && override !== 'auto' ? override : null;
+
   if (provider === 'openai') {
     return {
       configured: Boolean(readSanitizedSecret('OPENAI_API_KEY')),
-      model: discoveredProviderModel.openai || OPENAI_DEFAULT_MODEL,
+      model: explicit || discoveredProviderModel.openai || OPENAI_DEFAULT_MODEL,
     };
   }
   if (provider === 'deepseek') {
     return {
       configured: Boolean(readSanitizedSecret('DEEPSEEK_API_KEY')),
-      model: discoveredProviderModel.deepseek || DEEPSEEK_MODEL,
+      model: explicit || discoveredProviderModel.deepseek || DEEPSEEK_MODEL,
     };
   }
   if (provider === 'openrouter') {
     return {
       configured: Boolean(readSanitizedSecret('OPENROUTER_API_KEY')),
-      model: discoveredProviderModel.openrouter || OPENROUTER_JURY_MODEL,
+      model: explicit || discoveredProviderModel.openrouter || OPENROUTER_JURY_MODEL,
     };
   }
   if (provider === 'groq') {
     return {
       configured: Boolean(readSanitizedSecret('GROQ_API_KEY')),
-      model: discoveredProviderModel.groq || GROQ_MODEL,
+      model: explicit || discoveredProviderModel.groq || GROQ_MODEL,
     };
   }
   if (provider === 'deepinfra') {
     return {
       configured: Boolean(readSanitizedSecret('DEEPINFRA_API_KEY')),
-      model: discoveredProviderModel.deepinfra || DEEPINFRA_MODEL,
+      model: explicit || discoveredProviderModel.deepinfra || DEEPINFRA_MODEL,
     };
   }
   return {
     configured: Boolean(readSanitizedSecret('GEMINI_API_KEY')),
-    model: AI_MODEL,
+    model: explicit || AI_MODEL,
   };
 }
 
@@ -238,11 +642,12 @@ export function extractSafeUpstreamErrorDetail(payload: unknown): string {
 }
 
 export async function checkOpenAICompatibleModelAccessible(
+  provider: Exclude<AiProviderId, 'gemini'>,
   modelsUrl: string,
   apiKey: string,
   targetModel: string,
   timeoutMs = 8_000
-): Promise<{ accessible: boolean | null; httpStatus: number | null; detail: string }> {
+): Promise<{ accessible: boolean | null; httpStatus: number | null; detail: string; discoveredModels: string[] }> {
   try {
     const resp = await fetch(modelsUrl, {
       method: 'GET',
@@ -251,84 +656,73 @@ export async function checkOpenAICompatibleModelAccessible(
     });
     if (!resp.ok) {
       const errBody = await resp.json().catch(() => null);
-      return { accessible: null, httpStatus: resp.status, detail: extractSafeUpstreamErrorDetail(errBody) };
+      return {
+        accessible: null,
+        httpStatus: resp.status,
+        detail: extractSafeUpstreamErrorDetail(errBody),
+        discoveredModels: discoveredProviderModels[provider] || [],
+      };
     }
-    const data = (await resp.json()) as { data?: Array<{ id?: string }> };
+    const data = (await resp.json()) as { data?: Array<{ id?: string; active?: boolean }> };
     if (!Array.isArray(data.data)) {
-      return { accessible: null, httpStatus: resp.status, detail: '' };
+      return {
+        accessible: null,
+        httpStatus: resp.status,
+        detail: '',
+        discoveredModels: discoveredProviderModels[provider] || [],
+      };
     }
-    const found = data.data.some((m) => m.id === targetModel);
-    return { accessible: found, httpStatus: resp.status, detail: '' };
+    const allIds = Array.from(
+      new Set(
+        data.data
+          .filter((m) => typeof m?.id === 'string' && m.active !== false)
+          .map((m) => (m.id as string).trim())
+      )
+    );
+    const chatIds = sortDiscoveredModels(
+      provider,
+      allIds.filter((id) => isLikelyChatModelId(provider, id))
+    );
+    if (chatIds.length > 0) {
+      discoveredProviderModels[provider] = chatIds;
+      discoveredProviderModelsAtMs[provider] = Date.now();
+    }
+    const found = allIds.includes(targetModel);
+    return { accessible: found, httpStatus: resp.status, detail: '', discoveredModels: chatIds };
   } catch {
-    return { accessible: null, httpStatus: null, detail: '' };
+    return {
+      accessible: null,
+      httpStatus: null,
+      detail: '',
+      discoveredModels: discoveredProviderModels[provider] || [],
+    };
   }
 }
 
 export async function testOpenAICompatibleProvider(params: {
-  provider: 'openai' | 'deepseek' | 'openrouter' | 'groq' | 'deepinfra';
+  provider: Exclude<AiProviderId, 'gemini'>;
   chatUrl: string;
   modelsUrl: string;
   apiKey: string;
   model: string;
   extraHeaders?: Record<string, string>;
-  allowModelRetry?: boolean;
 }): Promise<{ resolvedModel: string; httpStatus: number; modelAccessible: boolean }> {
-  const response = await fetch(params.chatUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${params.apiKey}`,
-      'Content-Type': 'application/json',
-      ...(params.extraHeaders || {}),
-    },
-    body: JSON.stringify({
-      model: params.model,
-      messages: [{ role: 'user', content: 'Réponds uniquement : AEHS_OK' }],
-      max_tokens: 16,
-      temperature: 0,
-    }),
-    signal: AbortSignal.timeout(25_000),
+  const result = await runOpenAICompatibleChatWithFailover({
+    provider: params.provider,
+    chatUrl: params.chatUrl,
+    modelsUrl: params.modelsUrl,
+    apiKey: params.apiKey,
+    preferredModel: params.model,
+    defaultModel: params.model,
+    prompt: 'Réponds uniquement : AEHS_OK',
+    maxTokens: 16,
+    timeoutMs: 12_000,
+    extraHeaders: params.extraHeaders,
+    maxModelAttempts: 6,
   });
-
-  if (!response.ok) {
-    if (response.status === 404 && params.allowModelRetry !== false) {
-      const discovered = await discoverOpenAICompatibleChatModel(
-        params.provider,
-        params.modelsUrl,
-        params.apiKey
-      );
-      if (discovered && discovered !== params.model) {
-        discoveredProviderModel[params.provider] = discovered;
-        return testOpenAICompatibleProvider({
-          ...params,
-          model: discovered,
-          allowModelRetry: false,
-        });
-      }
-    }
-    const errPayload = await response.json().catch(() => null);
-    const detail = extractSafeUpstreamErrorDetail(errPayload);
-    const err = new Error(`${params.provider.toUpperCase()}_HTTP_${response.status}`) as Error & {
-      httpStatus?: number;
-      detail?: string;
-    };
-    err.httpStatus = response.status;
-    err.detail = detail;
-    throw err;
-  }
-
-  const payload = (await response.json()) as {
-    model?: string;
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = payload.choices?.[0]?.message?.content?.trim() || '';
-  if (!content) {
-    throw new Error(`${params.provider.toUpperCase()}_EMPTY_RESPONSE`);
-  }
-  const resolved = payload.model || params.model;
-  discoveredProviderModel[params.provider] = resolved;
   return {
-    resolvedModel: resolved,
-    httpStatus: response.status,
+    resolvedModel: result.model,
+    httpStatus: 200,
     modelAccessible: true,
   };
 }

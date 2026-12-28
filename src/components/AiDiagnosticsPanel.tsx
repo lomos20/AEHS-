@@ -66,6 +66,9 @@ interface ProviderOverview {
   assignedFeatures?: string[];
   isCentral?: boolean;
   disabled?: boolean;
+  modelOverride?: string;
+  availableModels?: Array<{ id: string; label: string; tier: string }>;
+  coolingModels?: string[];
   runtime?: ProviderRuntime;
 }
 
@@ -190,6 +193,8 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
   const [alerts, setAlerts] = useState<AdminAiAlertItem[]>([]);
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
   const [togglingProvider, setTogglingProvider] = useState<AiProviderId | null>(null);
+  const [switchingModelProvider, setSwitchingModelProvider] = useState<AiProviderId | null>(null);
+  const [modelNotices, setModelNotices] = useState<Partial<Record<AiProviderId, string>>>({});
   const [continuity, setContinuity] = useState<ContinuityInfo | null>(null);
   const [quotaProtection, setQuotaProtection] = useState<QuotaProtectionInfo | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStatsInfo | null>(null);
@@ -311,6 +316,41 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
       setErrorMsg('Erreur réseau lors de la mise à jour du routage.');
     } finally {
       setTogglingProvider(null);
+    }
+  };
+
+  const changeProviderModel = async (provider: AiProviderId, nextModel: string) => {
+    setSwitchingModelProvider(provider);
+    setErrorMsg(null);
+    setModelNotices((prev) => ({ ...prev, [provider]: undefined }));
+    try {
+      const headers = await authHeaders();
+      if (!headers) {
+        setErrorMsg('Session administrateur requise pour changer le modèle.');
+        return;
+      }
+      const resp = await fetch('/api/admin/ai-diagnostics/set-model', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ provider, model: nextModel }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        setErrorMsg(data?.error || 'Impossible de modifier le modèle.');
+        return;
+      }
+      setModelNotices((prev) => ({
+        ...prev,
+        [provider]:
+          data.model === 'auto'
+            ? 'Mode auto actif : bascule sur tous les modèles disponibles.'
+            : `Modèle prioritaire : ${data.model} (relais auto actif).`,
+      }));
+      await loadDiagnostics(true);
+    } catch {
+      setErrorMsg('Erreur réseau lors du changement de modèle.');
+    } finally {
+      setSwitchingModelProvider(null);
     }
   };
 
@@ -721,10 +761,52 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">Modèle / Accès</div>
-                  <div className="font-mono text-[11px] text-slate-200 mt-0.5 truncate" title={prov.model}>
-                    {prov.model}
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">Modèle / Accès</div>
+                    {prov.availableModels && prov.availableModels.length > 1 && (
+                      <span className="text-[9px] font-mono text-cyan-400/90">
+                        {prov.availableModels.length - 1} mod.
+                      </span>
+                    )}
                   </div>
+                  {prov.availableModels && prov.availableModels.length > 0 ? (
+                    <div className="mt-1 space-y-1">
+                      <select
+                        aria-label={`Sélectionner le modèle pour ${prov.displayName}`}
+                        value={prov.modelOverride || 'auto'}
+                        disabled={switchingModelProvider === prov.provider}
+                        onChange={(e) => void changeProviderModel(prov.provider, e.target.value)}
+                        className={`w-full rounded-lg bg-slate-900 border px-2 py-1 text-[11px] font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400 cursor-pointer disabled:opacity-50 ${
+                          prov.isCentral
+                            ? 'border-cyan-500/40 text-cyan-200'
+                            : 'border-slate-700 text-slate-200'
+                        }`}
+                      >
+                        {prov.availableModels.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.id === 'auto' ? opt.label : `${opt.id} — ${opt.tier}`}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="text-[10px] font-mono text-slate-400 truncate" title={rt?.resolvedModel || prov.model}>
+                        Actif : {rt?.resolvedModel || prov.model}
+                      </div>
+                      {prov.coolingModels && prov.coolingModels.length > 0 && (
+                        <div className="text-[9px] font-mono text-amber-300/90 truncate" title={prov.coolingModels.join(', ')}>
+                          En relais : {prov.coolingModels.length}
+                        </div>
+                      )}
+                      {modelNotices[prov.provider] && (
+                        <div className="text-[10px] text-emerald-300 leading-tight">
+                          {modelNotices[prov.provider]}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="font-mono text-[11px] text-slate-200 mt-0.5 truncate" title={prov.model}>
+                      {prov.model}
+                    </div>
+                  )}
                   <div
                     className={`text-[10px] font-bold mt-0.5 ${
                       modelAccessible === true

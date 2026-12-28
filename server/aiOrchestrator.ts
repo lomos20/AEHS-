@@ -399,6 +399,23 @@ export function isProviderInCooldown(provider: AiProviderId): boolean {
   return true;
 }
 
+export function resetProviderCooldown(provider: AiProviderId, nextModel?: string): void {
+  const entry = runtimeHealthMap.get(provider);
+  if (!entry) return;
+  entry.cooldownUntilMs = null;
+  entry.cooldownReason = null;
+  entry.consecutiveFailures = 0;
+  if (nextModel) {
+    entry.model = nextModel;
+    entry.resolvedModel = null;
+  }
+  if (entry.configured && entry.status !== 'operational') {
+    entry.status = 'unknown';
+    entry.errorCode = null;
+    entry.errorMessage = null;
+  }
+}
+
 export function recordProviderSuccess(params: {
   provider: AiProviderId;
   configured: boolean;

@@ -1,12 +1,73 @@
 import type express from 'express';
 import { buildAgeAwarePromptBlock } from '../../src/utils/ageAwarePolicy.ts';
 
-export const AI_MODEL =
-  process.env.GEMINI_MODEL &&
-  !process.env.GEMINI_MODEL.startsWith('gemini-1.') &&
-  !process.env.GEMINI_MODEL.startsWith('gemini-2.')
-    ? process.env.GEMINI_MODEL
-    : 'gemini-helium';
+export const GEMINI_FREE_MODEL_OPTIONS = [
+  {
+    id: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash Lite',
+    tier: 'Ultra-rapide · Recommandé',
+    supportsMinimalThinking: true,
+  },
+  {
+    id: 'gemini-helium',
+    label: 'Gemini Helium',
+    tier: 'Équilibré',
+    supportsMinimalThinking: true,
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    tier: 'Raisonnement avancé',
+    supportsMinimalThinking: false,
+  },
+] as const;
+
+export type AllowedGeminiModelId = (typeof GEMINI_FREE_MODEL_OPTIONS)[number]['id'];
+
+export const GEMINI_ALLOWED_MODEL_SET = new Set<string>(GEMINI_FREE_MODEL_OPTIONS.map((m) => m.id));
+
+const DEPRECATED_GEMINI_PATTERN =
+  /^(gemini-1\.|gemini-2\.0-|gemini-pro($|-vision$)|gemini-1\.0|lyria-realtime-exp)/i;
+const NON_TEXT_GEMINI_PATTERN =
+  /(image|imagen|nano-banana|tts|transcrib|live|embed|embedding|audio|video|omni|decision|lyria|veo|genie|robotics|computer-use|learnlm|aqa|tuning|bisheng|medlm|palm|bison|gecko|chat-bison|text-bison)/i;
+
+export function isAllowedGeminiTextModel(rawId: string): boolean {
+  const id = rawId.trim().replace(/^models\//, '');
+  if (!id || !/^gemini-/i.test(id)) return false;
+  if (DEPRECATED_GEMINI_PATTERN.test(id)) return false;
+  if (NON_TEXT_GEMINI_PATTERN.test(id)) return false;
+  return true;
+}
+
+export const AI_MODEL: string =
+  process.env.GEMINI_MODEL && isAllowedGeminiTextModel(process.env.GEMINI_MODEL)
+    ? process.env.GEMINI_MODEL.trim().replace(/^models\//, '')
+    : 'gemini-3.5-flash-lite';
+
+export function sanitizeGeminiThinkingLevel(
+  model: string,
+  requested?: 'minimal' | 'low' | 'medium' | 'high'
+): 'minimal' | 'low' | 'medium' | 'high' | undefined {
+  const lower = model.toLowerCase();
+  if (
+    lower.includes('gemini-4-hydrogen') ||
+    lower.includes('gemini-4-neon') ||
+    lower.includes('gemini-4-carbon') ||
+    lower.includes('gemini-4-argon')
+  ) {
+    if (!requested || requested === 'minimal') return 'low';
+    return requested;
+  }
+  if (lower.includes('gemini-3.5-flash-lite')) {
+    return requested || 'minimal';
+  }
+  if (lower.includes('gemini-helium')) {
+    return requested || 'low';
+  }
+  // For any other discovered Gemini version, let API default unless caller specified low/medium/high
+  if (!requested || requested === 'minimal') return undefined;
+  return requested;
+}
 
 export const VALID_CATEGORIES = new Set([
   'maternelle',

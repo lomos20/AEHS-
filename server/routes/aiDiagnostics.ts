@@ -12,9 +12,17 @@ import {
 } from '../aiOrchestrator.ts';
 import { aehsResponseCache } from '../services/aiCache.ts';
 import { testAiProvider } from '../providers/orchestrator.ts';
-import { getAiProviderConfig, notifyMotherAiAsync, type AiProviderDiagnostic } from '../providers/shared.ts';
+import {
+  getAiProviderConfig,
+  getCoolingModelsForProvider,
+  getProviderAvailableModels,
+  getProviderModelOverride,
+  notifyMotherAiAsync,
+  setProviderModelOverride,
+  type AiProviderDiagnostic,
+} from '../providers/shared.ts';
 import { hasAdminPermission, resolveAdminRole, verifyFirebaseIdToken } from '../services/firebaseAuth.ts';
-import { cleanString } from '../services/sharedUtils.ts';
+import { cleanString, isAllowedGeminiTextModel } from '../services/sharedUtils.ts';
 import { storeManager } from '../services/storeInstance.ts';
 
 function parseDiagnosticHistoryEntry(nextValue: string | undefined): AiProviderDiagnostic[] {
@@ -52,6 +60,9 @@ export function createAiDiagnosticsRouter(): express.Router {
       assignedFeatures: p.roleMeta.assignedFeatures,
       isCentral: p.roleMeta.isCentral,
       disabled: p.disabled,
+      modelOverride: getProviderModelOverride(p.provider) || 'auto',
+      availableModels: getProviderAvailableModels(p.provider),
+      coolingModels: getCoolingModelsForProvider(p.provider),
       runtime: {
         status: p.status,
         resolvedModel: p.resolvedModel,
@@ -170,6 +181,60 @@ export function createAiDiagnosticsRouter(): express.Router {
     store.adminGovernance.auditLogs = store.adminGovernance.auditLogs.slice(0, 500);
     await storeManager.enqueueSave();
     return res.json({ success: true, provider, disabled: isProviderDisabled(provider) });
+  });
+
+  router.post('/api/admin/ai-diagnostics/set-model', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims || !hasAdminPermission(claims, 'manage_security')) {
+      return res.status(403).json({ success: false, error: 'Accès réservé au Super Administrateur.' });
+    }
+    const allowedProviders = new Set<AiProviderId>([
+      'gemini',
+      'openrouter',
+      'deepseek',
+      'openai',
+      'groq',
+      'deepinfra',
+    ]);
+    const provider = cleanString(req.body?.provider, 32, '') as AiProviderId;
+    const model = cleanString(req.body?.model, 160, '');
+    if (!allowedProviders.has(provider)) {
+      return res.status(400).json({ success: false, error: 'Fournisseur IA inconnu.' });
+    }
+    if (!model || !/^[a-zA-Z0-9._:/-]+$/.test(model)) {
+      return res.status(400).json({ success: false, error: 'Identifiant de modèle invalide.' });
+    }
+    if (provider === 'gemini' && model !== 'auto' && !isAllowedGeminiTextModel(model)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Modèle Gemini obsolète ou incompatible texte (utilisez auto ou un modèle Gemini actif).',
+      });
+    }
+    const previousModel = getProviderModelOverride(provider) || getAiProviderConfig(provider).model;
+    const updatedModel = setProviderModelOverride(provider, model);
+    const store = storeManager.getState();
+    store.adminGovernance.auditLogs.unshift({
+      id: crypto.randomUUID(),
+      actorEmail: claims.email,
+      actorRole: resolveAdminRole(claims) || 'super_admin',
+      action: 'ai_provider_model_changed',
+      target: provider,
+      previousValue: previousModel,
+      nextValue: updatedModel,
+      reason: `Changement manuel du modèle (${provider}) depuis le panneau d'administration.`,
+      result: 'success',
+      createdAtIso: new Date().toISOString(),
+    });
+    store.adminGovernance.auditLogs = store.adminGovernance.auditLogs.slice(0, 500);
+    await storeManager.enqueueSave();
+    return res.json({
+      success: true,
+      provider,
+      previousModel,
+      model: updatedModel,
+      availableModels: getProviderAvailableModels(provider),
+    });
   });
 
   router.post('/api/admin/ai-diagnostics/test', async (req, res) => {

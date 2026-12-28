@@ -286,6 +286,8 @@ export interface PersistentServerStore {
     disciplineCases: DisciplineCaseRecord[];
     ruleHistory: AdminRuleVersion[];
     auditLogs: AdminAuditEntry[];
+    geminiModelOverride?: string;
+    providerModelOverrides?: Partial<Record<string, string>>;
   };
   evolution: {
     specializations: PermanentSpecialization[];

@@ -19,7 +19,12 @@ import { runDeepSeekChat } from './deepseek.ts';
 import { runOpenRouterChat } from './openrouter.ts';
 import { runGroqChat } from './groq.ts';
 import { runDeepInfraChat } from './deepinfra.ts';
-import { registerGeminiFallbackRunner, runGeminiInteraction } from './gemini.ts';
+import {
+  checkGeminiModelAccessibleZeroCost,
+  getActiveGeminiModel,
+  registerGeminiFallbackRunner,
+  runGeminiInteraction,
+} from './gemini.ts';
 import {
   AI_PROVIDER_META,
   checkOpenAICompatibleModelAccessible,
@@ -163,7 +168,7 @@ export async function runSingleProviderChat(
       skipFallback: true,
     });
     const latencyMs = Date.now() - startedAt;
-    return { text: gem.text, provider: 'gemini', model: AI_MODEL, latencyMs };
+    return { text: gem.text, provider: 'gemini', model: gem.model || getActiveGeminiModel(), latencyMs };
   } catch (err) {
     const classified = classifyAiDiagnosticError(err);
     notifyMotherAiAsync(
@@ -286,7 +291,7 @@ Consolide et affine la réponse finale en français clair, fidèle à l'objectif
       return {
         text: synthesis.text,
         provider: 'gemini',
-        model: AI_MODEL,
+        model: synthesis.model || getActiveGeminiModel(),
         specialistProvider,
         centralSynthesized: true,
         singleSurvivorMode,
@@ -406,13 +411,13 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
       httpStatus = result.httpStatus;
       modelAccessible = result.modelAccessible;
     } else {
-      await runGeminiInteraction({
+      const gemRes = await runGeminiInteraction({
         input: 'Réponds uniquement : AEHS_OK',
         thinkingLevel: 'minimal',
-        timeoutMs: 45_000,
+        timeoutMs: 12_000,
         skipFallback: true,
       });
-      resolvedModel = AI_MODEL;
+      resolvedModel = gemRes.model || getActiveGeminiModel() || AI_MODEL;
       httpStatus = 200;
       modelAccessible = true;
     }
@@ -444,29 +449,34 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
       const modelCheck =
         provider === 'openai'
           ? await checkOpenAICompatibleModelAccessible(
+              'openai',
               'https://api.openai.com/v1/models',
               readSanitizedSecret('OPENAI_API_KEY'),
               config.model
             )
           : provider === 'deepseek'
           ? await checkOpenAICompatibleModelAccessible(
+              'deepseek',
               'https://api.deepseek.com/models',
               readSanitizedSecret('DEEPSEEK_API_KEY'),
               config.model
             )
           : provider === 'groq'
           ? await checkOpenAICompatibleModelAccessible(
+              'groq',
               GROQ_MODELS_URL,
               readSanitizedSecret('GROQ_API_KEY'),
               config.model
             )
           : provider === 'deepinfra'
           ? await checkOpenAICompatibleModelAccessible(
+              'deepinfra',
               DEEPINFRA_MODELS_URL,
               readSanitizedSecret('DEEPINFRA_API_KEY'),
               config.model
             )
           : await checkOpenAICompatibleModelAccessible(
+              'openrouter',
               'https://openrouter.ai/api/v1/models',
               readSanitizedSecret('OPENROUTER_API_KEY'),
               config.model
@@ -507,8 +517,65 @@ export async function runZeroCostAiHealthProbe(): Promise<void> {
     { provider: 'deepinfra', modelsUrl: DEEPINFRA_MODELS_URL, envKey: 'DEEPINFRA_API_KEY' },
   ];
 
-  await Promise.allSettled(
-    targets.map(async (t) => {
+  const geminiTask = (async () => {
+    const apiKey = readSanitizedSecret('GEMINI_API_KEY');
+    if (!apiKey) return;
+    const activeModel = getActiveGeminiModel();
+    const startedAt = Date.now();
+    const check = await checkGeminiModelAccessibleZeroCost(activeModel, 8_000);
+    const latencyMs = Date.now() - startedAt;
+    if (check.httpStatus && check.httpStatus >= 200 && check.httpStatus < 300) {
+      if (check.accessible === false) {
+        notifyMotherAiAsync(
+          recordProviderFailure({
+            provider: 'gemini',
+            configured: true,
+            model: activeModel,
+            latencyMs,
+            errorCode: 'MODEL_NOT_FOUND',
+            errorMessage: `Clé valide mais modèle '${activeModel}' absent de la liste Gemini retournée.`,
+            httpStatus: 404,
+            modelAccessible: false,
+            source: 'metadata_probe',
+          })
+        );
+      } else {
+        recordProviderSuccess({
+          provider: 'gemini',
+          configured: true,
+          model: activeModel,
+          resolvedModel: activeModel,
+          latencyMs,
+          httpStatus: check.httpStatus,
+          modelAccessible: check.accessible,
+          source: 'metadata_probe',
+        });
+      }
+    } else if (check.httpStatus) {
+      const classified = classifyAiDiagnosticError(
+        new Error(`GEMINI_HTTP_${check.httpStatus}`),
+        check.httpStatus,
+        check.detail
+      );
+      notifyMotherAiAsync(
+        recordProviderFailure({
+          provider: 'gemini',
+          configured: true,
+          model: activeModel,
+          latencyMs,
+          errorCode: classified.code,
+          errorMessage: classified.message,
+          httpStatus: classified.httpStatus,
+          modelAccessible: null,
+          source: 'metadata_probe',
+        })
+      );
+    }
+  })();
+
+  await Promise.allSettled([
+    geminiTask,
+    ...targets.map(async (t) => {
       const apiKey = readSanitizedSecret(t.envKey);
       const cfg = getAiProviderConfig(t.provider);
       if (!apiKey) return;
@@ -528,7 +595,13 @@ export async function runZeroCostAiHealthProbe(): Promise<void> {
         return;
       }
       const startedAt = Date.now();
-      const check = await checkOpenAICompatibleModelAccessible(t.modelsUrl, apiKey, cfg.model, 8_000);
+      const check = await checkOpenAICompatibleModelAccessible(
+        t.provider,
+        t.modelsUrl,
+        apiKey,
+        cfg.model,
+        8_000
+      );
       const latencyMs = Date.now() - startedAt;
       if (check.httpStatus && check.httpStatus >= 200 && check.httpStatus < 300) {
         if (check.accessible === false) {
@@ -592,8 +665,8 @@ export async function runZeroCostAiHealthProbe(): Promise<void> {
           })
         );
       }
-    })
-  );
+    }),
+  ]);
 }
 
 let aiHealthMonitorStarted = false;
