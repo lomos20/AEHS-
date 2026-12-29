@@ -20,6 +20,7 @@ import {
   X,
   ShieldCheck,
   ExternalLink,
+  Monitor,
 } from 'lucide-react';
 import { VirtualLifeState } from '../types/virtualLife';
 import { formatFrenchCount } from '../utils/frenchGrammar';
@@ -41,6 +42,10 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 
 const BusinessAcademyHub = React.lazy(() =>
   import('./BusinessAcademyHub').then((m) => ({ default: m.BusinessAcademyHub }))
+);
+
+const TrainingCenterHub = React.lazy(() =>
+  import('./TrainingCenterHub').then((m) => ({ default: m.TrainingCenterHub }))
 );
 
 interface LegalModelDoc {
@@ -92,6 +97,7 @@ const LEGAL_MODELS: LegalModelDoc[] = [
 ];
 
 export type ProfessionalToolTab =
+  | 'training_center'
   | 'plan_comptable'
   | 'paie'
   | 'fiscalite_rdc'
@@ -106,14 +112,16 @@ export type ProfessionalToolTab =
 interface ProfessionalToolsHubProps {
   life: VirtualLifeState;
   initialToolTab?: ProfessionalToolTab;
+  founderUnlimited?: boolean;
 }
 
 export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
   life,
   initialToolTab,
+  founderUnlimited = false,
 }) => {
   const [activeToolTab, setActiveToolTab] = useState<ProfessionalToolTab>(
-    initialToolTab || 'plan_comptable'
+    initialToolTab || 'training_center'
   );
 
   useEffect(() => {
@@ -347,6 +355,7 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       {/* Sub-Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#111927] p-2 rounded-xl border border-[#D9E1EC] dark:border-[#243146] shadow-xs">
         {[
+          { id: 'training_center', label: 'Centre de Formation A→Z', icon: Monitor },
           { id: 'plan_comptable', label: 'Plan Comptable (SYSCOHADA / PCG)', icon: BookOpen },
           { id: 'calc_financiere', label: 'Calculatrice Financière (VAN, TRI, Seuil)', icon: Calculator },
           { id: 'paie', label: 'Atelier de Paie & GRH', icon: Briefcase },
@@ -1184,6 +1193,12 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {activeToolTab === 'training_center' && (
+        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du Centre de Formation A→Z..." />}>
+          <TrainingCenterHub life={life} founderUnlimited={founderUnlimited} />
+        </React.Suspense>
       )}
 
       {activeToolTab === 'fiscalite_rdc' && (

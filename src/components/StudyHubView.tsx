@@ -41,6 +41,8 @@ import {
   getRecommendedNextCompetency,
 } from '../data/interdisciplinaryGraph';
 import { CurriculumProfilePanel } from './CurriculumProfilePanel';
+import { getClassFormationBridge, loadFormationProgress } from '../utils/formationProgression';
+import { getPillarsUnlockedByStage } from '../data/masterTrainingCatalog';
 
 interface StudyHubViewProps {
   life: VirtualLifeState;
@@ -502,6 +504,35 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
               );
             })()}
           </div>
+
+          {/* Pont Formation Pratique A→Z ↔ Classe */}
+          {(() => {
+            const fProgress = loadFormationProgress();
+            const fBridge = getClassFormationBridge(viewingStage.order, fProgress);
+            const unlockedHere = getPillarsUnlockedByStage(viewingStage.order);
+            if (fBridge.recommendedPillars.length === 0 && unlockedHere.length === 0) return null;
+            return (
+              <section className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-2.5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[#0F4C81] dark:text-[#38BDF8] flex items-center gap-1.5">
+                    <Compass className="w-4 h-4" />
+                    <span>Pont Formation Pratique A→Z ↔ Classe (Palier {viewingStage.order})</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
+                    {unlockedHere.length} / 12 pôles ouverts à ce palier
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                  {fBridge.recommendedPillars.length > 0
+                    ? `Pour consolider et franchir sereinement ce palier, pratiquez dans le Centre de Formation A→Z : ${fBridge.recommendedPillars
+                        .map((r) => `${r.pillar.code} ${r.pillar.shortTitle} (${r.completed}/${r.total})`)
+                        .join(' · ')}.`
+                    : `Ce palier vous ouvre l’accès progressif à ${unlockedHere.length} pôle${unlockedHere.length > 1 ? 's' : ''} pratique${unlockedHere.length > 1 ? 's' : ''} dans « Plus → Centre de Formation Pratique A→Z ».`}{' '}
+                  Les questions actives de vos formations sont automatiquement intégrées au bilan hebdomadaire de classe.
+                </p>
+              </section>
+            );
+          })()}
 
           {/* Career Posture Selector (Stage 16) */}
           {viewingStage.category === 'carriere' && (

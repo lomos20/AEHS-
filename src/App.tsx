@@ -4021,6 +4021,7 @@ export default function App() {
             />
           </React.Suspense>
         );
+      case 'tools_training_center':
       case 'tools_syscohada':
       case 'tools_calc':
       case 'tools_paie':
@@ -4030,6 +4031,7 @@ export default function App() {
       case 'tools_juridique':
       case 'tools_metiers': {
         const toolMap: Record<
+          | 'tools_training_center'
           | 'tools_syscohada'
           | 'tools_calc'
           | 'tools_paie'
@@ -4040,6 +4042,7 @@ export default function App() {
           | 'tools_metiers',
           ProfessionalToolTab
         > = {
+          tools_training_center: 'training_center',
           tools_syscohada: 'plan_comptable',
           tools_calc: 'calc_financiere',
           tools_paie: 'paie',
@@ -4051,7 +4054,11 @@ export default function App() {
         };
         return (
           <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des outils professionnels..." />}>
-            <ProfessionalToolsHub life={life} initialToolTab={toolMap[plusService]} />
+            <ProfessionalToolsHub
+              life={life}
+              initialToolTab={toolMap[plusService]}
+              founderUnlimited={founderUnlimited}
+            />
           </React.Suspense>
         );
       }

@@ -15,6 +15,7 @@ export type PlusServiceRoute =
   | 'labs_comm'
   | 'labs_groupe'
   | 'enterprise'
+  | 'tools_training_center'
   | 'tools_syscohada'
   | 'tools_calc'
   | 'tools_paie'
@@ -368,6 +369,7 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
       case 'overview':
       case 'aicoach':
       case 'workshops':
+      case 'tools_training_center':
         return 1;
       case 'journal':
       case 'paliers':
@@ -741,6 +743,15 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
     title: 'Outils Professionnels',
     subtitle: 'Suites comptables SYSCOHADA, fiscalité DGI, paie CNSS et droit OHADA',
     items: [
+      {
+        id: 'pro_training_center',
+        title: 'Centre de Formation Pratique A→Z & Machine Virtuelle',
+        subtitle: '12 pôles fusionnés (Word, Excel, Sage, IA, Code, Trading, Droit, Bible...) et 10 simulateurs réels',
+        iconName: 'Monitor',
+        action: { kind: 'route', service: 'tools_training_center' },
+        minStageOrder: 1,
+        tone: 'cyan',
+      },
       {
         id: 'pro_syscohada',
         title: 'Comptabilité SYSCOHADA & Audit',

@@ -5,6 +5,8 @@ import { ProtectedTextCanvas } from './ProtectedTextCanvas';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { saveQuizHistoryRecord } from '../utils/learnerRecordSync';
 import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
+import { getFormationQuizQuestionsForStage } from '../data/masterTrainingCatalog';
+import { loadFormationProgress } from '../utils/formationProgression';
 import {
   VisualMatrixQuestion,
   TrappedAuditQuestion,
@@ -131,10 +133,38 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
       return copy;
     };
 
-    const pickedPast = shuffleArr(pastPool).slice(0, 3);
-    const pickedCurr = shuffleArr(currentPool).slice(0, pastPool.length > 0 ? 3 : 6);
+    const pickedPast = shuffleArr(pastPool).slice(0, 2);
+    const pickedCurr = shuffleArr(currentPool).slice(0, pastPool.length > 0 ? 3 : 5);
 
-    const standardItems: WeeklyItem[] = [...pickedPast, ...pickedCurr].map((item) => ({
+    const formationProgress = loadFormationProgress();
+    const formationPool = getFormationQuizQuestionsForStage(
+      currentStage.order,
+      formationProgress.completedTierIds
+    );
+    const pickedFormation = shuffleArr(formationPool)
+      .slice(0, 1)
+      .map((fq) => {
+        qCounter += 1;
+        return {
+          kind: 'standard' as const,
+          sourceStage: `Formation · ${fq.pillarTitle} (${fq.tierLabel})`,
+          q: shuffleQuestion(
+            {
+              question: fq.question,
+              options: fq.options,
+              correctIndex: fq.correctIndex,
+              explanation: fq.explanation,
+            },
+            bag,
+            quizSeedBase + qCounter * 31
+          ),
+        };
+      });
+
+    const standardItems: WeeklyItem[] = [
+      ...pickedPast,
+      ...pickedCurr,
+    ].map((item) => ({
       kind: 'standard',
       sourceStage: item.sourceStage,
       q: item.q,
@@ -145,7 +175,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
       currentStage.category === 'maternelle' || currentStage.category === 'primaire'
     );
 
-    return [...standardItems, visualMatrix, trappedAudit].slice(0, 8);
+    return [...standardItems, ...pickedFormation, visualMatrix, trappedAudit].slice(0, 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coveredStages, currentStage.id, currentStage.category, attemptSeed, weeklyQuizzesCompleted]);
 

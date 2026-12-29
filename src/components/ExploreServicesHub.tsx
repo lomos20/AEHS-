@@ -30,6 +30,7 @@ const ROUTE_TITLES: Record<PlusServiceRoute, string> = {
   labs_comm: 'Recherche & Rédaction Pro',
   labs_groupe: 'Groupes de Travail IA',
   enterprise: 'Entreprises Virtuelles & Multi-Secteurs',
+  tools_training_center: 'Centre de Formation Pratique A→Z & Machine Virtuelle',
   tools_syscohada: 'Comptabilité SYSCOHADA & Audit',
   tools_calc: 'Calculatrice Financière & Gestion',
   tools_paie: 'Simulateur de Paie & Fiscalité RDC',
