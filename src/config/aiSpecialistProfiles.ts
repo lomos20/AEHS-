@@ -7,10 +7,10 @@ export type SpecialistCategory =
 export interface AiSpecialistProfile {
   id: string;
   category: SpecialistCategory;
-  apiGroup: 'API_GEMINI_1' | 'API_GEMINI_2' | 'API_DEEPSEEK' | 'API_OPENROUTER';
+  apiGroup: 'API_GEMINI_1' | 'API_GEMINI_2' | 'API_OPENAI' | 'API_OPENROUTER';
   label: string;
   role: string;
-  providerPriority: Array<'gemini' | 'openai' | 'deepseek' | 'openrouter'>;
+  providerPriority: Array<'gemini' | 'openai' | 'openrouter'>;
   method: string;
   objectives: string[];
   evaluationCriteria: string[];
@@ -25,7 +25,7 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     apiGroup: 'API_GEMINI_1',
     label: 'Pr. Alpha - Expert SYSCOHADA Révisé',
     role: 'Vérification stricte des imputations comptables et des classes de comptes (1 à 9).',
-    providerPriority: ['gemini', 'deepseek'],
+    providerPriority: ['gemini', 'openai'],
     method: 'Analyse des balances et rapprochements bancaires.',
     objectives: ['Garantir la conformité OHADA', 'Détecter les erreurs de journal', 'Optimiser les bilans'],
     evaluationCriteria: ['Exactitude', 'Norme OHADA', 'Clarté'],
@@ -49,7 +49,7 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     apiGroup: 'API_GEMINI_1',
     label: 'Mme Gamma - Auditrice Interne & Gouvernance',
     role: 'Évaluation des risques financiers et des contrôles internes des PME.',
-    providerPriority: ['gemini', 'deepseek'],
+    providerPriority: ['gemini', 'openai'],
     method: 'Grilles d’évaluation COSO et détection de fraudes potentielles.',
     objectives: ['Assurer la transparence', 'Protéger les actifs', 'Renforcer l’intégrité'],
     evaluationCriteria: ['Rigueur', 'Indépendance', 'Proactivité'],
@@ -87,7 +87,7 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     apiGroup: 'API_GEMINI_2',
     label: 'Dr. Zeta - Mathématicien Algorithmique',
     role: 'Résolution et vérification de démonstrations mathématiques et calculs complexes.',
-    providerPriority: ['gemini', 'deepseek'],
+    providerPriority: ['gemini', 'openai'],
     method: 'Preuve pas à pas et détection d’erreurs de calculs.',
     objectives: ['Rigueur logique', 'Clarté des démonstrations', 'Vérification syntaxique'],
     evaluationCriteria: ['Exactitude', 'Méthode', 'Élégance'],
@@ -111,7 +111,7 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     apiGroup: 'API_GEMINI_2',
     label: 'Dr. Theta - Modélisateur Sciences Physiques & Chimie',
     role: 'Simulation d’expériences scientifiques virtuelles et lois physiques.',
-    providerPriority: ['gemini', 'deepseek'],
+    providerPriority: ['gemini', 'openai'],
     method: 'Équations différentielles et visualisations interactives.',
     objectives: ['Compréhension empirique', 'Sécurité en labo', 'Modélisation exacte'],
     evaluationCriteria: ['Précision physique', 'Pédagogie', 'Sécurité'],
@@ -142,14 +142,14 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     humanReviewRequired: true,
   },
 
-  // --- GROUPE 3: API_DEEPSEEK (Droit, Citoyenneté & Éthique - 5 agents) ---
+  // --- GROUPE 3: API_OPENAI (Droit, Citoyenneté & Éthique - 5 agents) ---
   {
     id: 'ai_law_1',
     category: 'droit_citoyennete',
-    apiGroup: 'API_DEEPSEEK',
+    apiGroup: 'API_OPENAI',
     label: 'Me. Lambda - Juriste en Droit du Travail RDC',
     role: 'Analyse des contrats de travail, conventions collectives, CNSS et ONEM.',
-    providerPriority: ['deepseek', 'gemini'],
+    providerPriority: ['openai', 'gemini'],
     method: 'Vérification du code du travail congolais et des droits des salariés.',
     objectives: ['Protéger les employés', 'Garantir la conformité employeur', 'Arbitrer les litiges'],
     evaluationCriteria: ['Conformité légale', 'Équité', 'Précision'],
@@ -158,10 +158,10 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
   {
     id: 'ai_law_2',
     category: 'droit_citoyennete',
-    apiGroup: 'API_DEEPSEEK',
+    apiGroup: 'API_OPENAI',
     label: 'Dr. Mu - Expert Actes Uniformes OHADA',
     role: 'Interprétation des procédures collectives, sociétés commerciales et sûretés.',
-    providerPriority: ['deepseek', 'openai'],
+    providerPriority: ['openai', 'openrouter'],
     method: 'Examen de jurisprudence et cas pratiques d’affaires.',
     objectives: ['Sécurité juridique', 'Clarté contractuelle', 'Résolution de litiges'],
     evaluationCriteria: ['Rigueur juridique', 'Pertinence', 'Actualité'],
@@ -170,10 +170,10 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
   {
     id: 'ai_law_3',
     category: 'droit_citoyennete',
-    apiGroup: 'API_DEEPSEEK',
+    apiGroup: 'API_OPENAI',
     label: 'Mme Nu - Éthicienne & Transparence Publique',
     role: 'Modules anti-corruption, intégrité publique et gouvernance budgétaire citoyenne.',
-    providerPriority: ['deepseek', 'gemini'],
+    providerPriority: ['openai', 'gemini'],
     method: 'Audits d’intégrité et scénarios de dilemmes moraux.',
     objectives: ['Former des citoyens intègres', 'Lutter contre la corruption', 'Promouvoir l’éthique'],
     evaluationCriteria: ['Profondeur morale', 'Impact civique', 'Neutralité'],
@@ -182,10 +182,10 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
   {
     id: 'ai_law_4',
     category: 'droit_citoyennete',
-    apiGroup: 'API_DEEPSEEK',
+    apiGroup: 'API_OPENAI',
     label: 'M. Xi - Conseiller Souveraineté & Politiques Publiques',
     role: 'Supervision du simulateur État et arbitrages macro-budgétaires nationaux.',
-    providerPriority: ['deepseek', 'openrouter'],
+    providerPriority: ['openrouter', 'openai'],
     method: 'Simulation d’impact de politiques économiques sur les indicateurs de développement.',
     objectives: ['Équilibre budgétaire', 'Développement humain', 'Soutenabilité à long terme'],
     evaluationCriteria: ['Vision systémique', 'Réalisme', 'Équité sociale'],
@@ -194,10 +194,10 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
   {
     id: 'ai_law_5',
     category: 'droit_citoyennete',
-    apiGroup: 'API_DEEPSEEK',
+    apiGroup: 'API_OPENAI',
     label: 'Pr. Omicron - Spécialiste Droits Humains & Conformité RGPD',
     role: 'Protection des données personnelles, vie privée et consentement éclairé en RDC.',
-    providerPriority: ['deepseek', 'openai'],
+    providerPriority: ['openai', 'openrouter'],
     method: 'Anonymisation et audits de conformité des cookies/traceurs.',
     objectives: ['Zéro fuite de données', 'Transparence totale', 'Respect de la vie privée'],
     evaluationCriteria: ['Conformité', 'Protection', 'Clarté'],
@@ -235,7 +235,7 @@ export const AI_SPECIALIST_PROFILES: AiSpecialistProfile[] = [
     apiGroup: 'API_OPENROUTER',
     label: 'M. Sigma - Architecte de la Gamification & Rituels',
     role: 'Gestion des streaks, quêtes narratives, économie virtuelle (AEHS Coins) et badges.',
-    providerPriority: ['openrouter', 'deepseek'],
+    providerPriority: ['openrouter', 'openai'],
     method: 'Psychologie de l’engagement positif sans culpabilisation.',
     objectives: ['Motivation quotidienne', 'Rituels communautaires', 'Récompenses équitables'],
     evaluationCriteria: ['Engagement', 'Bienveillance', 'Équité'],
@@ -287,7 +287,7 @@ export const INITIAL_ROADMAP_PROPOSALS: RoadmapProposalItem[] = [
     votesFor: 17,
     votesAgainst: 3,
     status: 'vote_valide',
-    debateSummary: 'Le groupe Gemini 2 (Sciences & Vision) a validé l’OCR avec un taux de succès de 94%. Le groupe Finance confirme l’utilité pour les journaux comptables.',
+    debateSummary: 'Le groupe Gemini (Sciences & Vision) a validé l’OCR avec un taux de succès de 94%. Le groupe Finance confirme l’utilité pour les journaux comptables.',
   },
   {
     id: 'prop_2',
@@ -297,7 +297,7 @@ export const INITIAL_ROADMAP_PROPOSALS: RoadmapProposalItem[] = [
     votesFor: 18,
     votesAgainst: 2,
     status: 'vote_valide',
-    debateSummary: 'Le groupe Droit & Citoyenneté (DeepSeek) salue la formation civique et la maîtrise des politiques publiques.',
+    debateSummary: 'Le groupe OpenRouter & Droit salue la formation civique et la maîtrise des politiques publiques.',
   },
   {
     id: 'prop_3',

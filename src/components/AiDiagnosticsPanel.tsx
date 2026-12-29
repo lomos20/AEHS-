@@ -16,7 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type AiProviderId = 'gemini' | 'openrouter' | 'deepseek' | 'openai' | 'groq' | 'deepinfra';
+type AiProviderId = 'gemini' | 'openrouter' | 'openai';
 
 interface IntegrationsStatus {
   voice: { elevenlabsTts: boolean; deepgramStt: boolean; browserFallbackAvailable: boolean };
@@ -275,7 +275,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
       }
       const body =
         target === 'all'
-          ? { providers: ['gemini', 'openrouter', 'deepseek', 'openai', 'groq', 'deepinfra'] }
+          ? { providers: ['gemini', 'openrouter', 'openai'] }
           : { providers: [target] };
       const resp = await fetch('/api/admin/ai-diagnostics/test', {
         method: 'POST',
@@ -533,11 +533,8 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
           <KeyRound className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
           <p className="text-slate-400 leading-relaxed">
             Les clés secrètes (<span className="font-mono text-slate-200">GEMINI_API_KEY</span>,{' '}
-            <span className="font-mono text-slate-200">OPENROUTER_API_KEY</span>,{' '}
-            <span className="font-mono text-slate-200">DEEPSEEK_API_KEY</span>,{' '}
             <span className="font-mono text-slate-200">OPENAI_API_KEY</span>,{' '}
-            <span className="font-mono text-slate-200">GROQ_API_KEY</span>,{' '}
-            <span className="font-mono text-slate-200">DEEPINFRA_API_KEY</span>) restent strictement dans les secrets serveur. Aucun jeton payant n’est consommé en arrière-plan : les moteurs écartés ou en quarantaine longue (401/402) ne sont plus sollicités, et si jusqu’à 5 moteurs échouent, le moteur sain restant prend automatiquement tous les rôles texte.
+            <span className="font-mono text-slate-200">OPENROUTER_API_KEY</span>) restent strictement dans les secrets serveur. Aucun jeton payant n’est consommé en arrière-plan : les moteurs non configurés ou en quarantaine ne sont plus sollicités, et si un moteur rencontre une indisponibilité, les moteurs sains restants prennent automatiquement le relais de tous les rôles texte.
           </p>
         </div>
 

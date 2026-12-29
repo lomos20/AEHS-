@@ -21,7 +21,7 @@ Plateforme éducative souveraine couvrant **de la 1re Maternelle au Doctorat et 
 - **Mobile Android** : Capacitor 8 (`@capacitor/android`, `@capacitor/push-notifications`, `@capacitor/app`, `@capacitor/status-bar`)
 - **Serveur API** : Express 4 modulaire (`server.ts` < 150 lignes) exécuté avec `tsx` / Node.js
 - **Base de données & Auth** : Firebase Firestore (règles strictes `server-authoritative`, deny global par défaut) & Firebase Authentication
-- **Orchestration IA multi-fournisseurs** : bascule automatique entre Gemini (`@google/genai`), OpenAI, DeepSeek, OpenRouter, Groq et DeepInfra avec cache serveur (`server/services/aiCache.ts`) et garde-fous de quotas (zéro appel IA automatique en arrière-plan)
+- **Orchestration IA multi-fournisseurs** : bascule automatique entre Gemini (`@google/genai`), OpenAI et OpenRouter avec cache serveur (`server/services/aiCache.ts`) et garde-fous de quotas (zéro appel IA automatique en arrière-plan)
 - **Qualité & CI** : `tsx --test` (tests unitaires, spec maître, parcours E2E), ESLint sécurité Firestore, GitHub Actions Android & Lighthouse CI
 
 ---
@@ -60,7 +60,7 @@ Plateforme éducative souveraine couvrant **de la 1re Maternelle au Doctorat et 
 │   │   ├── securityHeaders.ts        # En-têtes HTTP de sécurité (CSP, CORS, HSTS)
 │   │   └── staticAssets.ts           # Distribution assets Vite / SPA fallback
 │   ├── providers/
-│   │   ├── gemini.ts / openai.ts / deepseek.ts / openrouter.ts / groq.ts / deepinfra.ts
+│   │   ├── gemini.ts / openai.ts / openrouter.ts
 │   │   └── orchestrator.ts           # Bascule automatique multi-fournisseurs
 │   ├── services/
 │   │   ├── aiCache.ts                # Cache IA mémoire/persistant pour protéger les quotas
@@ -128,7 +128,7 @@ bun run build
 
 ### Variables d’environnement (depuis `.env.example`)
 
-- **IA & Routage serveur** : `GEMINI_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPINFRA_API_KEY` (+ identifiants de modèles `OPENAI_MODEL`, `DEEPSEEK_MODEL`, etc.).
+- **IA & Routage serveur** : `GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` (+ identifiants de modèles `OPENAI_MODEL`).
 - **Audio, Recherche & Garde-fous** : `ELEVENLABS_API_KEY`, `DEEPGRAM_API_KEY`, `CROSSREF_CONTACT_EMAIL`, `SEMANTIC_SCHOLAR_API_KEY`, `LAKERA_GUARD_API_KEY`, `WOLFRAM_APP_ID`.
 - **Observabilité & Alertes** : `ALERT_WEBHOOK_URL` (Discord/Slack/Telegram pour erreurs critiques 5xx et agrégation `/api/client-errors`), `SENTRY_DSN` (optionnel).
 - **Notifications Push (FCM)** : `VITE_FIREBASE_VAPID_KEY` (publique web push), `FCM_SERVICE_ACCOUNT_JSON` (serveur uniquement), `VITE_API_BASE_URL` (optionnel pour Android Capacitor).

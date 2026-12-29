@@ -3445,7 +3445,6 @@ Réponds UNIQUEMENT en JSON : {"scorePct": 0-100, "summary": "...", "strengths":
       if (
         i < aiChunkLimit &&
         (process.env.OPENAI_API_KEY ||
-          process.env.DEEPSEEK_API_KEY ||
           process.env.OPENROUTER_API_KEY ||
           process.env.GEMINI_API_KEY)
       ) {

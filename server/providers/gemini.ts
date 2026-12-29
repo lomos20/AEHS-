@@ -159,10 +159,7 @@ export function registerGeminiFallbackRunner(runner: FallbackRunner): void {
 export function hasAnySpecialistConfigured(): boolean {
   return Boolean(
     (readSanitizedSecret('OPENAI_API_KEY') && !isProviderDisabled('openai')) ||
-      (readSanitizedSecret('DEEPSEEK_API_KEY') && !isProviderDisabled('deepseek')) ||
-      (readSanitizedSecret('OPENROUTER_API_KEY') && !isProviderDisabled('openrouter')) ||
-      (readSanitizedSecret('GROQ_API_KEY') && !isProviderDisabled('groq')) ||
-      (readSanitizedSecret('DEEPINFRA_API_KEY') && !isProviderDisabled('deepinfra'))
+      (readSanitizedSecret('OPENROUTER_API_KEY') && !isProviderDisabled('openrouter'))
   );
 }
 

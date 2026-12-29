@@ -41,9 +41,6 @@ export const OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/compl
 export const OPENAI_MODELS_URL = 'https://api.openai.com/v1/models';
 export const OPENAI_DEFAULT_MODEL = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini';
 
-export const DEEPSEEK_BASE_URL = 'https://api.deepseek.com/chat/completions';
-export const DEEPSEEK_MODELS_URL = 'https://api.deepseek.com/models';
-export const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat';
 
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1/chat/completions';
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
@@ -60,14 +57,6 @@ export const OPENROUTER_EVAL_STRICT_MODEL =
   process.env.OPENROUTER_EVAL_MODEL?.trim() ||
   'openai/gpt-4o-mini';
 
-export const GROQ_BASE_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
-export const GROQ_MODEL = process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
-
-export const DEEPINFRA_BASE_URL = 'https://api.deepinfra.com/v1/openai/chat/completions';
-export const DEEPINFRA_MODELS_URL = 'https://api.deepinfra.com/v1/openai/models';
-export const DEEPINFRA_MODEL =
-  process.env.DEEPINFRA_MODEL?.trim() || 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
 
 export const discoveredProviderModel: Partial<Record<AiProviderId, string>> = {};
 export const discoveredProviderModels: Partial<Record<AiProviderId, string[]>> = {};
@@ -124,10 +113,6 @@ export const PREFERRED_CHAT_MODELS: Record<AiProviderId, string[]> = {
     'o4-mini',
     'o3-mini',
   ],
-  deepseek: [
-    'deepseek-chat',
-    'deepseek-reasoner',
-  ],
   openrouter: [
     'openai/gpt-4o-mini',
     'meta-llama/llama-3.3-70b-instruct',
@@ -135,26 +120,6 @@ export const PREFERRED_CHAT_MODELS: Record<AiProviderId, string[]> = {
     'google/gemma-3-27b-it:free',
     'qwen/qwen-2.5-72b-instruct',
     'mistralai/mistral-small-3.1-24b-instruct',
-    'deepseek/deepseek-chat',
-  ],
-  groq: [
-    'llama-3.3-70b-versatile',
-    'llama-3.1-8b-instant',
-    'meta-llama/llama-4-scout-17b-16e-instruct',
-    'meta-llama/llama-4-maverick-17b-128e-instruct',
-    'openai/gpt-oss-120b',
-    'openai/gpt-oss-20b',
-    'qwen/qwen3-32b',
-    'mixtral-8x7b-32768',
-    'gemma2-9b-it',
-  ],
-  deepinfra: [
-    'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-    'meta-llama/Llama-3.3-70B-Instruct',
-    'Qwen/Qwen2.5-72B-Instruct',
-    'Qwen/Qwen3-32B',
-    'mistralai/Mistral-Small-24B-Instruct-2501',
-    'deepseek-ai/DeepSeek-V3',
   ],
 };
 
@@ -355,7 +320,7 @@ export async function discoverOpenAICompatibleChatModel(
 }
 
 export function isReasoningNoTempModel(model: string): boolean {
-  return /(reasoner|deepseek-r1|thinking|^o1|^o3|^o4)/i.test(model);
+  return /(reasoner|thinking|^o1|^o3|^o4)/i.test(model);
 }
 
 export function classifyModelCooldownMs(code: string, httpStatus: number | null): number {
@@ -526,10 +491,7 @@ export async function runOpenAICompatibleChatWithFailover<
 export const AI_PROVIDER_META: Record<AiProviderId, { displayName: string; envVar: string }> = {
   gemini: { displayName: AI_ROLE_MATRIX.gemini.displayName, envVar: AI_ROLE_MATRIX.gemini.envVar },
   openrouter: { displayName: AI_ROLE_MATRIX.openrouter.displayName, envVar: AI_ROLE_MATRIX.openrouter.envVar },
-  deepseek: { displayName: AI_ROLE_MATRIX.deepseek.displayName, envVar: AI_ROLE_MATRIX.deepseek.envVar },
   openai: { displayName: AI_ROLE_MATRIX.openai.displayName, envVar: AI_ROLE_MATRIX.openai.envVar },
-  groq: { displayName: AI_ROLE_MATRIX.groq.displayName, envVar: AI_ROLE_MATRIX.groq.envVar },
-  deepinfra: { displayName: AI_ROLE_MATRIX.deepinfra.displayName, envVar: AI_ROLE_MATRIX.deepinfra.envVar },
 };
 
 export function getAiProviderConfig(provider: AiProviderId): { configured: boolean; model: string } {
@@ -542,28 +504,10 @@ export function getAiProviderConfig(provider: AiProviderId): { configured: boole
       model: explicit || discoveredProviderModel.openai || OPENAI_DEFAULT_MODEL,
     };
   }
-  if (provider === 'deepseek') {
-    return {
-      configured: Boolean(readSanitizedSecret('DEEPSEEK_API_KEY')),
-      model: explicit || discoveredProviderModel.deepseek || DEEPSEEK_MODEL,
-    };
-  }
   if (provider === 'openrouter') {
     return {
       configured: Boolean(readSanitizedSecret('OPENROUTER_API_KEY')),
       model: explicit || discoveredProviderModel.openrouter || OPENROUTER_JURY_MODEL,
-    };
-  }
-  if (provider === 'groq') {
-    return {
-      configured: Boolean(readSanitizedSecret('GROQ_API_KEY')),
-      model: explicit || discoveredProviderModel.groq || GROQ_MODEL,
-    };
-  }
-  if (provider === 'deepinfra') {
-    return {
-      configured: Boolean(readSanitizedSecret('DEEPINFRA_API_KEY')),
-      model: explicit || discoveredProviderModel.deepinfra || DEEPINFRA_MODEL,
     };
   }
   return {

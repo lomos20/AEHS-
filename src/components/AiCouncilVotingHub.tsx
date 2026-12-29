@@ -37,7 +37,7 @@ export const AiCouncilVotingHub: React.FC = () => {
     setTimeout(() => {
       setActiveDebateLog(prev => [
         ...prev,
-        'API_DEEPSEEK (Droit & Citoyenneté - 5 agents) : Contrôle de conformité légale (RDC / OHADA / RGPD)...',
+        'API_OPENAI (Droit & Citoyenneté - 5 agents) : Contrôle de conformité légale (RDC / OHADA / RGPD)...',
         'API_OPENROUTER (Pédagogie & Engagement - 5 agents) : Évaluation de la motivation et de l’accessibilité...',
       ]);
     }, 1600);
@@ -100,14 +100,14 @@ export const AiCouncilVotingHub: React.FC = () => {
           </div>
           <h2 className="text-2xl font-bold tracking-tight">Le Conseil des 20 Agents IA & Roadmap Collaborative</h2>
           <p className="text-indigo-200 text-sm mt-2 leading-relaxed">
-            Quatre groupes d'IA indépendants (5 agents par API : Gemini Finance, Gemini Sciences, DeepSeek Droit, OpenRouter Pédagogie) analysent, débattent et votent sur chaque évolution de la plateforme AEHS. La majorité l'emporte en temps réel.
+            Quatre groupes d'IA indépendants (5 agents par groupe : Gemini Finance, Gemini Sciences, OpenAI Droit, OpenRouter Pédagogie) analysent, débattent et votent sur chaque évolution de la plateforme AEHS. La majorité l'emporte en temps réel.
           </p>
         </div>
       </div>
 
       {/* Group Filter Tabs */}
       <div className="flex flex-wrap gap-2">
-        {['TOUS', 'API_GEMINI_1', 'API_GEMINI_2', 'API_DEEPSEEK', 'API_OPENROUTER'].map(group => (
+        {['TOUS', 'API_GEMINI_1', 'API_GEMINI_2', 'API_OPENAI', 'API_OPENROUTER'].map(group => (
           <button
             key={group}
             onClick={() => setSelectedGroup(group)}

@@ -180,10 +180,10 @@ export const aehsResponseCache = new AehsResponseCache();
 
 /**
  * Classifies a request into Levels 1–5 to preserve expensive LLM quotas.
- * Level 1: quick definition / simple FAQ -> fast/cheap engine (Groq -> OpenAI -> ...).
- * Level 2: standard pedagogy -> single engine (OpenAI / Groq).
+ * Level 1: quick definition / simple FAQ -> fast/cheap engine (OpenAI mini -> Gemini Flash -> ...).
+ * Level 2: standard pedagogy -> single engine (OpenAI / Gemini).
  * Level 3: complex reasoning / business analysis -> single strong engine.
- * Level 4: dual evaluation / independent audit -> two distinct providers if available.
+ * Level 4: dual evaluation / independent audit -> two distinct providers if available (OpenRouter / Gemini / OpenAI).
  * Level 5: critical orchestration / multimodal -> Gemini primary with full failover.
  */
 export function classifyRequestTier(params: {

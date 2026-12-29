@@ -15,10 +15,7 @@ import {
 import { redactSecretsFromAiText } from '../services/aiCache.ts';
 import { AI_MODEL, readSanitizedSecret } from '../services/sharedUtils.ts';
 import { runOpenAIChat } from './openai.ts';
-import { runDeepSeekChat } from './deepseek.ts';
 import { runOpenRouterChat } from './openrouter.ts';
-import { runGroqChat } from './groq.ts';
-import { runDeepInfraChat } from './deepinfra.ts';
 import {
   checkGeminiModelAccessibleZeroCost,
   getActiveGeminiModel,
@@ -29,14 +26,9 @@ import {
   AI_PROVIDER_META,
   checkOpenAICompatibleModelAccessible,
   classifyAiDiagnosticError,
-  DEEPINFRA_BASE_URL,
-  DEEPINFRA_MODELS_URL,
-  DEEPSEEK_BASE_URL,
   discoveredProviderModel,
   discoverOpenAICompatibleChatModel,
   getAiProviderConfig,
-  GROQ_BASE_URL,
-  GROQ_MODELS_URL,
   notifyMotherAiAsync,
   OPENAI_CHAT_COMPLETIONS_URL,
   OPENROUTER_BASE_URL,
@@ -80,25 +72,6 @@ export async function runSingleProviderChat(
       });
       return { ...r, text: redactSecretsFromAiText(r.text), latencyMs };
     }
-    if (provider === 'deepseek') {
-      const r = await runDeepSeekChat({
-        prompt: params.prompt,
-        systemInstruction: params.systemInstruction,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
-        timeoutMs: params.timeoutMs,
-      });
-      const latencyMs = Date.now() - startedAt;
-      recordProviderSuccess({
-        provider: 'deepseek',
-        configured: true,
-        model: cfg.model,
-        resolvedModel: r.model,
-        latencyMs,
-        source: 'live_call',
-      });
-      return { ...r, text: redactSecretsFromAiText(r.text), latencyMs };
-    }
     if (provider === 'openrouter') {
       const r = await runOpenRouterChat({
         prompt: params.prompt,
@@ -119,46 +92,7 @@ export async function runSingleProviderChat(
       });
       return { ...r, text: redactSecretsFromAiText(r.text), latencyMs };
     }
-    if (provider === 'groq') {
-      const r = await runGroqChat({
-        prompt: params.prompt,
-        systemInstruction: params.systemInstruction,
-        model: params.preferredModel,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
-        timeoutMs: params.timeoutMs,
-      });
-      const latencyMs = Date.now() - startedAt;
-      recordProviderSuccess({
-        provider: 'groq',
-        configured: true,
-        model: params.preferredModel || cfg.model,
-        resolvedModel: r.model,
-        latencyMs,
-        source: 'live_call',
-      });
-      return { ...r, text: redactSecretsFromAiText(r.text), latencyMs };
-    }
-    if (provider === 'deepinfra') {
-      const r = await runDeepInfraChat({
-        prompt: params.prompt,
-        systemInstruction: params.systemInstruction,
-        model: params.preferredModel,
-        temperature: params.temperature,
-        jsonMode: params.jsonMode,
-        timeoutMs: params.timeoutMs,
-      });
-      const latencyMs = Date.now() - startedAt;
-      recordProviderSuccess({
-        provider: 'deepinfra',
-        configured: true,
-        model: params.preferredModel || cfg.model,
-        resolvedModel: r.model,
-        latencyMs,
-        source: 'live_call',
-      });
-      return { ...r, text: redactSecretsFromAiText(r.text), latencyMs };
-    }
+
     const gem = await runGeminiInteraction({
       input: params.prompt,
       systemInstruction: params.systemInstruction,
@@ -365,17 +299,6 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
       resolvedModel = result.resolvedModel;
       httpStatus = result.httpStatus;
       modelAccessible = result.modelAccessible;
-    } else if (provider === 'deepseek') {
-      const result = await testOpenAICompatibleProvider({
-        provider: 'deepseek',
-        chatUrl: DEEPSEEK_BASE_URL,
-        modelsUrl: 'https://api.deepseek.com/models',
-        apiKey: readSanitizedSecret('DEEPSEEK_API_KEY'),
-        model: config.model,
-      });
-      resolvedModel = result.resolvedModel;
-      httpStatus = result.httpStatus;
-      modelAccessible = result.modelAccessible;
     } else if (provider === 'openrouter') {
       const result = await testOpenAICompatibleProvider({
         provider: 'openrouter',
@@ -384,28 +307,6 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
         apiKey: readSanitizedSecret('OPENROUTER_API_KEY'),
         model: config.model,
         extraHeaders: { 'X-Title': 'Academie AEHS' },
-      });
-      resolvedModel = result.resolvedModel;
-      httpStatus = result.httpStatus;
-      modelAccessible = result.modelAccessible;
-    } else if (provider === 'groq') {
-      const result = await testOpenAICompatibleProvider({
-        provider: 'groq',
-        chatUrl: GROQ_BASE_URL,
-        modelsUrl: GROQ_MODELS_URL,
-        apiKey: readSanitizedSecret('GROQ_API_KEY'),
-        model: config.model,
-      });
-      resolvedModel = result.resolvedModel;
-      httpStatus = result.httpStatus;
-      modelAccessible = result.modelAccessible;
-    } else if (provider === 'deepinfra') {
-      const result = await testOpenAICompatibleProvider({
-        provider: 'deepinfra',
-        chatUrl: DEEPINFRA_BASE_URL,
-        modelsUrl: DEEPINFRA_MODELS_URL,
-        apiKey: readSanitizedSecret('DEEPINFRA_API_KEY'),
-        model: config.model,
       });
       resolvedModel = result.resolvedModel;
       httpStatus = result.httpStatus;
@@ -454,27 +355,6 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
               readSanitizedSecret('OPENAI_API_KEY'),
               config.model
             )
-          : provider === 'deepseek'
-          ? await checkOpenAICompatibleModelAccessible(
-              'deepseek',
-              'https://api.deepseek.com/models',
-              readSanitizedSecret('DEEPSEEK_API_KEY'),
-              config.model
-            )
-          : provider === 'groq'
-          ? await checkOpenAICompatibleModelAccessible(
-              'groq',
-              GROQ_MODELS_URL,
-              readSanitizedSecret('GROQ_API_KEY'),
-              config.model
-            )
-          : provider === 'deepinfra'
-          ? await checkOpenAICompatibleModelAccessible(
-              'deepinfra',
-              DEEPINFRA_MODELS_URL,
-              readSanitizedSecret('DEEPINFRA_API_KEY'),
-              config.model
-            )
           : await checkOpenAICompatibleModelAccessible(
               'openrouter',
               'https://openrouter.ai/api/v1/models',
@@ -506,15 +386,12 @@ export async function testAiProvider(provider: AiProviderId): Promise<AiProvider
 
 export async function runZeroCostAiHealthProbe(): Promise<void> {
   const targets: Array<{
-    provider: 'openai' | 'deepseek' | 'openrouter' | 'groq' | 'deepinfra';
+    provider: 'openai' | 'openrouter';
     modelsUrl: string;
     envKey: string;
   }> = [
     { provider: 'openai', modelsUrl: 'https://api.openai.com/v1/models', envKey: 'OPENAI_API_KEY' },
-    { provider: 'deepseek', modelsUrl: 'https://api.deepseek.com/models', envKey: 'DEEPSEEK_API_KEY' },
     { provider: 'openrouter', modelsUrl: 'https://openrouter.ai/api/v1/models', envKey: 'OPENROUTER_API_KEY' },
-    { provider: 'groq', modelsUrl: GROQ_MODELS_URL, envKey: 'GROQ_API_KEY' },
-    { provider: 'deepinfra', modelsUrl: DEEPINFRA_MODELS_URL, envKey: 'DEEPINFRA_API_KEY' },
   ];
 
   const geminiTask = (async () => {

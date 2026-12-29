@@ -296,10 +296,7 @@ export function createIntegrationsRouter(deps: {
       llm: {
         gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
         openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
-        deepseek: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
         openrouter: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
-        groq: Boolean(process.env.GROQ_API_KEY?.trim()),
-        deepinfra: Boolean(process.env.DEEPINFRA_API_KEY?.trim()),
       },
       voice: {
         elevenlabsTts: Boolean(process.env.ELEVENLABS_API_KEY?.trim()),

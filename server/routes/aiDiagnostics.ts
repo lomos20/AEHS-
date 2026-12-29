@@ -152,7 +152,7 @@ export function createAiDiagnosticsRouter(): express.Router {
       return res.status(403).json({ success: false, error: 'Accès réservé au Super Administrateur.' });
     }
     const provider = cleanString(req.body?.provider, 32, '') as AiProviderId;
-    const allowed = new Set<AiProviderId>(['gemini', 'openrouter', 'deepseek', 'openai', 'groq', 'deepinfra']);
+    const allowed = new Set<AiProviderId>(['gemini', 'openrouter', 'openai']);
     if (!allowed.has(provider)) {
       return res.status(400).json({ success: false, error: 'Fournisseur IA inconnu.' });
     }
@@ -192,10 +192,7 @@ export function createAiDiagnosticsRouter(): express.Router {
     const allowedProviders = new Set<AiProviderId>([
       'gemini',
       'openrouter',
-      'deepseek',
       'openai',
-      'groq',
-      'deepinfra',
     ]);
     const provider = cleanString(req.body?.provider, 32, '') as AiProviderId;
     const model = cleanString(req.body?.model, 160, '');
@@ -247,7 +244,7 @@ export function createAiDiagnosticsRouter(): express.Router {
       });
     }
 
-    const allProviders: AiProviderId[] = ['gemini', 'openrouter', 'deepseek', 'openai', 'groq', 'deepinfra'];
+    const allProviders: AiProviderId[] = ['gemini', 'openrouter', 'openai'];
     const requested = Array.isArray(req.body?.providers) ? req.body.providers : allProviders;
     const allowed = new Set<AiProviderId>(allProviders);
     const selected: AiProviderId[] = Array.from(

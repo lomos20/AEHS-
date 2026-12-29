@@ -1,4 +1,4 @@
-export type AiProviderId = "gemini" | "openai" | "deepseek" | "openrouter" | "groq" | "deepinfra";
+export type AiProviderId = "gemini" | "openai" | "openrouter";
 
 export type AiTaskRole =
   | "central_orchestration"
@@ -22,17 +22,14 @@ export interface AiRoleDefinition {
 export const AI_PROVIDER_IDS: AiProviderId[] = [
   "gemini",
   "openai",
-  "deepseek",
   "openrouter",
-  "groq",
-  "deepinfra",
 ];
 
 /**
  * Architecture officielle AEHS :
  * Gemini reste l'API CENTRALE qui orchestre, valide et aligne l'objectif pédagogique global.
- * Les moteurs spécialisés assurent des rôles complémentaires en temps réel
- * et prennent automatiquement le relais en cas de quota atteint ou d'indisponibilité.
+ * Les moteurs restants (OpenAI, OpenRouter) se partagent l'ensemble des rôles, objectifs,
+ * critères et fonctionnalités de raisonnement, de tutorat rapide et d'analyse avancée.
  */
 export const AI_ROLE_MATRIX: Record<AiProviderId, AiRoleDefinition> = {
   gemini: {
@@ -40,9 +37,9 @@ export const AI_ROLE_MATRIX: Record<AiProviderId, AiRoleDefinition> = {
     displayName: "Gemini (Google)",
     envVar: "GEMINI_API_KEY",
     isCentral: true,
-    roleTitle: "Cerveau Central & Orchestrateur AEHS",
+    roleTitle: "Cerveau Central, Orchestrateur & Raisonnement Avancé",
     roleDescription:
-      "Reçoit et harmonise l'ensemble des flux académiques, valide l'alignement avec le programme officiel AEHS, pilote les jurys oraux/multimodaux et synthétise les avis des moteurs spécialisés.",
+      "Reçoit et harmonise l'ensemble des flux académiques, valide l'alignement avec le programme officiel AEHS, pilote les jurys oraux/multimodaux, les laboratoires de sciences, la simulation républicaine et la synthèse des moteurs spécialisés.",
     assignedFeatures: [
       "Orchestration & synthèse finale AEHS",
       "Jury oral en direct (/api/jury-live)",
@@ -50,97 +47,55 @@ export const AI_ROLE_MATRIX: Record<AiProviderId, AiRoleDefinition> = {
       "Analyse multimodale & documents (/api/analyze-document)",
       "Inspection vidéo Clarisse (/api/clarisse-video-inspect)",
       "Groupes de travail IA (/api/group-work-ai)",
+      "Laboratoires sciences & logique (/api/lab-interact)",
+      "Simulation républicaine & stratégie (/api/republic-sim)",
     ],
-    primaryTaskRoles: ["central_orchestration", "live_oral_jury", "document_analysis"],
+    primaryTaskRoles: ["central_orchestration", "live_oral_jury", "document_analysis", "deep_reasoning"],
   },
   openai: {
     provider: "openai",
     displayName: "OpenAI (ChatGPT)",
     envVar: "OPENAI_API_KEY",
     isCentral: false,
-    roleTitle: "Spécialiste Pédagogie, Rédaction & Coaching",
+    roleTitle: "Spécialiste Pédagogie, Rédaction, Coaching & Tutorat Rapide",
     roleDescription:
-      "Produit les explications claires, le coaching personnalisé, les retours d'atelier et l'accompagnement carrière, puis transmet sa synthèse à l'orchestrateur central Gemini lorsqu'il est disponible.",
+      "Produit les explications claires, le coaching personnalisé, les exercices interactifs, le tutorat temps réel, les retours d'atelier, l'accompagnement carrière et l'évaluation analytique.",
     assignedFeatures: [
-      "Tuteur adaptatif (/api/tutor)",
-      "Professeur IA (/api/professor-chat)",
+      "Tuteur adaptatif & réponses temps réel (/api/tutor)",
+      "Professeur IA & exercices interactifs (/api/professor-chat)",
       "Feedback ateliers & stages (/api/workshop-feedback)",
       "Direction pédagogique (/api/director-ai)",
       "Analyse écarts d'emploi (/api/job-gap-analyze)",
+      "Évaluation analytique & feedback immédiat",
     ],
-    primaryTaskRoles: ["pedagogy_synthesis"],
-  },
-  deepseek: {
-    provider: "deepseek",
-    displayName: "DeepSeek AI",
-    envVar: "DEEPSEEK_API_KEY",
-    isCentral: false,
-    roleTitle: "Spécialiste Raisonnement, Finance & Audit",
-    roleDescription:
-      "Assure le raisonnement analytique profond (mathématiques, finance, OHADA/SYSCOHADA, logique stratégique et délibération multi-experts) avant consolidation par Gemini.",
-    assignedFeatures: [
-      "Délibération multi-experts (/api/ai-deliberate)",
-      "Laboratoires sciences & logique (/api/lab-interact)",
-      "Simulation républicaine & stratégie (/api/republic-sim)",
-      "Évaluation analytique Ex. 7 (/api/evaluate-exercise-7)",
-    ],
-    primaryTaskRoles: ["deep_reasoning"],
+    primaryTaskRoles: ["pedagogy_synthesis", "deep_reasoning"],
   },
   openrouter: {
     provider: "openrouter",
     displayName: "OpenRouter",
     envVar: "OPENROUTER_API_KEY",
     isCentral: false,
-    roleTitle: "Jury Indépendant & Contre-Évaluation Croisée",
+    roleTitle: "Jury Indépendant, Contre-Évaluation & Analyse Analytique",
     roleDescription:
-      "Garantit un regard externe indépendant pour les contestations académiques, la double évaluation bienveillante/exigeante et les audits de longs documents.",
+      "Garantit un regard externe indépendant pour les contestations académiques, la double évaluation croisée, l'audit de longs documents et le relais analytique diversifié.",
     assignedFeatures: [
       "Recours & justice académique (/api/ai-contest)",
       "Double évaluation croisée (/api/dual-evaluate)",
       "Audit par sections de longs documents (/api/long-doc/evaluate)",
+      "Délibération multi-experts & synthèse alternative",
       "Relais haute disponibilité pour jurys & examens",
     ],
-    primaryTaskRoles: ["independent_jury"],
-  },
-  groq: {
-    provider: "groq",
-    displayName: "Groq (Ultra-Rapide)",
-    envVar: "GROQ_API_KEY",
-    isCentral: false,
-    roleTitle: "Accélérateur Tutorat & Réponses Temps Réel",
-    roleDescription:
-      "Assure les réponses très faible latence pour le tutorat, les exercices rapides et le relais instantané lorsqu'un autre moteur est en quota ou en panne (ex. HTTP 402/429).",
-    assignedFeatures: [
-      "Relais ultra-rapide tuteur & professeurs IA",
-      "Exercices interactifs & feedback immédiat",
-      "Continuité de service multi-fournisseur",
-    ],
-    primaryTaskRoles: ["pedagogy_synthesis"],
-  },
-  deepinfra: {
-    provider: "deepinfra",
-    displayName: "DeepInfra (Open Source)",
-    envVar: "DEEPINFRA_API_KEY",
-    isCentral: false,
-    roleTitle: "Moteur Open-Source & Relais Analytique",
-    roleDescription:
-      "Donne accès aux modèles open-source (Llama, Qwen, Mistral) pour diversifier les perspectives pédagogiques et prendre le relais sur le raisonnement et l'audit.",
-    assignedFeatures: [
-      "Relais analytique & raisonnement (DeepSeek fallback)",
-      "Double évaluation indépendante diversifiée",
-      "Analyse documentaire & synthèse alternative",
-    ],
-    primaryTaskRoles: ["deep_reasoning", "independent_jury"],
+    primaryTaskRoles: ["independent_jury", "document_analysis"],
   },
 };
 
 export const ROLE_ROUTING_PRIORITIES: Record<AiTaskRole, AiProviderId[]> = {
-  central_orchestration: ["gemini", "groq", "openai", "deepinfra", "deepseek", "openrouter"],
-  live_oral_jury: ["gemini", "groq", "openrouter", "openai", "deepinfra", "deepseek"],
-  document_analysis: ["gemini", "deepinfra", "deepseek", "openai", "groq", "openrouter"],
-  pedagogy_synthesis: ["openai", "groq", "gemini", "deepinfra", "deepseek", "openrouter"],
-  deep_reasoning: ["deepseek", "deepinfra", "gemini", "groq", "openai", "openrouter"],
-  independent_jury: ["openrouter", "deepinfra", "deepseek", "openai", "groq", "gemini"],
+  central_orchestration: ["gemini", "openai", "openrouter"],
+  live_oral_jury: ["gemini", "openrouter", "openai"],
+  document_analysis: ["gemini", "openrouter", "openai"],
+  pedagogy_synthesis: ["openai", "gemini", "openrouter"],
+  deep_reasoning: ["gemini", "openai", "openrouter"],
+  independent_jury: ["openrouter", "openai", "gemini"],
 };
 
 export const ROLE_LABELS_FR: Record<AiTaskRole, string> = {
@@ -148,7 +103,7 @@ export const ROLE_LABELS_FR: Record<AiTaskRole, string> = {
   live_oral_jury: "Jury oral & Éloquence en direct",
   document_analysis: "Analyse de documents",
   pedagogy_synthesis: "Pédagogie & Rédaction (spécialiste OpenAI)",
-  deep_reasoning: "Raisonnement & Audit (spécialiste DeepSeek)",
+  deep_reasoning: "Raisonnement & Audit (partagé Gemini/OpenAI)",
   independent_jury: "Jury indépendant (spécialiste OpenRouter)",
 };
 
