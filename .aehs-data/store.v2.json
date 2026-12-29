@@ -1,0 +1,1218 @@
+{
+  "schemaVersion": 2,
+  "lastMigratedAtIso": "2026-12-28T17:45:01.166Z",
+  "lastSavedAtIso": "2026-12-28T19:25:02.117Z",
+  "economyLedger": [],
+  "economySeenKeys": [],
+  "adminGovernance": {
+    "controls": {
+      "mintingPaused": false,
+      "withdrawalsPaused": true,
+      "ruleVersion": "v2.0-2026-12",
+      "monthlyBudgetTargetUsd": 5,
+      "maxMonthlyPedagogicalCoins": 30,
+      "reserveCapFraction": 0.2,
+      "referralLevel1Ac": 5,
+      "referralLevel2Ac": 1,
+      "updatedAtIso": "2026-12-28T17:45:01.166Z",
+      "note": "Mode pré-monétisation verrouillé (0 AC ordinaire, retraits bloqués tant que validation juridique et PSP incomplets)."
+    },
+    "totalXpTracked": 0,
+    "coinsPendingFrozenAc": 0,
+    "coinsSpentAc": 0,
+    "coinsRevokedAc": 0,
+    "founderIllustrativeAcTracked": 0,
+    "qualifiedReferrals": 0,
+    "aiBenefitsCostUsd": 0,
+    "countryRules": [
+      {
+        "code": "CD",
+        "name": "République Démocratique du Congo (RDC)",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — encadrement monnaie électronique BCC requis.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Code du numérique (Ord.-loi n° 23/010) & Loi n° 23/012",
+        "parentalRule": "Intervention du titulaire de l’autorité parentale (art. 247 Ord.-loi 23/010 & Loi n° 09/001).",
+        "cashRedemptionStatus": "blocked_pending_license",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "CG",
+        "name": "République du Congo",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — réglementation BEAC / monnaie électronique.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Loi n° 29-2019 (protection des données personnelles)",
+        "parentalRule": "Consentement parental requis pour les mineurs.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "CI",
+        "name": "Côte d’Ivoire",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — réglementation BCEAO requise.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Loi n° 2013-450 (ARTCI)",
+        "parentalRule": "Autorisation parentale vérifiable requise.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "SN",
+        "name": "Sénégal",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — réglementation BCEAO requise.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Loi n° 2008-12 (CDP)",
+        "parentalRule": "Consentement parental requis pour les mineurs.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "CM",
+        "name": "Cameroun",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — réglementation BEAC requise.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Cadre cybersécurité & protection des données Cameroun",
+        "parentalRule": "Autorisation parentale requise.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "RW",
+        "name": "Rwanda",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — revue réglementaire BNR requise.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Law No. 058/2021 on Data Protection and Privacy",
+        "parentalRule": "Consentement du tuteur légal pour les mineurs.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "MA",
+        "name": "Maroc",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — cadre Bank Al-Maghrib.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Loi n° 09-08 (CNDP)",
+        "parentalRule": "Autorisation du représentant légal requise.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 90
+      },
+      {
+        "code": "FR",
+        "name": "France",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — directive DSP2 / monnaie électronique ACPR.",
+        "minorConsentAge": 15,
+        "dataProtectionLaw": "RGPD & Loi Informatique et Libertés (CNIL)",
+        "parentalRule": "Consentement conjoint parent/mineur sous 15 ans (RGPD art. 8).",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 60
+      },
+      {
+        "code": "BE",
+        "name": "Belgique",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — cadre DSP2 / BNB.",
+        "minorConsentAge": 13,
+        "dataProtectionLaw": "RGPD & Loi belge du 30 juillet 2018 (APD)",
+        "parentalRule": "Consentement parental sous 13 ans.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 60
+      },
+      {
+        "code": "CA",
+        "name": "Canada",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — cadre FINTRAC / PSP.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "PIPEDA / Loi 25 (Québec)",
+        "parentalRule": "Consentement parental vérifiable selon la province.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 60
+      },
+      {
+        "code": "US",
+        "name": "États-Unis",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par défaut — réglementation Money Transmitter FinCEN/États.",
+        "minorConsentAge": 13,
+        "dataProtectionLaw": "COPPA / lois d’États (ex. CCPA)",
+        "parentalRule": "Consentement parental vérifiable strict sous 13 ans (COPPA).",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 60
+      },
+      {
+        "code": "OTHER",
+        "name": "Autre pays (Défaut international prudent)",
+        "p2pTransfersAllowed": false,
+        "p2pLegalNote": "Désactivé par prudence jusqu’à validation juridique locale.",
+        "minorConsentAge": 18,
+        "dataProtectionLaw": "Principes internationaux de minimisation des données",
+        "parentalRule": "Autorisation parentale requise pour tout utilisateur mineur.",
+        "cashRedemptionStatus": "legal_review_required",
+        "maxRetentionDaysForSecurityLogs": 60
+      }
+    ],
+    "teamMembers": [],
+    "invites": [],
+    "dualApprovals": [],
+    "fraudCases": [
+      {
+        "id": "CASE-2026-001",
+        "subjectLabel": "Dossier réseau partagé (Université Kinshasa — vérification préventive)",
+        "category": "shared_network",
+        "severity": "info",
+        "status": "en_examen",
+        "summary": "12 inscriptions depuis une adresse IP universitaire partagée : aucune sanction automatique (le Wi-Fi partagé n’est pas une preuve de fraude).",
+        "evidenceNote": "Signal algorithmique consultatif uniquement. Vérification humaine requise avant toute mesure.",
+        "contestable": true,
+        "createdAtIso": "2026-12-28T17:45:01.166Z",
+        "updatedAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ],
+    "disciplineCases": [
+      {
+        "id": "CASE-2026-001",
+        "subjectLabel": "Dossier réseau partagé (Université Kinshasa — vérification préventive)",
+        "level": 1,
+        "category": "shared_network",
+        "status": "watch",
+        "detectedBy": "ai_signal",
+        "summary": "12 inscriptions depuis une adresse IP universitaire partagée : aucune sanction automatique (le Wi-Fi partagé n’est pas une preuve de fraude).",
+        "evidenceNote": "Signal algorithmique consultatif uniquement. Vérification humaine requise avant toute mesure.",
+        "explanationToLearner": "Votre session partage un réseau local fréquenté par d’autres étudiants. Aucun manquement n’est retenu ; une vérification simple d’autonomie peut être proposée.",
+        "aiCannotFinalizeGraveSanction": true,
+        "contestable": true,
+        "appeals": [],
+        "createdAtIso": "2026-12-28T17:45:01.166Z",
+        "updatedAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ],
+    "ruleHistory": [
+      {
+        "version": "v2.0-2026-12",
+        "effectiveFromIso": "2026-12-28T17:45:01.166Z",
+        "changedByEmail": "hetek326@gmail.com",
+        "reason": "Consolidation Cahier des Charges Maître : séparation stricte 3 sphères, réconciliation plafond global 30 AC (parrainage inclus), revue juridique past_subscription.",
+        "maxMonthlyPedagogicalCoins": 30,
+        "referralLevel1Ac": 5,
+        "referralLevel2Ac": 1,
+        "monthlyBudgetTargetUsd": 5,
+        "reserveCapFraction": 0.2
+      }
+    ],
+    "auditLogs": [
+      {
+        "id": "8a27e44b-1968-48ac-a3c7-1f684e86aa20",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T19:25:02.116Z"
+      },
+      {
+        "id": "df3d3dae-e393-45eb-8583-3fe73167cce7",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T19:16:31.048Z"
+      },
+      {
+        "id": "01fc227e-535e-424e-bf20-fc4f508ea70b",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T19:15:03.821Z"
+      },
+      {
+        "id": "fa671614-db8e-4340-8746-d2530b2b2faf",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T19:01:02.347Z"
+      },
+      {
+        "id": "6fea95ca-3f3f-4140-b1f0-09b06627d749",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T18:59:37.785Z"
+      },
+      {
+        "id": "44987739-5bea-4430-b0b8-9e70af7954c9",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T18:51:11.277Z"
+      },
+      {
+        "id": "d69bd14e-caf8-43c1-a2d5-63d50754022e",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T18:47:27.072Z"
+      },
+      {
+        "id": "e9c82baa-c8ff-4a9f-9c9d-fbb79baa4d11",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T17:52:27.502Z"
+      },
+      {
+        "id": "3ae676b2-8d3a-489c-9cd2-a2fb4d8c0970",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T17:46:42.316Z"
+      },
+      {
+        "id": "5f2a11f2-1739-4cb5-b800-4c319a71d12c",
+        "actorEmail": "gemini-mother-ai@aehs.internal",
+        "actorRole": "super_admin",
+        "action": "ai_mother_alert",
+        "target": "deepinfra",
+        "nextValue": "AUTHENTICATION (HTTP 401): Clé API refusée ou accès non autorisé par le fournisseur.",
+        "reason": "La clé API de DeepInfra (Open Source) a été refusée (401). Vérifiez ou régénérez DEEPINFRA_API_KEY dans Settings > Secrets. Le relais automatique reste actif.",
+        "result": "denied",
+        "createdAtIso": "2026-12-28T17:45:09.102Z"
+      },
+      {
+        "id": "AUD-INIT-1",
+        "actorEmail": "hetek326@gmail.com",
+        "actorRole": "super_admin",
+        "action": "INIT_SYSTEM_CONSOLIDATED_STORE",
+        "target": "AEHS_CORE_v2",
+        "nextValue": "pre_monetization_frozen / persist_disk_v2",
+        "reason": "Initialisation du registre persistant audité et séparation des 10 responsabilités",
+        "correlationId": "CORR-INIT-2026",
+        "result": "success",
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ],
+    "governanceVotes": [],
+    "novelProposalLog": [],
+    "recruitmentApplications": [],
+    "adminEffortMetrics": {},
+    "userActivitySurveillance": []
+  },
+  "evolution": {
+    "specializations": [
+      {
+        "id": "spec_fin_corp",
+        "title": "Finance d’entreprise avancée",
+        "description": "Structure du capital, évaluation d’actifs, trésorerie multi-devises et ingénierie financière.",
+        "cycleType": "continu",
+        "recommendedModules": [
+          "VAN/TRI Avancé",
+          "Ingénierie Bilancielle SYSCOHADA",
+          "Couverture de change"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_eco_intl",
+        "title": "Économie internationale",
+        "description": "Commerce mondial, matières premières, politiques monétaires et intégration régionale africaine.",
+        "cycleType": "mensuel",
+        "recommendedModules": [
+          "Macroéconomie ouverte",
+          "Zlecaf & Douanes",
+          "Banques centrales"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_ia",
+        "title": "Intelligence artificielle",
+        "description": "Apprentissage statistique, évaluation des modèles, sécurité IA, gouvernance et automatisation responsable.",
+        "cycleType": "continu",
+        "recommendedModules": [
+          "Fondements IA",
+          "Sécurité des Prompts & RAG",
+          "Audit algorithmique"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_droit_affaires",
+        "title": "Droit des affaires",
+        "description": "Actes Uniformes OHADA, gouvernance d’entreprise, fiscalité documentée et conformité contractuelle.",
+        "cycleType": "trimestriel_semestriel",
+        "recommendedModules": [
+          "AUSCGIE Approfondi",
+          "Procédures collectives",
+          "Conformité DGI/BCC"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_entreprenariat",
+        "title": "Entrepreneuriat avancé",
+        "description": "Création, croissance, gouvernance de PME, financement structuré et résilience opérationnelle.",
+        "cycleType": "mensuel",
+        "recommendedModules": [
+          "Business Plan Bancable",
+          "Scaling & Trésorerie",
+          "Redressement PME"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_sc_po",
+        "title": "Sciences politiques & gouvernance",
+        "description": "Institutions publiques, finances publiques, déontologie et évaluation des politiques publiques.",
+        "cycleType": "trimestriel_semestriel",
+        "recommendedModules": [
+          "Finances Publiques",
+          "Gouvernance & Intégrité",
+          "Économie du Développement"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_math_app",
+        "title": "Mathématiques appliquées",
+        "description": "Optimisation, probabilités appliquées, actuariat, modélisation quantitative et cryptographie.",
+        "cycleType": "continu",
+        "recommendedModules": [
+          "Statistiques bayésiennes",
+          "Calcul stochastique",
+          "Recherche opérationnelle"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_sc_tech",
+        "title": "Sciences et technologies",
+        "description": "Génie logiciel, réseaux, systèmes distribués, énergie et transition numérique sécurisée.",
+        "cycleType": "continu",
+        "recommendedModules": [
+          "Architecture Cloud Résiliente",
+          "Cybersécurité Défensive",
+          "Systèmes Embarqués"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_mgmt_strat",
+        "title": "Management stratégique",
+        "description": "Leadership éthique, gestion des risques, stratégie compétitive et pilotage des organisations.",
+        "cycleType": "mensuel",
+        "recommendedModules": [
+          "Stratégie d’entreprise",
+          "GRH & Transformation",
+          "Audit de performance"
+        ],
+        "active": true
+      },
+      {
+        "id": "spec_recherche",
+        "title": "Recherche scientifique",
+        "description": "Méthodologie rigoureuse, revue par les pairs, reproductibilité, éthique et publication sourcée.",
+        "cycleType": "evenement_exceptionnel",
+        "recommendedModules": [
+          "Protocole de Recherche",
+          "Éthique & Intégrité",
+          "Soutenance Scientifique"
+        ],
+        "active": true
+      }
+    ],
+    "courseVersions": [
+      {
+        "id": "CV-SYSCOHADA-V1",
+        "courseId": "sys_bilan_1",
+        "stageId": "stage_u1",
+        "versionNumber": 1,
+        "title": "Équilibre comptable et états SYSCOHADA révisés",
+        "summary": "Programme officiel initial vérifié : Actif = Passif, FRNG - BFR = Trésorerie nette.",
+        "contentBody": "Le bilan SYSCOHADA révisé distingue les emplois durables, actifs circulants, ressources stables et passifs circulants. Toute écriture en partie double respecte Débit = Crédit.",
+        "sources": [
+          "Acte Uniforme OHADA AUDCIF (2017, en vigueur 01/01/2018)"
+        ],
+        "editorialOwner": "Direction Pédagogique AEHS",
+        "sensitiveDomain": true,
+        "sensitiveTopicVerified": true,
+        "status": "publie",
+        "cycle": "trimestriel_semestriel",
+        "generatedByAi": false,
+        "approvedByEmail": "hetek326@gmail.com",
+        "approvedAtIso": "2026-12-28T17:45:01.166Z",
+        "createdAtIso": "2026-12-28T17:45:01.166Z",
+        "changeNote": "Version de référence initiale validée."
+      }
+    ],
+    "lastCycleRunIso": "2026-12-28T17:45:01.166Z",
+    "aiOrchestratorGuardrailActive": true
+  },
+  "researchLabs": {
+    "labs": [
+      {
+        "id": "lab_eco_fin",
+        "title": "Économie et finance",
+        "category": "starter",
+        "description": "Modélisation macroéconomique, microfinance et solvabilité d’entreprise.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_comm_gestion",
+        "title": "Sciences commerciales et gestion",
+        "category": "starter",
+        "description": "Supply chain, pricing, distribution et pilotage comptable SYSCOHADA.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_ia",
+        "title": "Intelligence artificielle",
+        "category": "starter",
+        "description": "Évaluation de robustesse IA, alignement pédagogique et détection des biais.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_math_stat",
+        "title": "Mathématiques et statistiques",
+        "category": "starter",
+        "description": "Statistiques appliquées, économétrie et théorie de la décision.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_sciences_soc",
+        "title": "Sciences sociales",
+        "category": "starter",
+        "description": "Sociologie économique, accès éducatif et inclusion numérique.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_entreprenariat",
+        "title": "Entrepreneuriat et innovation",
+        "category": "starter",
+        "description": "Modèles d’affaires africains, PME résilientes et économie circulaire.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_droit_gouv",
+        "title": "Droit et gouvernance",
+        "category": "starter",
+        "description": "Droit OHADA comparé, protection numérique et transparence publique.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_tech_ing",
+        "title": "Technologies et ingénierie",
+        "category": "starter",
+        "description": "Architectures sobres, applications résilientes bas-débit et sécurité applicative.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_sc_nat",
+        "title": "Sciences naturelles",
+        "category": "starter",
+        "description": "Agronomie durable, climat, gestion des ressources et santé publique.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      },
+      {
+        "id": "lab_interdisciplinaire",
+        "title": "Recherche interdisciplinaire",
+        "category": "interdisciplinary",
+        "description": "Projets transversaux combinant économie, droit, IA et sciences sociales.",
+        "coordinatorRole": "Responsable Recherche & Connaissances",
+        "ethicsRules": [
+          "Respect strict de la propriété intellectuelle et citation obligatoire des sources.",
+          "Consentement éclairé et anonymisation obligatoire des données personnelles.",
+          "Déclaration explicite des conflits d’intérêts et reproductibilité documentée.",
+          "Aucune validation scientifique automatique par simple génération IA."
+        ],
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ],
+    "projects": [
+      {
+        "id": "RPROJ-DEMO-01",
+        "labId": "lab_eco_fin",
+        "title": "Impact des délais DSO/DPO sur le BFR des PME de distribution à Kinshasa",
+        "mode": "collectif",
+        "authorUid": "seed_research_01",
+        "authorName": "Équipe Labo Économie & Finance",
+        "currentStep": "revue_pairs",
+        "problemStatement": "Comment réduire l’asphyxie de trésorerie liée au décalage entre crédits clients (DSO) et fournisseurs (DPO) ?",
+        "sourcesCited": [
+          "Acte Uniforme OHADA AUDCIF",
+          "Données simulées PME Négoce AEHS (14 M CDF)"
+        ],
+        "hypothesis": "La synchronisation DPO >= DSO combinée au recouvrement J+15 améliore la trésorerie nette sans dette bancaire supplémentaire.",
+        "methodology": "Simulation déterministe AEHS-LEDGER-1.0 sur 6 mois avec scénarios 15/30/60 jours.",
+        "dataAndToolsSummary": "Moteur comptable interne SYSCOHADA + WorkLab Trésorerie.",
+        "analysisNotes": "L’écart DSO 60j vs DPO 15j crée un déficit de trésorerie supérieur à 2 M CDF.",
+        "draftContent": "Note de recherche méthodologique soumise à revue par les pairs avant publication.",
+        "ethicsChecklist": {
+          "ipRespected": true,
+          "citationsVerified": true,
+          "consentAndPrivacyChecked": true,
+          "humanSubjectsProtocolChecked": true,
+          "reproducibilityDocumented": true
+        },
+        "peerReviews": [],
+        "aiCannotAutoValidate": true,
+        "status": "en_revue_pairs",
+        "version": 1,
+        "createdAtIso": "2026-12-28T17:45:01.166Z",
+        "updatedAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ]
+  },
+  "knowledgeCenter": {
+    "quotas": {
+      "maxFileBytes": 6291456,
+      "maxUploadsPerUserPerDay": 15,
+      "maxTotalCorpusBytes": 262144000
+    },
+    "documents": [],
+    "jobs": []
+  },
+  "competitions": {
+    "editions": [
+      {
+        "id": "daily_sprint_2026",
+        "title": "Défi Quotidien Polyvalent AEHS",
+        "frequency": "journalier",
+        "category": "Initiation",
+        "specialty": "Langage, Logique, Économie & Social",
+        "minStageOrder": 2,
+        "minMasteryPct": 45,
+        "minSkillAvg": 40,
+        "requireActiveDays7d": 1,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 120,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 120,
+          "activeCohortSnapshot": 40,
+          "variationFactor": 1,
+          "reserveForActivePct": 80
+        },
+        "periodLabel": "Édition du Jour (24h)",
+        "rulesSummary": "Épreuve quotidienne de 6 questions multi-compétences avec temps de réflexion (35s/question). Essai unique.",
+        "gradingMethod": "Correction déterministe serveur + impact réel sur les 4 compétences.",
+        "juryLabel": "Commission Quotidienne AEHS",
+        "rewardType": "XP de progression + Top 10 primés (gel 0 AC)",
+        "xpTotalPool": 600,
+        "xpPrizes": [
+          150,
+          100,
+          75,
+          55,
+          45,
+          40,
+          35,
+          35,
+          35,
+          30
+        ],
+        "winnersCount": 10,
+        "participationXp": 20,
+        "questionDurationSec": 35,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T15:45:01.167Z",
+        "endsAtIso": "2026-12-29T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorName": "Programme Académique Interne AEHS",
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "j3_defi_2026",
+        "title": "Challenge J3 — Maîtrise & Raisonnement",
+        "frequency": "j3",
+        "category": "Initiation",
+        "specialty": "Économie, Logique, RDC & Culture",
+        "minStageOrder": 3,
+        "minMasteryPct": 55,
+        "minSkillAvg": 50,
+        "requireActiveDays7d": 2,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 95,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 95,
+          "activeCohortSnapshot": 35,
+          "variationFactor": 0.95,
+          "reserveForActivePct": 85
+        },
+        "periodLabel": "Cycle Tous les 3 Jours (J3)",
+        "rulesSummary": "8 questions transversales à réponse réfléchie (40s/question). Places réservées prioritairement aux membres actifs.",
+        "gradingMethod": "Correction déterministe serveur, classement temps/score, essai unique.",
+        "juryLabel": "Commission Pédagogique J3",
+        "rewardType": "Prix XP Top 8 + bonus de compétences (gel 0 AC)",
+        "xpTotalPool": 900,
+        "xpPrizes": [
+          240,
+          160,
+          120,
+          95,
+          80,
+          75,
+          70,
+          60
+        ],
+        "winnersCount": 8,
+        "participationXp": 25,
+        "questionDurationSec": 40,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T13:45:01.167Z",
+        "endsAtIso": "2026-12-31T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "qpuc_flash_j3_2026",
+        "title": "Questions pour un Champion — Série J3",
+        "frequency": "j3",
+        "category": "Intermédiaire",
+        "specialty": "RDC, OHADA, Sciences, Logique & Langage",
+        "minStageOrder": 3,
+        "minMasteryPct": 55,
+        "minSkillAvg": 50,
+        "requireActiveDays7d": 2,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 80,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 80,
+          "activeCohortSnapshot": 30,
+          "variationFactor": 1,
+          "reserveForActivePct": 85
+        },
+        "periodLabel": "Session QPUC J3",
+        "rulesSummary": "3 manches chronométrées avec vrai temps de réflexion (35s / 25s / 20s par indice). Essai unique, zéro aide IA.",
+        "gradingMethod": "Barème officiel QPUC + impact sur les 4 compétences (gel 0 AC).",
+        "juryLabel": "Commission Quiz & Culture AEHS",
+        "rewardType": "Titre Champion J3 + Prix XP Top 6 (gel 0 AC)",
+        "xpTotalPool": 1100,
+        "xpPrizes": [
+          320,
+          220,
+          180,
+          140,
+          125,
+          115
+        ],
+        "winnersCount": 6,
+        "participationXp": 30,
+        "questionDurationSec": 35,
+        "clueDurationSec": 20,
+        "isQpuc": true,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T16:45:01.167Z",
+        "endsAtIso": "2026-12-31T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorName": "Programme Académique Interne AEHS",
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "hebdo_polyvalent_2026",
+        "title": "Grand Défi Hebdomadaire AEHS",
+        "frequency": "hebdomadaire",
+        "category": "Intermédiaire",
+        "specialty": "Synthèse des 4 Domaines & Cas Pratiques",
+        "minStageOrder": 4,
+        "minMasteryPct": 60,
+        "minSkillAvg": 55,
+        "requireActiveDays7d": 3,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 180,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 180,
+          "activeCohortSnapshot": 60,
+          "variationFactor": 1.05,
+          "reserveForActivePct": 80
+        },
+        "periodLabel": "Semaine en cours (7 jours)",
+        "rulesSummary": "10 questions équilibrées sur toutes vos compétences (45s/question). Une seule tentative évaluée.",
+        "gradingMethod": "Double contrôle serveur + classement score/rapidité réfléchie.",
+        "juryLabel": "Direction Pédagogique AEHS",
+        "rewardType": "Prix XP Top 10 + mention Hebdo (gel 0 AC)",
+        "xpTotalPool": 1600,
+        "xpPrizes": [
+          400,
+          260,
+          190,
+          150,
+          120,
+          110,
+          100,
+          95,
+          90,
+          85
+        ],
+        "winnersCount": 10,
+        "participationXp": 35,
+        "questionDurationSec": 45,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T11:45:01.167Z",
+        "endsAtIso": "2027-01-04T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "olymp_init_2026",
+        "title": "Olympiade Fondamentale AEHS — Initiation",
+        "frequency": "mensuel",
+        "category": "Initiation",
+        "specialty": "Fondamentaux Logique, Langage, Économie & Social",
+        "minStageOrder": 4,
+        "minMasteryPct": 70,
+        "minSkillAvg": 65,
+        "requireActiveDays7d": 2,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 240,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 240,
+          "activeCohortSnapshot": 80,
+          "variationFactor": 1,
+          "reserveForActivePct": 80
+        },
+        "periodLabel": "Édition Mensuelle En Cours",
+        "rulesSummary": "Épreuve mensuelle de 10 questions inédites (45s/question). Seuil d’admission vérifié côté serveur.",
+        "gradingMethod": "Barème déterministe + vérification anti-replay serveur.",
+        "juryLabel": "Commission Examens & Certifications AEHS",
+        "rewardType": "Certificat + Prix XP Top 12 (gel 0 AC)",
+        "xpTotalPool": 2200,
+        "xpPrizes": [
+          480,
+          320,
+          240,
+          190,
+          160,
+          140,
+          130,
+          120,
+          115,
+          110,
+          100,
+          95
+        ],
+        "winnersCount": 12,
+        "participationXp": 40,
+        "questionDurationSec": 45,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T05:45:01.167Z",
+        "endsAtIso": "2027-01-27T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorName": "Programme Académique Interne AEHS",
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "olymp_inter_2026",
+        "title": "Challenge Pratique SYSCOHADA & PME — Intermédiaire",
+        "frequency": "trimestriel",
+        "category": "Intermédiaire",
+        "specialty": "Comptabilité SYSCOHADA, Logique & Gestion PME",
+        "minStageOrder": 8,
+        "minMasteryPct": 80,
+        "minSkillAvg": 75,
+        "requireActiveDays7d": 4,
+        "requiredDomains": [
+          "economie",
+          "logique",
+          "langage",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 160,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 160,
+          "activeCohortSnapshot": 50,
+          "variationFactor": 0.9,
+          "reserveForActivePct": 90
+        },
+        "periodLabel": "Trimestre en cours",
+        "rulesSummary": "Épreuve pratique et cas contextualisés (50s/question). Admission stricte sur palier 8 et activité soutenue.",
+        "gradingMethod": "Double évaluation déterministe comptable + revue de cohérence.",
+        "juryLabel": "Jury Finance & SYSCOHADA AEHS",
+        "rewardType": "Attestation spécialisée + Prix XP Top 10 (gel 0 AC)",
+        "xpTotalPool": 3500,
+        "xpPrizes": [
+          800,
+          550,
+          420,
+          340,
+          290,
+          260,
+          230,
+          215,
+          200,
+          195
+        ],
+        "winnersCount": 10,
+        "participationXp": 60,
+        "questionDurationSec": 50,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-27T17:45:01.167Z",
+        "endsAtIso": "2027-03-28T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorName": "Partenariat Pédagogique Réseau OHADA (sans accès jury)",
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "olymp_avance_2026",
+        "title": "Concours Stratégie, Droit OHADA & IA — Avancé",
+        "frequency": "semestriel",
+        "category": "Avancé",
+        "specialty": "Université Permanente & Recherche Appliquée",
+        "minStageOrder": 12,
+        "minMasteryPct": 85,
+        "minSkillAvg": 80,
+        "requireActiveDays7d": 5,
+        "requiredDomains": [
+          "economie",
+          "logique",
+          "langage",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 90,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 90,
+          "activeCohortSnapshot": 25,
+          "variationFactor": 0.85,
+          "reserveForActivePct": 90
+        },
+        "periodLabel": "Semestre 2026",
+        "rulesSummary": "Épreuve avancée de haut niveau (55s/question). Admission stricte palier 12 et maîtrise ≥ 85 %.",
+        "gradingMethod": "Grille analytique + revue humaine indépendante.",
+        "juryLabel": "Conseil Scientifique & Pédagogique AEHS",
+        "rewardType": "Badge Chercheur/Innovateur + Prix XP Top 8 (gel 0 AC)",
+        "xpTotalPool": 5000,
+        "xpPrizes": [
+          1200,
+          850,
+          680,
+          560,
+          480,
+          440,
+          405,
+          385
+        ],
+        "winnersCount": 8,
+        "participationXp": 80,
+        "questionDurationSec": 55,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-26T17:45:01.167Z",
+        "endsAtIso": "2027-06-26T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "champ_excellence_2026",
+        "title": "Grand Championnat d’Excellence AEHS",
+        "frequency": "annuel",
+        "category": "Championnat d’excellence",
+        "specialty": "Excellence Pluridisciplinaire & Innovation",
+        "minStageOrder": 14,
+        "minMasteryPct": 90,
+        "minSkillAvg": 85,
+        "requireActiveDays7d": 5,
+        "requiredDomains": [
+          "economie",
+          "logique",
+          "langage",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 50,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 50,
+          "activeCohortSnapshot": 15,
+          "variationFactor": 0.8,
+          "reserveForActivePct": 95
+        },
+        "periodLabel": "Édition Annuelle 2026",
+        "rulesSummary": "Sélection rigoureuse (palier 14, maîtrise ≥ 90 %). 60s de réflexion par épreuve, essai unique.",
+        "gradingMethod": "Jury humain souverain, double vérification anti-fraude et voie de recours ouverte.",
+        "juryLabel": "Grand Jury Institutionnel AEHS",
+        "rewardType": "Distinction institutionnelle majeure + Prix XP Top 5 (gel 0 AC)",
+        "xpTotalPool": 8000,
+        "xpPrizes": [
+          2800,
+          1900,
+          1400,
+          1050,
+          850
+        ],
+        "winnersCount": 5,
+        "participationXp": 120,
+        "questionDurationSec": 60,
+        "isQpuc": false,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-25T17:45:01.167Z",
+        "endsAtIso": "2027-12-28T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      },
+      {
+        "id": "qpuc_champion_2026",
+        "title": "Questions pour un Champion AEHS — Mensuel",
+        "frequency": "mensuel",
+        "category": "Initiation",
+        "specialty": "RDC, OHADA, Sciences, Logique & Culture Générale",
+        "minStageOrder": 2,
+        "minMasteryPct": 50,
+        "minSkillAvg": 45,
+        "requireActiveDays7d": 2,
+        "requiredDomains": [
+          "langage",
+          "logique",
+          "economie",
+          "social"
+        ],
+        "requireMinorConsentIfUnder18": true,
+        "requireIntegrityClean": true,
+        "maxCapacity": 200,
+        "dynamicCapacityMeta": {
+          "baseCapacity": 200,
+          "activeCohortSnapshot": 70,
+          "variationFactor": 1,
+          "reserveForActivePct": 80
+        },
+        "periodLabel": "Édition Mensuelle Officielle",
+        "rulesSummary": "Format en 3 manches réfléchies : 9 Points Gagnants (35s), 4 à la Suite (25s), Face à Face (20s/indice). Essai unique, zéro aide IA.",
+        "gradingMethod": "Barème déterministe immédiat + impact sur vos 4 compétences (gel 0 AC).",
+        "juryLabel": "Commission Quiz & Culture AEHS",
+        "rewardType": "Titre Champion Mensuel + Prix XP Top 10 (gel 0 AC)",
+        "xpTotalPool": 2000,
+        "xpPrizes": [
+          500,
+          340,
+          250,
+          200,
+          160,
+          130,
+          115,
+          110,
+          100,
+          95
+        ],
+        "winnersCount": 10,
+        "participationXp": 35,
+        "questionDurationSec": 35,
+        "clueDurationSec": 20,
+        "isQpuc": true,
+        "proposedSource": "institutional",
+        "lifecycleStatus": "ouvert",
+        "startsAtIso": "2026-12-28T11:45:01.167Z",
+        "endsAtIso": "2027-01-27T17:45:01.167Z",
+        "financiallyFunded": false,
+        "sponsorName": "Programme Académique Interne AEHS",
+        "sponsorIsolatedFromJury": true,
+        "status": "ouvert"
+      }
+    ],
+    "registrations": []
+  },
+  "careers": {
+    "roleAssignments": []
+  },
+  "partners": {
+    "sponsors": [
+      {
+        "id": "SPON-DEMO-01",
+        "organizationName": "Alliance Pédagogique & Métiers OHADA",
+        "domain": "Bourses de formation & cas pratiques comptables",
+        "contributionType": "bourse_formation",
+        "budgetCommittedUsd": 0,
+        "clearlyLabeled": true,
+        "nonInterferenceClauseSigned": true,
+        "canModifyJuryOrGrades": false,
+        "active": true,
+        "createdAtIso": "2026-12-28T17:45:01.166Z"
+      }
+    ]
+  },
+  "scheduledJobs": [
+    {
+      "id": "job_persist_backup",
+      "name": "Sauvegarde atomique & intégrité journal",
+      "cadence": "Continu / sur écriture",
+      "lastRunIso": "2026-12-28T17:45:01.166Z",
+      "lastStatus": "ok",
+      "detail": "Persistance disque atomique et archivage intégral des journaux actifs."
+    },
+    {
+      "id": "job_evolution_watch",
+      "name": "Veille Continuous Evolution Engine",
+      "cadence": "Continu / Mensuel",
+      "lastRunIso": "2026-12-28T17:45:01.166Z",
+      "lastStatus": "ok",
+      "detail": "Surveillance des lacunes et préparation des brouillons soumis à validation humaine."
+    },
+    {
+      "id": "job_quota_cleanup",
+      "name": "Contrôle quotas Knowledge Center & quarantaine",
+      "cadence": "Quotidien",
+      "lastRunIso": "2026-12-28T17:45:01.166Z",
+      "lastStatus": "ok",
+      "detail": "Isolation stricte des fichiers en quarantaine hors indexation."
+    }
+  ],
+  "backups": []
+}
