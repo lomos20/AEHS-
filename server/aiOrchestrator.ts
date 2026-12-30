@@ -37,20 +37,19 @@ export const AI_ROLE_MATRIX: Record<AiProviderId, AiRoleDefinition> = {
     displayName: "Gemini (Google)",
     envVar: "GEMINI_API_KEY",
     isCentral: true,
-    roleTitle: "Cerveau Central, Orchestrateur & Raisonnement Avancé",
+    roleTitle: "Cerveau Central, Orchestrateur & Raisonnement Multimodal",
     roleDescription:
-      "Reçoit et harmonise l'ensemble des flux académiques, valide l'alignement avec le programme officiel AEHS, pilote les jurys oraux/multimodaux, les laboratoires de sciences, la simulation républicaine et la synthèse des moteurs spécialisés.",
+      "Reçoit et harmonise l'ensemble des flux académiques, valide l'alignement avec le programme officiel AEHS, pilote l'analyse documentaire/vidéo, les laboratoires de sciences et la synthèse des moteurs spécialisés — sans juger ses propres sorties de tutorat.",
     assignedFeatures: [
       "Orchestration & synthèse finale AEHS",
-      "Jury oral en direct (/api/jury-live)",
-      "Éloquence en direct (/api/eloquence-live)",
       "Analyse multimodale & documents (/api/analyze-document)",
       "Inspection vidéo Clarisse (/api/clarisse-video-inspect)",
       "Groupes de travail IA (/api/group-work-ai)",
       "Laboratoires sciences & logique (/api/lab-interact)",
       "Simulation républicaine & stratégie (/api/republic-sim)",
+      "Relais secondaire d'évaluation indépendante",
     ],
-    primaryTaskRoles: ["central_orchestration", "live_oral_jury", "document_analysis", "deep_reasoning"],
+    primaryTaskRoles: ["central_orchestration", "document_analysis", "deep_reasoning"],
   },
   openai: {
     provider: "openai",
@@ -75,23 +74,23 @@ export const AI_ROLE_MATRIX: Record<AiProviderId, AiRoleDefinition> = {
     displayName: "OpenRouter",
     envVar: "OPENROUTER_API_KEY",
     isCentral: false,
-    roleTitle: "Jury Indépendant, Contre-Évaluation & Analyse Analytique",
+    roleTitle: "Jury Indépendant (Écrit & Oral), Contre-Évaluation & Audit",
     roleDescription:
-      "Garantit un regard externe indépendant pour les contestations académiques, la double évaluation croisée, l'audit de longs documents et le relais analytique diversifié.",
+      "Garantit un regard externe strictement séparé du tuteur pour les jurys oraux/écrits, les contestations académiques, la double évaluation croisée et l'audit de longs documents.",
     assignedFeatures: [
+      "Jury oral & Éloquence en direct (/api/jury-live, /api/eloquence-live)",
       "Recours & justice académique (/api/ai-contest)",
       "Double évaluation croisée (/api/dual-evaluate)",
       "Audit par sections de longs documents (/api/long-doc/evaluate)",
       "Délibération multi-experts & synthèse alternative",
-      "Relais haute disponibilité pour jurys & examens",
     ],
-    primaryTaskRoles: ["independent_jury", "document_analysis"],
+    primaryTaskRoles: ["independent_jury", "live_oral_jury", "document_analysis"],
   },
 };
 
 export const ROLE_ROUTING_PRIORITIES: Record<AiTaskRole, AiProviderId[]> = {
   central_orchestration: ["gemini", "openai", "openrouter"],
-  live_oral_jury: ["gemini", "openrouter", "openai"],
+  live_oral_jury: ["openrouter", "openai", "gemini"],
   document_analysis: ["gemini", "openrouter", "openai"],
   pedagogy_synthesis: ["openai", "gemini", "openrouter"],
   deep_reasoning: ["gemini", "openai", "openrouter"],
@@ -615,15 +614,15 @@ export function computeContinuitySummary(
   let mode: ContinuitySummary["mode"] = "none";
   let message = "Aucun moteur IA opérationnel actuellement — le mode de référence local assure la continuité.";
 
-  if (healthyCount >= 4) {
+  if (healthyCount >= AI_PROVIDER_IDS.length) {
     mode = "full";
-    message = `${healthyCount}/6 moteurs disponibles : routage spécialisé complet et relais instantané actifs.`;
+    message = `${healthyCount}/${AI_PROVIDER_IDS.length} moteurs disponibles : séparation Tuteur/Jury et relais instantané actifs.`;
   } else if (healthyCount >= 2) {
     mode = "degraded";
-    message = `${healthyCount}/6 moteurs disponibles : continuité multi-IA assurée automatiquement (${survivingProviders.join(", ")}).`;
+    message = `${healthyCount}/${AI_PROVIDER_IDS.length} moteurs disponibles : continuité multi-IA assurée automatiquement (${survivingProviders.join(", ")}).`;
   } else if (healthyCount === 1) {
     mode = "single_survivor";
-    message = `Mode Continuité 1-sur-6 actif : ${AI_ROLE_MATRIX[survivingProviders[0]].displayName} assure seul l'ensemble des rôles texte en attendant le retour des autres moteurs.`;
+    message = `Mode Continuité 1-sur-${AI_PROVIDER_IDS.length} actif : ${AI_ROLE_MATRIX[survivingProviders[0]].displayName} assure seul l'ensemble des rôles texte en attendant le retour des autres moteurs (indépendance Tuteur/Jury réduite temporairement).`;
   }
 
   return {
@@ -713,3 +712,39 @@ export function buildOrderedProviders(
   });
   return retryableCooling;
 }
+
+/**
+ * Vérifie que le moteur qui accompagne (Tuteur) et le moteur qui juge (Jury)
+ * sont strictement distincts pour éviter l'auto-évaluation complaisante.
+ */
+export function assertTutorJuryIndependence(
+  tutorProvider: AiProviderId,
+  juryProvider: AiProviderId
+): { independent: boolean; reason: string } {
+  if (tutorProvider !== juryProvider) {
+    return {
+      independent: true,
+      reason: `Séparation vérifiée : Tuteur (${AI_ROLE_MATRIX[tutorProvider].displayName}) distinct du Jury (${AI_ROLE_MATRIX[juryProvider].displayName}).`,
+    };
+  }
+  return {
+    independent: false,
+    reason: `Alerte d'indépendance : le même moteur (${AI_ROLE_MATRIX[tutorProvider].displayName}) cumule accompagnement et jugement. Un second évaluateur distinct ou une revue humaine est requis.`,
+  };
+}
+
+/**
+ * Sélectionne un second évaluateur indépendant du premier fournisseur IA,
+ * en privilégiant l'ordre du rôle independent_jury.
+ */
+export function selectIndependentSecondEvaluator(
+  firstProvider: AiProviderId,
+  getConfig: (provider: AiProviderId) => { configured: boolean; model: string }
+): AiProviderId | null {
+  const candidates = buildOrderedProviders("independent_jury", getConfig).filter(
+    (p) => p !== firstProvider
+  );
+  if (candidates.length > 0) return candidates[0];
+  return null;
+}
+

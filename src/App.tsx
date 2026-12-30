@@ -133,6 +133,7 @@ const AiVisionUploadModal = React.lazy(() => import('./components/AiVisionUpload
 const VirtualStudyCoworkingModal = React.lazy(() => import('./components/VirtualStudyCoworkingModal').then((m) => ({ default: m.VirtualStudyCoworkingModal })));
 const InteractiveTourModal = React.lazy(() => import('./components/InteractiveTourModal').then((m) => ({ default: m.InteractiveTourModal })));
 const AboutAndFeedbackModal = React.lazy(() => import('./components/AboutAndFeedbackModal').then((m) => ({ default: m.AboutAndFeedbackModal })));
+const IntegratedLearningPassportHub = React.lazy(() => import('./components/IntegratedLearningPassportHub').then((m) => ({ default: m.IntegratedLearningPassportHub })));
 import {
   PrimaryTabId,
   StudySubView,
@@ -4018,6 +4019,18 @@ export default function App() {
               onAdvanceEnterprise={handleAdvanceEnterprise}
               onSwitchEnterprise={handleSwitchEnterprise}
               onUpdateRole={handleUpdateEnterpriseRole}
+            />
+          </React.Suspense>
+        );
+      case 'integrated_passport':
+        return (
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du Passeport AEHS..." />}>
+            <IntegratedLearningPassportHub
+              life={life}
+              currentStage={currentStage}
+              uid={firebaseUser?.uid || 'guest'}
+              founderUnlimited={founderUnlimited}
+              canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
             />
           </React.Suspense>
         );

@@ -48,6 +48,9 @@ import {
   saveSubmissionRecord,
 } from '../utils/submissionArchive';
 import { syncLearnerSubmission } from '../utils/learnerRecordSync';
+import { InternshipCareerEngine } from '../engine/integratedLearningEngine';
+import { loadFormationProgress } from '../utils/formationProgression';
+import { auth } from '../firebase';
 
 export interface LiveJuryLaunchConfig {
   id: string;
@@ -487,6 +490,29 @@ export const InternshipsHub: React.FC<InternshipsHubProps> = ({
             <Award className="w-3.5 h-3.5" />
             <span>Prépa &amp; Carrière Admin</span>
           </button>
+        </div>
+        <div className="mt-3 pt-3 border-t border-[#E6ECF3] dark:border-[#1E2A3D] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+          {(() => {
+            const currentOrder =
+              ACADEMIC_STAGES.find((s) => s.id === currentStageId)?.order || 1;
+            const formProg = loadFormationProgress(auth.currentUser?.uid || 'guest');
+            const elig = InternshipCareerEngine.evaluateEligibility(currentOrder, formProg);
+            return (
+              <>
+                <span>
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">Passeport AEHS :</strong>{' '}
+                  {elig.eligibleRealExternal
+                    ? 'Éligible stage simulé avancé & dossier externe partenaire'
+                    : elig.eligibleSimulated
+                    ? 'Stages simulés encadrés ouverts (non présentés comme emploi réel)'
+                    : 'En préparation — ' + elig.nextStepHint}
+                </span>
+                <span className="tabular-nums font-medium text-[#0F4C81] dark:text-[#38BDF8]">
+                  {elig.completedPillars} pôle{elig.completedPillars > 1 ? 's' : ''} validé{elig.completedPillars > 1 ? 's' : ''} · {elig.verifiedProofs} preuve{elig.verifiedProofs > 1 ? 's' : ''}
+                </span>
+              </>
+            );
+          })()}
         </div>
       </div>
 

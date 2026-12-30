@@ -35,8 +35,12 @@ import {
   getPillarCompletionStats,
   getTierAccessStatus,
   loadFormationProgress,
+  pullFormationProgressFromServer,
+  pushFormationProgressToServer,
   saveFormationProgress,
 } from '../utils/formationProgression';
+import { buildBalancedOptions } from '../utils/mcqFairness';
+import { auth } from '../firebase';
 import { VirtualWorkstation } from './simulators/VirtualWorkstation';
 
 interface TrainingCenterHubProps {
@@ -49,10 +53,27 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
   founderUnlimited = false,
 }) => {
   const effectiveStageOrder = useMemo(() => getEffectiveStageOrder(life), [life]);
+  const activeUid = auth.currentUser?.uid || 'guest';
 
-  const [progress, setProgress] = useState<FormationProgressState>(() => loadFormationProgress());
+  const [progress, setProgress] = useState<FormationProgressState>(() =>
+    loadFormationProgress(activeUid)
+  );
   const progressRef = useRef<FormationProgressState>(progress);
   progressRef.current = progress;
+
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    void pullFormationProgressFromServer(
+      async () => (auth.currentUser ? auth.currentUser.getIdToken() : null),
+      uid
+    ).then((merged) => {
+      if (merged) {
+        setProgress(merged);
+        progressRef.current = merged;
+      }
+    });
+  }, [activeUid]);
 
   const [viewMode, setViewMode] = useState<'parcours' | 'machine'>('parcours');
   const [searchQuery, setSearchQuery] = useState('');
@@ -137,19 +158,19 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
     return () => window.clearInterval(interval);
   }, [viewMode, activeTier.id, activeTierStatus.allowed, activeTierStatus.isCompleted]);
 
-  // Periodic localStorage save every 5 active seconds
+  // Periodic UID-scoped localStorage save every 5 active seconds
   useEffect(() => {
     if (studySecondsTick > 0 && studySecondsTick % 5 === 0) {
-      saveFormationProgress(progressRef.current);
+      saveFormationProgress(progressRef.current, activeUid);
     }
-  }, [studySecondsTick]);
+  }, [studySecondsTick, activeUid]);
 
   // Persist on unmount
   useEffect(() => {
     return () => {
-      saveFormationProgress(progressRef.current);
+      saveFormationProgress(progressRef.current, activeUid);
     };
-  }, []);
+  }, [activeUid]);
 
   const handleSelectPillar = (pillar: FormationPillar) => {
     setSelectedPillarId(pillar.id);
@@ -176,7 +197,7 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
         },
       };
       progressRef.current = next;
-      saveFormationProgress(next);
+      saveFormationProgress(next, activeUid);
       return next;
     });
   };
@@ -218,14 +239,21 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
           : { ...prev.tierCompletedAt, [activeTier.id]: now },
       };
       progressRef.current = next;
-      saveFormationProgress(next);
+      saveFormationProgress(next, activeUid);
+      if (auth.currentUser) {
+        void pushFormationProgressToServer(
+          next,
+          async () => (auth.currentUser ? auth.currentUser.getIdToken() : null),
+          activeUid
+        );
+      }
       return next;
     });
 
     const nextTier = selectedPillar.tiers[safeTierIndex + 1];
     const cooldownText =
       nextTier && nextTier.unlockCooldownMinutes > 0 && !founderUnlimited
-        ? ` Le niveau suivant (${nextTier.levelCode}) se débloquera progressivement dans ${nextTier.unlockCooldownMinutes} min.`
+        ? ` Le niveau suivant (${nextTier.levelCode}) s’ouvre après un court délai de consolidation de ${nextTier.unlockCooldownMinutes} min (sans attente de calendrier annuel).`
         : nextTier
           ? ` Le niveau suivant (${nextTier.levelCode}) est maintenant prêt.`
           : ' Pôle A→Z intégralement validé !';
@@ -246,7 +274,7 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
     };
     setProgress(fresh);
     progressRef.current = fresh;
-    saveFormationProgress(fresh);
+    saveFormationProgress(fresh, activeUid);
     setSelectedTierIndex(0);
     setQuizAnswer(null);
     setQuizFeedback(null);
@@ -795,20 +823,23 @@ export const TrainingCenterHub: React.FC<TrainingCenterHubProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {activeTier.quiz.options.map((opt, idx) => {
-                        const chosen = quizAnswer === idx;
+                      {buildBalancedOptions(activeTier.quiz.options, activeTier.id).map((optItem, displayIdx) => {
+                        const chosen = quizAnswer === optItem.originalIndex;
                         return (
                           <button
-                            key={idx}
+                            key={optItem.originalIndex}
                             type="button"
-                            onClick={() => setQuizAnswer(idx)}
+                            onClick={() => setQuizAnswer(optItem.originalIndex)}
                             className={`text-left p-3 rounded-lg border text-xs sm:text-sm transition-colors cursor-pointer ${
                               chosen
                                 ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-[#F1F5F9] font-semibold'
                                 : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#334155] dark:text-[#CBD5E1] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]'
                             }`}
                           >
-                            {opt}
+                            <span className="font-mono text-[11px] font-bold mr-2 opacity-70">
+                              {String.fromCharCode(65 + displayIdx)}.
+                            </span>
+                            {optItem.label}
                           </button>
                         );
                       })}

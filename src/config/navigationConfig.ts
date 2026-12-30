@@ -15,6 +15,7 @@ export type PlusServiceRoute =
   | 'labs_comm'
   | 'labs_groupe'
   | 'enterprise'
+  | 'integrated_passport'
   | 'tools_training_center'
   | 'tools_syscohada'
   | 'tools_calc'
@@ -369,6 +370,7 @@ export function getRequiredStageOrderForAction(action: ServiceActionId): number 
       case 'overview':
       case 'aicoach':
       case 'workshops':
+      case 'integrated_passport':
       case 'tools_training_center':
         return 1;
       case 'journal':
@@ -743,6 +745,15 @@ export const SERVICE_CATEGORIES: FeatureCategoryGroup[] = [
     title: 'Outils Professionnels',
     subtitle: 'Suites comptables SYSCOHADA, fiscalité DGI, paie CNSS et droit OHADA',
     items: [
+      {
+        id: 'integrated_passport_card',
+        title: 'Passeport de compétences & Gouvernance AEHS',
+        subtitle: 'Parcours unifié 7 dimensions, synchronisation serveur, Constitution (20 articles), calendrier & audit IA',
+        iconName: 'ShieldCheck',
+        action: { kind: 'route', service: 'integrated_passport' },
+        minStageOrder: 1,
+        tone: 'cyan',
+      },
       {
         id: 'pro_training_center',
         title: 'Centre de Formation Pratique A→Z & Machine Virtuelle',

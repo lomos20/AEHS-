@@ -12,15 +12,29 @@ import {
   MASTER_TRAINING_PILLARS,
 } from '../data/masterTrainingCatalog';
 
+export type FormationSyncStatus = 'local_only' | 'synced' | 'offline_pending';
+
 export interface FormationProgressState {
   completedTierIds: string[];
   tierCompletedAt: Record<string, number>; // timestamp ms de validation
   studySecondsByTier: Record<string, number>; // temps actif cumulé sur le module
   deliverableNotes: Record<string, string>; // preuves/notes de pratique enregistrées
   lastUpdatedAt: number;
+  syncStatus?: FormationSyncStatus;
+  lastSyncedAtIso?: string;
 }
 
-const STORAGE_KEY = 'aehs_master_formation_progress_v1';
+const LEGACY_STORAGE_KEY = 'aehs_master_formation_progress_v1';
+const SCOPED_STORAGE_KEY_PREFIX = 'aehs_master_formation_progress_v2_';
+
+function safeScope(uid?: string): string {
+  const cleaned = (uid || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  return cleaned || 'guest';
+}
+
+export function getFormationStorageKey(uid?: string): string {
+  return `${SCOPED_STORAGE_KEY_PREFIX}${safeScope(uid)}`;
+}
 
 export function getDefaultFormationProgress(): FormationProgressState {
   return {
@@ -29,45 +43,178 @@ export function getDefaultFormationProgress(): FormationProgressState {
     studySecondsByTier: {},
     deliverableNotes: {},
     lastUpdatedAt: Date.now(),
+    syncStatus: 'local_only',
   };
 }
 
-export function loadFormationProgress(): FormationProgressState {
-  if (typeof window === 'undefined') return getDefaultFormationProgress();
+function normalizeFormationState(raw: Partial<FormationProgressState> | null | undefined): FormationProgressState {
+  if (!raw || typeof raw !== 'object') return getDefaultFormationProgress();
+  return {
+    completedTierIds: Array.isArray(raw.completedTierIds) ? Array.from(new Set(raw.completedTierIds)) : [],
+    tierCompletedAt:
+      raw.tierCompletedAt && typeof raw.tierCompletedAt === 'object'
+        ? { ...raw.tierCompletedAt }
+        : {},
+    studySecondsByTier:
+      raw.studySecondsByTier && typeof raw.studySecondsByTier === 'object'
+        ? { ...raw.studySecondsByTier }
+        : {},
+    deliverableNotes:
+      raw.deliverableNotes && typeof raw.deliverableNotes === 'object'
+        ? { ...raw.deliverableNotes }
+        : {},
+    lastUpdatedAt: typeof raw.lastUpdatedAt === 'number' ? raw.lastUpdatedAt : Date.now(),
+    syncStatus:
+      raw.syncStatus === 'synced' || raw.syncStatus === 'offline_pending'
+        ? raw.syncStatus
+        : 'local_only',
+    lastSyncedAtIso: typeof raw.lastSyncedAtIso === 'string' ? raw.lastSyncedAtIso : undefined,
+  };
+}
+
+export function loadFormationProgress(uid?: string): FormationProgressState {
+  if (typeof window === 'undefined' || !window.localStorage) return getDefaultFormationProgress();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getDefaultFormationProgress();
-    const parsed = JSON.parse(raw) as Partial<FormationProgressState>;
-    return {
-      completedTierIds: Array.isArray(parsed.completedTierIds) ? parsed.completedTierIds : [],
-      tierCompletedAt:
-        parsed.tierCompletedAt && typeof parsed.tierCompletedAt === 'object'
-          ? parsed.tierCompletedAt
-          : {},
-      studySecondsByTier:
-        parsed.studySecondsByTier && typeof parsed.studySecondsByTier === 'object'
-          ? parsed.studySecondsByTier
-          : {},
-      deliverableNotes:
-        parsed.deliverableNotes && typeof parsed.deliverableNotes === 'object'
-          ? parsed.deliverableNotes
-          : {},
-      lastUpdatedAt: typeof parsed.lastUpdatedAt === 'number' ? parsed.lastUpdatedAt : Date.now(),
-    };
+    const key = getFormationStorageKey(uid);
+    const scopedRaw = window.localStorage.getItem(key);
+    if (scopedRaw) {
+      return normalizeFormationState(JSON.parse(scopedRaw) as Partial<FormationProgressState>);
+    }
+    // Non-destructive one-time migration from legacy unscoped v1 cache when no v2 exists yet
+    if (!uid || uid === 'guest') {
+      const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        return normalizeFormationState(JSON.parse(legacyRaw) as Partial<FormationProgressState>);
+      }
+    }
+    return getDefaultFormationProgress();
   } catch {
     return getDefaultFormationProgress();
   }
 }
 
-export function saveFormationProgress(state: FormationProgressState): void {
-  if (typeof window === 'undefined') return;
+export function saveFormationProgress(state: FormationProgressState, uid?: string): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...state, lastUpdatedAt: Date.now() })
-    );
+    const next: FormationProgressState = {
+      ...state,
+      lastUpdatedAt: Date.now(),
+    };
+    window.localStorage.setItem(getFormationStorageKey(uid), JSON.stringify(next));
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+/**
+ * Fusion monotone sans perte entre le cache local et l'état serveur :
+ * - Union des niveaux validés
+ * - Date de validation la plus ancienne conservée
+ * - Temps actif = maximum cumulé
+ * - Notes de livrables non vides préservées
+ */
+export function mergeFormationProgress(
+  local: FormationProgressState,
+  server: Partial<FormationProgressState> | null | undefined
+): FormationProgressState {
+  if (!server) return normalizeFormationState(local);
+  const s = normalizeFormationState(server);
+  const l = normalizeFormationState(local);
+
+  const completedTierIds = Array.from(new Set([...l.completedTierIds, ...s.completedTierIds]));
+  const tierCompletedAt: Record<string, number> = { ...s.tierCompletedAt };
+  for (const [k, v] of Object.entries(l.tierCompletedAt)) {
+    tierCompletedAt[k] = tierCompletedAt[k] ? Math.min(tierCompletedAt[k], v) : v;
+  }
+  const studySecondsByTier: Record<string, number> = { ...s.studySecondsByTier };
+  for (const [k, v] of Object.entries(l.studySecondsByTier)) {
+    studySecondsByTier[k] = Math.max(studySecondsByTier[k] || 0, v);
+  }
+  const deliverableNotes: Record<string, string> = { ...s.deliverableNotes };
+  for (const [k, v] of Object.entries(l.deliverableNotes)) {
+    if (v && v.trim().length > 0 && (!deliverableNotes[k] || v.length >= deliverableNotes[k].length)) {
+      deliverableNotes[k] = v;
+    }
+  }
+
+  return {
+    completedTierIds,
+    tierCompletedAt,
+    studySecondsByTier,
+    deliverableNotes,
+    lastUpdatedAt: Math.max(l.lastUpdatedAt, s.lastUpdatedAt, Date.now()),
+    syncStatus: 'synced',
+    lastSyncedAtIso: s.lastSyncedAtIso || new Date().toISOString(),
+  };
+}
+
+export async function pullFormationProgressFromServer(
+  getIdToken: () => Promise<string | null>,
+  uid?: string
+): Promise<FormationProgressState | null> {
+  try {
+    const token = await getIdToken();
+    if (!token) return null;
+    const resp = await fetch('/api/integrated-learning/formation-progress', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      ok?: boolean;
+      progress?: Partial<FormationProgressState> | null;
+    };
+    if (!data?.progress) return null;
+    const local = loadFormationProgress(uid);
+    const merged = mergeFormationProgress(local, data.progress);
+    saveFormationProgress(merged, uid);
+    return merged;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushFormationProgressToServer(
+  state: FormationProgressState,
+  getIdToken: () => Promise<string | null>,
+  uid?: string
+): Promise<FormationProgressState> {
+  const localSaved: FormationProgressState = {
+    ...state,
+    lastUpdatedAt: Date.now(),
+    syncStatus: 'offline_pending',
+  };
+  saveFormationProgress(localSaved, uid);
+  try {
+    const token = await getIdToken();
+    if (!token) {
+      return { ...localSaved, syncStatus: 'local_only' };
+    }
+    const resp = await fetch('/api/integrated-learning/formation-sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        completedTierIds: state.completedTierIds,
+        tierCompletedAt: state.tierCompletedAt,
+        studySecondsByTier: state.studySecondsByTier,
+        deliverableNotes: state.deliverableNotes,
+        idempotencyKey: `sync_${safeScope(uid)}_${state.completedTierIds.length}_${Object.keys(state.deliverableNotes).length}`,
+      }),
+    });
+    if (!resp.ok) {
+      return localSaved;
+    }
+    const data = (await resp.json()) as {
+      ok?: boolean;
+      progress?: Partial<FormationProgressState>;
+    };
+    const merged = mergeFormationProgress(state, data.progress);
+    saveFormationProgress(merged, uid);
+    return merged;
+  } catch {
+    return localSaved;
   }
 }
 
@@ -168,7 +315,8 @@ export function getTierAccessStatus(
       };
     }
 
-    // 3. Vérification de la temporisation progressive entre deux étapes
+    // 3. Délai court de consolidation obligatoire entre deux niveaux consécutifs
+    //    (15 à 60 min pour ancrer les acquis — sans aucune attente d'année scolaire civile de plusieurs mois).
     const prevCompletedAt = progress.tierCompletedAt[prevTier.id] || 0;
     const cooldownMs = tier.unlockCooldownMinutes * 60 * 1000;
     const elapsedMs = nowMs - prevCompletedAt;
@@ -182,7 +330,7 @@ export function getTierAccessStatus(
         remainingStudySeconds,
         requiredStageOrder: tier.minStageOrder,
         blockingTier: prevTier,
-        message: `Déblocage progressif en cours : consolidation recommandée. Disponible dans ${formatDurationShort(remaining, 'ms')}.`,
+        message: `Délai de consolidation actif : disponible dans ${formatDurationShort(remaining, 'ms')} (courte pause d’ancrage — aucune attente de calendrier scolaire annuel).`,
       };
     }
   }

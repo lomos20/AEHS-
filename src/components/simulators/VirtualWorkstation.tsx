@@ -26,6 +26,7 @@ import {
   SageErpSimulator,
   TerminalCodeSimulator,
 } from './TechAndBusinessSimulators';
+import { SimulatorAutoGrader } from './SimulatorAutoGrader';
 
 const TOOL_ICONS: Record<SimulatorToolId, React.ComponentType<{ className?: string }>> = {
   desktop: Monitor,
@@ -109,6 +110,7 @@ export const VirtualWorkstation: React.FC<VirtualWorkstationProps> = ({
         {activeTool === 'creative_marketing' && <CreativeMarketingSimulator />}
         {activeTool === 'markets_crypto' && <MarketsCryptoSimulator />}
         {activeTool === 'interview_leadership' && <InterviewLeadershipSimulator />}
+        <SimulatorAutoGrader activeTool={activeTool} />
       </div>
     </section>
   );

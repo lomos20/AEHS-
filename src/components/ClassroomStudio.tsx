@@ -12,6 +12,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { getDetailedLectureNotes } from '../utils/lectureNotesProvider';
 import { generateVariableExercises } from '../utils/variableExercises';
 import { formatFocusDuration, formatFrenchCount } from '../utils/frenchGrammar';
+import { buildBalancedOptions } from '../utils/mcqFairness';
 import {
   deduplicateExercises,
   normalizeExerciseQuestionKey,
@@ -3424,18 +3425,25 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {currentEx.options.map((opt, optIdx) => {
-                            const chosen = drillAnswers[activeDrillIdx] === optIdx;
-                            const isRightChoice = isSubmitted && optIdx === currentEx.correctIndex;
+                          {buildBalancedOptions(
+                            currentEx.options,
+                            `${course.id}_${currentEx.question}`
+                          ).map((optItem, displayIdx) => {
+                            const chosen = drillAnswers[activeDrillIdx] === optItem.originalIndex;
+                            const isRightChoice =
+                              isSubmitted && optItem.originalIndex === currentEx.correctIndex;
                             const isWrongChosen = isSubmitted && chosen && !isRightChoice;
                             return (
                               <button
-                                key={optIdx}
+                                key={optItem.originalIndex}
                                 type="button"
                                 disabled={isExerciseLocked}
                                 onClick={() => {
                                   if (isExerciseLocked) return;
-                                  setDrillAnswers((prev) => ({ ...prev, [activeDrillIdx]: optIdx }));
+                                  setDrillAnswers((prev) => ({
+                                    ...prev,
+                                    [activeDrillIdx]: optItem.originalIndex,
+                                  }));
                                 }}
                                 className={`p-4 rounded-xl border text-left text-xs font-medium transition-all ${
                                   isExerciseLocked ? 'cursor-not-allowed' : 'cursor-pointer'
@@ -3453,9 +3461,9 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                               >
                                 <div className="flex items-start gap-2.5">
                                   <span className="w-5 h-5 rounded-md bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
-                                    {String.fromCharCode(65 + optIdx)}
+                                    {String.fromCharCode(65 + displayIdx)}
                                   </span>
-                                  <span>{opt}</span>
+                                  <span>{optItem.label}</span>
                                 </div>
                               </button>
                             );

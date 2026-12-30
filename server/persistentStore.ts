@@ -487,6 +487,101 @@ export interface PersistentServerStore {
     schemaVersion: number;
     reason: string;
   }>;
+  integratedLearning: {
+    formationProgressByUid: Record<string, ServerFormationProgressRecord>;
+    agentCandidates: AiAgentCandidateRecord[];
+    constitutionAmendments: ConstitutionAmendmentRecord[];
+    deletionRequestsByUid: Record<string, AccountDeletionRequestRecord>;
+    birthDateChangeRequests: BirthDateChangeRequestRecord[];
+    certificateRegistry: Record<string, VerifiableCertificateRecord>;
+    dailyAgentProposalLog: Record<string, number>;
+    auditNotes: Array<{ id: string; summary: string; createdAtIso: string }>;
+  };
+}
+
+export interface VerifiableCertificateRecord {
+  certId: string;
+  uid: string;
+  holderDisplayName: string;
+  title: string;
+  legalTier: 'attestation_participation' | 'certificat_interne_aehs';
+  legalTierLabel: string;
+  competencies: string[];
+  stageOrderAtIssue: number;
+  issuedBy: string;
+  issuedAtIso: string;
+  verificationHash: string;
+  status: 'valide' | 'revoque';
+  revokedReason?: string;
+}
+
+export interface AccountDeletionRequestRecord {
+  uid: string;
+  email: string;
+  coolingDays: number; // 15..30 jours
+  reason: string;
+  requestedAtIso: string;
+  scheduledDeletionAtIso: string;
+  status: 'en_attente' | 'annulee';
+  cancelledAtIso?: string;
+}
+
+export interface BirthDateChangeRequestRecord {
+  id: string;
+  uid: string;
+  email: string;
+  currentBirthDate: string;
+  requestedBirthDate: string;
+  evidenceRef: string;
+  reason: string;
+  status: 'en_examen' | 'approuvee' | 'rejetee';
+  requestedAtIso: string;
+  reviewedByEmail?: string;
+  reviewedAtIso?: string;
+  reviewNote?: string;
+}
+
+export interface ServerFormationProgressRecord {
+  uid: string;
+  completedTierIds: string[];
+  tierCompletedAt: Record<string, number>;
+  studySecondsByTier: Record<string, number>;
+  deliverableNotes: Record<string, string>;
+  seenIdempotencyKeys: string[];
+  lastUpdatedAt: number;
+  lastSyncedAtIso: string;
+  serverVerifiedNote?: string;
+}
+
+export interface AiAgentCandidateRecord {
+  id: string;
+  agentCode: string;
+  name: string;
+  courseCode: string;
+  singleResponsibility: string;
+  pedagogicalMethod: string;
+  primaryProvider: 'openai' | 'gemini' | 'openrouter';
+  roleClass: 'tuteur' | 'jury';
+  gapTargeted: string;
+  status: 'en_evaluation' | 'approuve' | 'en_attente' | 'rejete';
+  proposedByEmail: string;
+  proposedAtIso: string;
+  reviewedByEmail?: string;
+  reviewedAtIso?: string;
+  reviewReason?: string;
+}
+
+export interface ConstitutionAmendmentRecord {
+  id: string;
+  articleNumber: number;
+  title: string;
+  beforeSummary: string;
+  proposedSummary: string;
+  rationale: string;
+  status: 'en_examen' | 'approuve_collegial' | 'rejete';
+  proposedByEmail: string;
+  proposedAtIso: string;
+  aiCannotAutoApply: true;
 }
 
 export function buildDefaultPermanentSpecializations(): PermanentSpecialization[] {
@@ -1147,6 +1242,23 @@ export function createInitialPersistentStore(): PersistentServerStore {
       },
     ],
     backups: [],
+    integratedLearning: {
+      formationProgressByUid: {},
+      agentCandidates: [],
+      constitutionAmendments: [],
+      deletionRequestsByUid: {},
+      birthDateChangeRequests: [],
+      certificateRegistry: {},
+      dailyAgentProposalLog: {},
+      auditNotes: [
+        {
+          id: 'note_init_integrated',
+          summary:
+            'Activation de la couche serveur AEHS Integrated Learning : synchronisation monotone vérifiée, délai de rétractation 15–30j, révision date de naissance admin-only et file IA limitée à 2 candidats/jour.',
+          createdAtIso: nowIso,
+        },
+      ],
+    },
   };
 }
 
@@ -1413,6 +1525,42 @@ export function migrateStoreData(raw: unknown): {
         ? src.scheduledJobs
         : base.scheduledJobs,
     backups: Array.isArray(src.backups) ? src.backups : [],
+    integratedLearning: {
+      formationProgressByUid:
+        src.integratedLearning?.formationProgressByUid &&
+        typeof src.integratedLearning.formationProgressByUid === 'object'
+          ? src.integratedLearning.formationProgressByUid
+          : {},
+      agentCandidates: Array.isArray(src.integratedLearning?.agentCandidates)
+        ? src.integratedLearning!.agentCandidates
+        : [],
+      constitutionAmendments: Array.isArray(src.integratedLearning?.constitutionAmendments)
+        ? src.integratedLearning!.constitutionAmendments
+        : [],
+      deletionRequestsByUid:
+        src.integratedLearning?.deletionRequestsByUid &&
+        typeof src.integratedLearning.deletionRequestsByUid === 'object'
+          ? src.integratedLearning.deletionRequestsByUid
+          : {},
+      birthDateChangeRequests: Array.isArray(src.integratedLearning?.birthDateChangeRequests)
+        ? src.integratedLearning!.birthDateChangeRequests
+        : [],
+      certificateRegistry:
+        src.integratedLearning?.certificateRegistry &&
+        typeof src.integratedLearning.certificateRegistry === 'object'
+          ? src.integratedLearning.certificateRegistry
+          : {},
+      dailyAgentProposalLog:
+        src.integratedLearning?.dailyAgentProposalLog &&
+        typeof src.integratedLearning.dailyAgentProposalLog === 'object'
+          ? src.integratedLearning.dailyAgentProposalLog
+          : {},
+      auditNotes:
+        Array.isArray(src.integratedLearning?.auditNotes) &&
+        src.integratedLearning!.auditNotes.length > 0
+          ? src.integratedLearning!.auditNotes
+          : base.integratedLearning.auditNotes,
+    },
   };
 
   return { migrated, upgradedFromVersion: prevVersion };

@@ -739,7 +739,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                   { id: 'responsibilities', label: '10 Responsabilités & Équipe', Icon: Users },
                   { id: 'org_bureau_recruitment', label: 'Bureau, Postes, Recrutement & Contrôle', Icon: ShieldCheck },
                   { id: 'votes_novel', label: 'Votes & Concours IA', Icon: Sparkles },
-                  { id: 'ai_diagnostics', label: 'Diagnostic IA (6 moteurs)', Icon: Cpu },
+                  { id: 'ai_diagnostics', label: 'Diagnostic IA (3 moteurs)', Icon: Cpu },
                   { id: 'approvals', label: 'Double Validation', Icon: ShieldCheck },
                   { id: 'discipline', label: 'Discipline & Recours', Icon: Gavel },
                   { id: 'evolution', label: 'Évolution Cours & Knowledge', Icon: BookOpen },

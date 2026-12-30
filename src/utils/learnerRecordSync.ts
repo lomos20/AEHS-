@@ -102,9 +102,19 @@ export interface CompetencyProgressPayload {
 }
 
 const LOCAL_CHAT_KEY = 'aehs_ai_chat_history_v1';
+const LOCAL_CHAT_KEY_V2_PREFIX = 'aehs_ai_chat_history_v2_';
 const LOCAL_CONTEST_KEY = 'aehs_contestations_v1';
 const LOCAL_AUTHORSHIP_KEY = 'aehs_authorship_ledger_v1';
 const LOCAL_PSYCHO_KEY = 'aehs_psychometric_attempts_v1';
+
+export function getActiveLocalChatScope(explicitUid?: string): string {
+  const rawUid = explicitUid || auth.currentUser?.uid || 'guest';
+  return safeDocId(rawUid);
+}
+
+export function getScopedChatStorageKey(explicitUid?: string): string {
+  return `${LOCAL_CHAT_KEY_V2_PREFIX}${getActiveLocalChatScope(explicitUid)}`;
+}
 
 function appendLocal<T>(key: string, item: T, maxItems = 120): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
@@ -318,18 +328,31 @@ export async function saveContestationRecord(payload: ContestationRecordPayload)
 
 export interface StoredChatTurn extends ChatHistoryTurnPayload {
   id: string;
+  ownerUidScope: string;
   createdAtIso: string;
 }
 
-export async function saveChatHistoryTurn(payload: ChatHistoryTurnPayload): Promise<void> {
+export interface ChatMemoryScopeOptions {
+  uid?: string;
+  channel?: StoredChatTurn['channel'];
+  threadId?: string;
+}
+
+export async function saveChatHistoryTurn(
+  payload: ChatHistoryTurnPayload,
+  explicitUid?: string
+): Promise<void> {
+  const scope = getActiveLocalChatScope(explicitUid);
+  const scopedKey = getScopedChatStorageKey(explicitUid);
   const turn: StoredChatTurn = {
     ...payload,
+    ownerUidScope: scope,
     id: safeDocId(`msg_${payload.channel}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
     createdAtIso: new Date().toISOString(),
   };
-  appendLocal(LOCAL_CHAT_KEY, turn, 250);
-  const uid = auth.currentUser?.uid;
-  if (!uid) return;
+  appendLocal(scopedKey, turn, 250);
+  const uid = explicitUid || auth.currentUser?.uid;
+  if (!uid || uid === 'guest') return;
   try {
     await setDoc(doc(db, 'users', uid, 'chatHistory', turn.id), {
       uid,
@@ -342,15 +365,26 @@ export async function saveChatHistoryTurn(payload: ChatHistoryTurnPayload): Prom
       createdAt: serverTimestamp(),
     });
   } catch {
-    // Stored locally
+    // Stored in user-scoped local cache
   }
 }
 
 /**
- * Retrieve relevant past AI turns for longitudinal memory context without exceeding model limits.
+ * Retrieve relevant past AI turns strictly isolated to the active user (and optional channel/thread).
  */
-export function retrieveRelevantChatContext(queryText: string, maxTurns = 6): StoredChatTurn[] {
-  const all = loadLocalList<StoredChatTurn>(LOCAL_CHAT_KEY);
+export function retrieveRelevantChatContext(
+  queryText: string,
+  maxTurns = 6,
+  options?: ChatMemoryScopeOptions
+): StoredChatTurn[] {
+  const scope = getActiveLocalChatScope(options?.uid);
+  const scopedKey = getScopedChatStorageKey(options?.uid);
+  const all = loadLocalList<StoredChatTurn>(scopedKey).filter((turn) => {
+    if (turn.ownerUidScope && turn.ownerUidScope !== scope) return false;
+    if (options?.channel && turn.channel !== options.channel) return false;
+    if (options?.threadId && turn.threadId !== options.threadId) return false;
+    return true;
+  });
   if (all.length === 0) return [];
   const tokens = queryText
     .toLowerCase()
@@ -374,9 +408,24 @@ export function retrieveRelevantChatContext(queryText: string, maxTurns = 6): St
     .map((s) => s.turn);
 }
 
-export async function fetchRecentChatHistory(maxCount = 40): Promise<StoredChatTurn[]> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return loadLocalList<StoredChatTurn>(LOCAL_CHAT_KEY).slice(0, maxCount);
+export async function fetchRecentChatHistory(
+  maxCount = 40,
+  options?: ChatMemoryScopeOptions
+): Promise<StoredChatTurn[]> {
+  const scope = getActiveLocalChatScope(options?.uid);
+  const scopedKey = getScopedChatStorageKey(options?.uid);
+  const filterLocal = (): StoredChatTurn[] =>
+    loadLocalList<StoredChatTurn>(scopedKey)
+      .filter((t) => {
+        if (t.ownerUidScope && t.ownerUidScope !== scope) return false;
+        if (options?.channel && t.channel !== options.channel) return false;
+        if (options?.threadId && t.threadId !== options.threadId) return false;
+        return true;
+      })
+      .slice(0, maxCount);
+
+  const uid = options?.uid || auth.currentUser?.uid;
+  if (!uid || uid === 'guest') return filterLocal();
   try {
     const q = query(
       collection(db, 'users', uid, 'chatHistory'),
@@ -384,22 +433,29 @@ export async function fetchRecentChatHistory(maxCount = 40): Promise<StoredChatT
       limit(Math.min(100, Math.max(1, maxCount)))
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data() as Record<string, unknown>;
-      return {
-        id: d.id,
-        threadId: String(data.threadId || 'default'),
-        role: data.role === 'assistant' ? 'assistant' : 'user',
-        channel: (data.channel as StoredChatTurn['channel']) || 'tutor',
-        content: String(data.content || ''),
-        modality: (data.modality as StoredChatTurn['modality']) || 'text',
-        attachmentName: data.attachmentName ? String(data.attachmentName) : undefined,
-        createdAtIso: new Date().toISOString(),
-      };
-    });
+    return snap.docs
+      .map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          id: d.id,
+          ownerUidScope: scope,
+          threadId: String(data.threadId || 'default'),
+          role: (data.role === 'assistant' ? 'assistant' : 'user') as StoredChatTurn['role'],
+          channel: (data.channel as StoredChatTurn['channel']) || 'tutor',
+          content: String(data.content || ''),
+          modality: (data.modality as StoredChatTurn['modality']) || 'text',
+          attachmentName: data.attachmentName ? String(data.attachmentName) : undefined,
+          createdAtIso: new Date().toISOString(),
+        };
+      })
+      .filter((t) => {
+        if (options?.channel && t.channel !== options.channel) return false;
+        if (options?.threadId && t.threadId !== options.threadId) return false;
+        return true;
+      });
   } catch {
-    return loadLocalList<StoredChatTurn>(LOCAL_CHAT_KEY).slice(0, maxCount);
+    return filterLocal();
   }
 }
 
-export { LOCAL_AUTHORSHIP_KEY, LOCAL_CHAT_KEY, LOCAL_CONTEST_KEY, LOCAL_PSYCHO_KEY };
+export { LOCAL_AUTHORSHIP_KEY, LOCAL_CHAT_KEY, LOCAL_CHAT_KEY_V2_PREFIX, LOCAL_CONTEST_KEY, LOCAL_PSYCHO_KEY };
