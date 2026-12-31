@@ -129,7 +129,8 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
   const [openLeaderboardId, setOpenLeaderboardId] = useState<string | null>(null);
   const [leaderboardsMap, setLeaderboardsMap] = useState<Record<string, Array<Record<string, any>>>>({});
   const recentQuizzes = (life.weeklyQuizHistory || []).slice(0, 4);
-  const founderUnlimited = entitlements.isFounder;
+  // Tous les comptes suivent exactement les mêmes verrous et règles de palier.
+  const founderUnlimited = false;
 
   const computeLearnerActiveDays7d = (): number => {
     const keys = Array.isArray(life.activeDateKeys) ? life.activeDateKeys : [];
@@ -299,7 +300,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
               exam.code,
               life,
               currentStage,
-              founderUnlimited
+              false
             );
             return (
               <div
@@ -850,66 +851,66 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           <div className="space-y-1 max-w-2xl">
             <div className="text-xs font-bold uppercase text-[#B45309] dark:text-amber-400 flex items-center gap-1.5">
               <Coins className="w-4 h-4" />
-              <span>Économie de mérite AEHS · XP & AEHS Coins (AC)</span>
+              <span>Progression &amp; Mérite AEHS</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-              Solde actuel : {resolvePolicyCoinBalance(life.aehsCoins, { isFounderIllustrative: founderUnlimited })} AC
-              {founderUnlimited ? ' (illustratifs)' : ''} · {life.xpPoints ?? 0} XP
+              {life.xpPoints ?? 0} XP · {AEHS_ECONOMY_MODE === 'pre_monetization_frozen' ? '0 AC' : `${resolvePolicyCoinBalance(life.aehsCoins, { isFounderIllustrative: false })} AC`}
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
               {AEHS_ECONOMY_MODE === 'pre_monetization_frozen'
-                ? 'En phase de pré-monétisation, les AEHS Coins restent verrouillés à 0 AC pour les comptes ordinaires et n’ont aucune valeur monétaire garantie. Tous vos efforts quotidiens continuent de vous rapporter des XP de progression et l’accès aux cours reste 100 % gratuit.'
+                ? 'Tous les cours, exercices, simulateurs et examens sont 100 % gratuits. Les AEHS Coins sont actuellement gelés à 0 AC (aucune valeur monétaire) : vos efforts vous font gagner des XP et débloquent vos paliers.'
                 : 'Les AEHS Coins récompensent uniquement des jalons rares vérifiés côté serveur.'}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-            Plafond futur : {AEHS_MAX_MONTHLY_PEDAGOGICAL_COINS} AC / mois
-          </span>
+          {(entitlements.isSuperAdmin || entitlements.canAccessAdminDashboard) && (
+            <span className="px-2.5 py-1 rounded-md bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+              Interne · Plafond futur : {AEHS_MAX_MONTHLY_PEDAGOGICAL_COINS} AC / mois
+            </span>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
-            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Jalons pédagogiques éligibles (à l’activation)
-            </div>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-              {AEHS_PEDAGOGICAL_REWARD_RULES.slice(0, 6).map((rule) => (
-                <div key={rule.id} className="flex items-start justify-between gap-2 text-[11px]">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{rule.label}</div>
-                    <div className="text-[#475569] dark:text-[#94A3B8]">{rule.proofRequired}</div>
+        {(entitlements.isSuperAdmin || entitlements.canAccessAdminDashboard) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Interne · Jalons pédagogiques éligibles (à l’activation)
+              </div>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {AEHS_PEDAGOGICAL_REWARD_RULES.slice(0, 6).map((rule) => (
+                  <div key={rule.id} className="flex items-start justify-between gap-2 text-[11px]">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{rule.label}</div>
+                      <div className="text-[#475569] dark:text-[#94A3B8]">{rule.proofRequired}</div>
+                    </div>
+                    <span className="font-mono font-bold text-[#B45309] dark:text-amber-400 shrink-0 tabular-nums">
+                      +{rule.amountAc} AC
+                    </span>
                   </div>
-                  <span className="font-mono font-bold text-[#B45309] dark:text-amber-400 shrink-0 tabular-nums">
-                    +{rule.amountAc} AC
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
-            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Parrainage anti-fraude ({AEHS_REFERRAL_POLICY.levels} niveaux fixes, à l’activation)
-            </div>
-            <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-              <strong>0 AC à l’inscription.</strong> Primes fixes pédagogiques uniquement (gelées{' '}
-              {AEHS_REFERRAL_POLICY.freezeDays} jours) :{' '}
-              <strong>{AEHS_REFERRAL_POLICY.coinsPerQualifiedInvite} AC au niveau 1</strong> (filleul direct) et{' '}
-              <strong>{AEHS_REFERRAL_POLICY.level2CoinsPerQualifiedInvite} AC au niveau 2</strong> (indirect),
-              chaque fois après preuve réelle ({AEHS_REFERRAL_POLICY.requiredSessions} séances sur{' '}
-              {AEHS_REFERRAL_POLICY.requiredDistinctDays} jours distincts, examen inédit ≥{' '}
-              {AEHS_REFERRAL_POLICY.requiredUnseenExamScorePct} % et révision différée).
-            </p>
-            <div className="text-[11px] font-mono text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-              Plafonds cumulés : {AEHS_REFERRAL_POLICY.maxQualifiedPerMonth}/mois ·{' '}
-              {AEHS_REFERRAL_POLICY.maxCoinsPerMonth} AC/mois ·{' '}
-              {AEHS_REFERRAL_POLICY.maxCoinsPerYear} AC/an
-            </div>
-            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-              Aucune commission en % sur les gains futurs, aucun paiement pour participer. Le partage d’un Wi-Fi scolaire ou familial n’entraîne jamais de blocage automatique. Revue juridique locale obligatoire avant toute conversion monétaire.
+            <div className="p-3.5 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] space-y-2">
+              <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                Interne · Parrainage ({AEHS_REFERRAL_POLICY.levels} niveaux fixes, à l’activation)
+              </div>
+              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                <strong>0 AC à l’inscription.</strong> Primes fixes pédagogiques uniquement (gelées{' '}
+                {AEHS_REFERRAL_POLICY.freezeDays} jours) :{' '}
+                <strong>{AEHS_REFERRAL_POLICY.coinsPerQualifiedInvite} AC au niveau 1</strong> et{' '}
+                <strong>{AEHS_REFERRAL_POLICY.level2CoinsPerQualifiedInvite} AC au niveau 2</strong>,
+                après preuve réelle ({AEHS_REFERRAL_POLICY.requiredSessions} séances sur{' '}
+                {AEHS_REFERRAL_POLICY.requiredDistinctDays} jours distincts, examen inédit ≥{' '}
+                {AEHS_REFERRAL_POLICY.requiredUnseenExamScorePct} % et révision différée).
+              </p>
+              <div className="text-[11px] font-mono text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+                Plafonds : {AEHS_REFERRAL_POLICY.maxQualifiedPerMonth}/mois ·{' '}
+                {AEHS_REFERRAL_POLICY.maxCoinsPerMonth} AC/mois ·{' '}
+                {AEHS_REFERRAL_POLICY.maxCoinsPerYear} AC/an
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <ReferralPanel
           learnerName={life.learnerName || 'Apprenant'}
@@ -1303,7 +1304,14 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         </div>
       </section>
 
-      {activeMockExam && (
+      {activeMockExam &&
+        checkStageThresholdAccess(
+          activeMockExam.minStageOrder,
+          activeMockExam.code,
+          life,
+          currentStage,
+          false
+        ).allowed && (
         <RdcMockExamModal
           exam={activeMockExam}
           learnerName={life.learnerName || 'Candidat'}

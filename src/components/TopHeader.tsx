@@ -4,6 +4,7 @@ import {
   BookOpen,
   Camera,
   Compass,
+  Globe,
   Home,
   LayoutGrid,
   Library,
@@ -36,6 +37,7 @@ interface TopHeaderProps {
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
   onOpenProfileModal: () => void;
+  onOpenSocialMedia?: () => void;
   onOpenAccessibility: () => void;
   onToggleTheme: () => void;
   onLinkGoogle: () => void;
@@ -72,12 +74,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenSearch,
   onOpenNotifications,
   onOpenProfileModal,
+  onOpenSocialMedia,
   onOpenAccessibility,
   onToggleTheme,
   onLinkGoogle,
   onSignOut,
   onNavigateHome,
-  isFounder = false,
   canAccessAdminDashboard = false,
   onOpenAdminDashboard,
   onOpenVisionModal,
@@ -99,19 +101,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     { kind: 'modal', modal: 'vision_ia' },
     life,
     resolvedStage,
-    { founderUnlimited: isFounder }
+    { founderUnlimited: false }
   );
   const coworkingAccess = checkServiceAccess(
     { kind: 'modal', modal: 'coworking_study' },
     life,
     resolvedStage,
-    { founderUnlimited: isFounder }
+    { founderUnlimited: false }
   );
   const directorAccess = checkServiceAccess(
     { kind: 'modal', modal: 'director' },
     life,
     resolvedStage,
-    { founderUnlimited: isFounder }
+    { founderUnlimited: false }
   );
 
   useEffect(() => {
@@ -145,14 +147,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 {currentStageTitle}
               </span>
             </div>
-            {isFounder && (
-              <span
-                title={t.founderBadge}
-                className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#0F4C81]/10 dark:bg-[#38BDF8]/15 text-[#0F4C81] dark:text-[#38BDF8] border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0"
-              >
-                {t.founderBadge}
-              </span>
-            )}
           </button>
 
           <button
@@ -226,6 +220,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             >
               <ShieldCheck className="w-4 h-4" />
               <span className="hidden xl:inline">{t.governanceLabel}</span>
+            </button>
+          )}
+
+          {onOpenSocialMedia && (
+            <button
+              type="button"
+              onClick={onOpenSocialMedia}
+              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Ouvrir Social Media AEHS"
+              title="Social Media AEHS"
+            >
+              <Globe className="w-4 h-4" />
             </button>
           )}
 

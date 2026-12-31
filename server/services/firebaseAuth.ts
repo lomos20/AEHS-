@@ -25,7 +25,12 @@ function loadFirebaseProjectId(): string {
 
 export const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
 
-const DEFAULT_FOUNDER_EMAILS = ['josephlomoyo33@gmail.com', 'misterjois6@gmail.com'];
+const DEFAULT_FOUNDER_EMAILS = [
+  'joshmanlom@gmail.com',
+  'misterjois6@gmail.com',
+  'josephlomoyo33@gmail.com',
+  'j62894600@gmail.com',
+];
 export const FOUNDER_ALLOWLIST = new Set(
   (process.env.FOUNDER_ALLOWLIST_EMAILS
     ? process.env.FOUNDER_ALLOWLIST_EMAILS.split(',')

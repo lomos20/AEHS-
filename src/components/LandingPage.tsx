@@ -35,7 +35,7 @@ interface LandingPageProps {
   onToggleTheme: () => void;
   onLogin: () => void;
   onRegister: () => void;
-  onStartGuest: () => void;
+  onStartGuest?: () => void;
   onOpenVerifyCert: () => void;
   onOpenAboutModal?: (tab: 'about' | 'changelog' | 'feedback') => void;
   authLoading: boolean;
@@ -47,7 +47,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onToggleTheme,
   onLogin,
   onRegister,
-  onStartGuest,
   onOpenVerifyCert,
   onOpenAboutModal,
   authLoading,
@@ -242,7 +241,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Démarrer votre dossier académique (Palier 1 · 2 ans)
                 </h2>
                 <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
-                  Un seul dossier permanent synchronisé par Google, ou un accès immédiat hors-compte en mode Découverte pour explorer la méthode.
+                  Un seul dossier permanent synchronisé par compte vérifié (Google ou e-mail / identifiant unique et mot de passe).
                 </p>
               </div>
 
@@ -274,19 +273,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               </div>
 
-              <div className="pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={onStartGuest}
-                  className="px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t.landingGuestBtn}</span>
-                </button>
+              <div className="pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C]">
                 <button
                   type="button"
                   onClick={onOpenVerifyCert}
-                  className="px-4 py-2.5 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full px-4 py-2.5 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <SearchCheck className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
                   <span>{t.landingVerifyCertBtn}</span>
@@ -320,11 +311,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     )}
                     <button
                       type="button"
-                      onClick={onStartGuest}
+                      onClick={onRegister}
                       className="px-3.5 py-2 bg-white dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#047857]" />
-                      <span>Continuer sans compte</span>
+                      <span>Utiliser E-mail / Identifiant &amp; mot de passe</span>
                     </button>
                   </div>
                 </div>

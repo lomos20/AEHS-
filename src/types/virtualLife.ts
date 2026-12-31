@@ -179,9 +179,13 @@ export interface VirtualLifeState {
   username?: string;
   birthDate?: string;
   realAgeYears?: number;
+  registrationAgeYears?: number;
   isMinorProtected?: boolean;
   bio: string;
   photoUrl: string;
+  coverPhotoUrl?: string;
+  coverTheme?: string;
+  school?: string;
   headline: string;
   location: string;
   linkedinUrl: string;
@@ -230,6 +234,15 @@ export interface VirtualLifeState {
   weeklyQuizzesCompleted: number;
   weeklyQuizHistory: WeeklyQuizResultItem[];
   xpPoints?: number;
+  xpPenaltyLog?: Array<{
+    id: string;
+    reasonCode: string;
+    label: string;
+    amountXp: number;
+    detail: string;
+    createdAtIso: string;
+  }>;
+  lastXpPenaltyDayKey?: string;
   activeDateKeys?: string[];
   skillSuccessDates?: Record<string, string[]>;
   weeklyQuestStats?: WeeklyQuestStats;

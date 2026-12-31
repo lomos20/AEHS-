@@ -35,6 +35,11 @@ import {
   consumeGoogleRedirectResult,
   isRunningInIframe,
   signOutUser,
+  signUpWithEmailPassword,
+  signInWithEmailPassword,
+  requestPasswordResetEmail,
+  parseEmailPasswordAuthError,
+  sanitizeUsername,
   loadCloudLife,
   createCloudLife,
   updateCloudLifeFields,
@@ -57,6 +62,11 @@ import {
   defaultReputationIndices,
   AEHS_SCRATCH_VERSION,
 } from './firebase';
+import {
+  applyXpPenalty,
+  computeExamFailurePenalty,
+  evaluateDailyXpDecay,
+} from './engine/xpPenaltyEngine';
 import { createEnterpriseFromTemplate } from './data/enterpriseTemplates';
 const LandingPage = React.lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
 const OnboardingScreen = React.lazy(() => import('./components/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
@@ -103,6 +113,13 @@ const DesktopSidebar = React.lazy(() => import('./components/DesktopSidebar').th
 const GlobalSearch = React.lazy(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })));
 const NotificationCenter = React.lazy(() => import('./components/NotificationCenter').then((m) => ({ default: m.NotificationCenter })));
 import type { AcademicNotificationItem } from './components/NotificationCenter';
+import {
+  loadNotificationState,
+  loadStoredInboxEvents,
+  saveNotificationState,
+  type PersistedNotificationState,
+  type StoredInboxEvent,
+} from './utils/notificationInbox';
 const HomeDashboard = React.lazy(() => import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
 const StudyHubView = React.lazy(() => import('./components/StudyHubView').then((m) => ({ default: m.StudyHubView })));
 const ChallengesHub = React.lazy(() => import('./components/ChallengesHub').then((m) => ({ default: m.ChallengesHub })));
@@ -112,6 +129,7 @@ const AiCoachTab = React.lazy(() => import('./components/AiCoachTab').then((m) =
 const StageTransitionExam = React.lazy(() => import('./components/StageTransitionExam').then((m) => ({ default: m.StageTransitionExam })));
 const InternshipsHub = React.lazy(() => import('./components/InternshipsHub').then((m) => ({ default: m.InternshipsHub })));
 const ProfileModal = React.lazy(() => import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })));
+const SocialMediaHub = React.lazy(() => import('./components/SocialMediaHub').then((m) => ({ default: m.SocialMediaHub })));
 const LiveJuryModal = React.lazy(() => import('./components/LiveJuryModal').then((m) => ({ default: m.LiveJuryModal })));
 const SpacedRepetitionModal = React.lazy(() => import('./components/SpacedRepetitionModal').then((m) => ({ default: m.SpacedRepetitionModal })));
 const EnterpriseSimulator = React.lazy(() => import('./components/EnterpriseSimulator').then((m) => ({ default: m.EnterpriseSimulator })));
@@ -174,8 +192,6 @@ import { Calendar, Sparkles, CheckCircle2, ChevronRight, X } from 'lucide-react'
 
 const STORAGE_KEY_PREFIX = 'aehs_virtual_life_v3_';
 const THEME_STORAGE_KEY = 'aehs_theme_v1';
-const GUEST_STORAGE_KEY = 'aehs_virtual_life_guest_v1';
-const GUEST_MODE_KEY = 'aehs_is_guest_mode_v1';
 const GUIDED_TOUR_DONE_KEY = 'aehs_guided_tour_done_v1';
 
 function createInitialLife(
@@ -200,9 +216,13 @@ function createInitialLife(
     username: isMinor ? '' : (profileMeta?.username || ''),
     birthDate: profileMeta?.birthDate || '',
     realAgeYears: profileMeta?.realAgeYears ?? enforcedStartAge,
+    registrationAgeYears: profileMeta?.realAgeYears ?? enforcedStartAge,
     isMinorProtected: isMinor,
     bio: bio.trim().slice(0, 400),
     photoUrl: '',
+    coverPhotoUrl: '',
+    coverTheme: 'cobalt',
+    school: '',
     headline: '',
     location: 'Kinshasa, RDC',
     linkedinUrl: '',
@@ -399,18 +419,13 @@ export default function App() {
   const [entitlementsLoading, setEntitlementsLoading] = useState(false);
   const [entitlementsError, setEntitlementsError] = useState<string | null>(null);
   const entitlementsReqIdRef = useRef(0);
-  const founderUnlimited = serverEntitlements.isFounder;
+  // Tous les comptes suivent exactement les mêmes verrous, paliers et règles.
+  // Seul le plafond d'encaissement XP/Coins est levé côté serveur pour les 4 comptes autorisés.
+  const founderUnlimited = false;
   const [authInitializing, setAuthInitializing] = useState(true);
   const [authIntent, setAuthIntent] = useState<'login' | 'register' | null>(null);
   const authIntentRef = useRef<'login' | 'register' | null>(null);
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
-  const [isGuestMode, setIsGuestMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(GUEST_MODE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -433,7 +448,48 @@ export default function App() {
   const [courseInitialTab, setCourseInitialTab] = useState<'plan' | 'cours'>('plan');
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifState, setNotifState] = useState<PersistedNotificationState>(() =>
+    loadNotificationState(null)
+  );
+  const [storedInboxEvents, setStoredInboxEvents] = useState<StoredInboxEvent[]>(() =>
+    loadStoredInboxEvents(null)
+  );
+  useEffect(() => {
+    const uidKey = firebaseUser?.uid || null;
+    setNotifState(loadNotificationState(uidKey));
+    setStoredInboxEvents(loadStoredInboxEvents(uidKey));
+  }, [firebaseUser?.uid]);
+  const handleMarkNotifRead = (id: string) => {
+    setNotifState((prev) => {
+      if (prev.readIds.includes(id)) return prev;
+      const next = { ...prev, readIds: [...prev.readIds, id] };
+      saveNotificationState(next, firebaseUser?.uid || null);
+      return next;
+    });
+  };
+  const handleMarkAllNotifRead = (ids: string[]) => {
+    setNotifState((prev) => {
+      const next = { ...prev, readIds: Array.from(new Set([...prev.readIds, ...ids])) };
+      saveNotificationState(next, firebaseUser?.uid || null);
+      return next;
+    });
+  };
+  const handleDismissNotif = (id: string) => {
+    setNotifState((prev) => {
+      const next = {
+        ...prev,
+        readIds: prev.readIds.includes(id) ? prev.readIds : [...prev.readIds, id],
+        dismissedIds: prev.dismissedIds.includes(id) ? prev.dismissedIds : [...prev.dismissedIds, id],
+      };
+      saveNotificationState(next, firebaseUser?.uid || null);
+      return next;
+    });
+  };
+  const handleRefreshNotifInbox = () => {
+    setStoredInboxEvents(loadStoredInboxEvents(firebaseUser?.uid || null));
+  };
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSocialMediaOpen, setIsSocialMediaOpen] = useState(false);
   const [isExamOpen, setIsExamOpen] = useState(false);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const [isWeeklyQuizOpen, setIsWeeklyQuizOpen] = useState(false);
@@ -600,32 +656,29 @@ export default function App() {
 
   const resolveAuthenticatedUser = async (user: User, triggeredByUserAction = false) => {
     setCloudLoadError(null);
-    const wasGuestActive = (() => {
-      try {
-        return localStorage.getItem(GUEST_MODE_KEY) === 'true';
-      } catch {
-        return false;
-      }
-    })();
-    setIsGuestMode(false);
-    try {
-      localStorage.removeItem(GUEST_MODE_KEY);
-    } catch {}
     const userCacheKey = `${STORAGE_KEY_PREFIX}${user.uid}`;
     try {
       const cloudLife = await loadCloudLife(user.uid);
       if (cloudLife) {
-        setLife(cloudLife);
-        setViewingStageId(cloudLife.currentStageId);
-        if (cloudLife.themePreference === 'dark' || cloudLife.themePreference === 'light') {
-          setTheme(cloudLife.themePreference);
+        const decayed = evaluateDailyXpDecay(cloudLife);
+        const resolvedLife = decayed.nextLife;
+        setLife(resolvedLife);
+        setViewingStageId(resolvedLife.currentStageId);
+        if (resolvedLife.themePreference === 'dark' || resolvedLife.themePreference === 'light') {
+          setTheme(resolvedLife.themePreference);
         }
-        try {
-          localStorage.removeItem(GUEST_STORAGE_KEY);
-        } catch {}
-        if (authIntentRef.current === 'register') {
+        if (decayed.events.length > 0) {
+          updateCloudLifeFields(user.uid, {
+            xpPoints: resolvedLife.xpPoints,
+            xpPenaltyLog: resolvedLife.xpPenaltyLog,
+            lastXpPenaltyDayKey: resolvedLife.lastXpPenaltyDayKey,
+            journal: resolvedLife.journal,
+          }).catch(() => {});
+          const totalLost = decayed.events.reduce((s, e) => s + e.amountXp, 0);
+          setSyncNotice(`Déduction d’XP appliquée (${totalLost} XP) : consultez Social Media → Concours & Règles XP.`);
+        } else if (authIntentRef.current === 'register') {
           setSyncNotice(
-            `Bon retour, ${cloudLife.learnerName} ! Votre compte AEHS à vie existait déjà — votre progression a été restaurée automatiquement.`
+            `Bon retour, ${resolvedLife.learnerName} ! Votre compte AEHS à vie existait déjà — votre progression a été restaurée automatiquement.`
           );
         } else {
           setSyncNotice(null);
@@ -634,9 +687,7 @@ export default function App() {
       } else {
         let cached: VirtualLifeState | null = null;
         try {
-          const raw =
-            localStorage.getItem(userCacheKey) ||
-            (wasGuestActive ? localStorage.getItem(GUEST_STORAGE_KEY) : null);
+          const raw = localStorage.getItem(userCacheKey);
           if (raw) cached = JSON.parse(raw);
         } catch {}
 
@@ -653,9 +704,6 @@ export default function App() {
               return;
             }
           }
-          try {
-            localStorage.removeItem(GUEST_STORAGE_KEY);
-          } catch {}
           setLife(normalized);
           setViewingStageId(normalized.currentStageId);
           setViewState('app');
@@ -831,21 +879,6 @@ export default function App() {
         setEntitlementsLoading(false);
         setEntitlementsError(null);
         setCloudLoadError(null);
-        // No user logged in: check if guest mode was active with saved life
-        try {
-          const isGuest = localStorage.getItem(GUEST_MODE_KEY) === 'true';
-          const guestRaw = localStorage.getItem(GUEST_STORAGE_KEY);
-          if (isGuest && guestRaw && !isAdminUrlActive()) {
-            const parsed = normalizeLocalLife(JSON.parse(guestRaw) as VirtualLifeState);
-            setLife(parsed);
-            setViewingStageId(parsed.currentStageId);
-            setIsGuestMode(true);
-            setViewState('app');
-            setAuthInitializing(false);
-            return;
-          }
-        } catch {}
-
         setLife(null);
         setActiveCourse(null);
         setViewState('landing');
@@ -865,13 +898,9 @@ export default function App() {
   }, [life?.currentStageId]);
 
   useEffect(() => {
-    if (!life) return;
+    if (!life || !firebaseUser?.uid) return;
     try {
-      if (firebaseUser?.uid) {
-        localStorage.setItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`, JSON.stringify(life));
-      } else {
-        localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(life));
-      }
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`, JSON.stringify(life));
     } catch {}
   }, [life, firebaseUser?.uid]);
 
@@ -953,15 +982,7 @@ export default function App() {
   }, [firebaseUser?.uid]);
 
   useEffect(() => {
-    if (
-      !life ||
-      !isLeaderboardAllowedForStage(life.currentStageId, life.isMinorProtected) ||
-      !firebaseUser?.uid ||
-      !firebaseUser.emailVerified ||
-      !life.leaderboardOptIn
-    ) {
-      return;
-    }
+    if (!life || !firebaseUser?.uid) return;
     const stageObj =
       ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
     const hours = ACADEMIC_STAGES.reduce(
@@ -987,26 +1008,98 @@ export default function App() {
           (life.weeklyQuizzesCompleted || 0) * 90
       )
     );
-    syncLeaderboardEntry(firebaseUser.uid, true, {
-      displayName: life.learnerName,
-      photoUrl: life.photoUrl,
-      currentStageTitle: stageObj.title,
-      stageOrder: stageObj.order,
-      totalHours: hours,
-      juriesPassed: life.passedJuryStageIds.length,
-      weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
-      lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
-      meritScore,
-    }).catch(() => {});
+
+    if (
+      isLeaderboardAllowedForStage(life.currentStageId, life.isMinorProtected) &&
+      firebaseUser.emailVerified &&
+      life.leaderboardOptIn
+    ) {
+      syncLeaderboardEntry(firebaseUser.uid, true, {
+        displayName: life.learnerName,
+        photoUrl: life.photoUrl,
+        currentStageTitle: stageObj.title,
+        stageOrder: stageObj.order,
+        totalHours: hours,
+        juriesPassed: life.passedJuryStageIds.length,
+        weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
+        lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
+        meritScore,
+      }).catch(() => {});
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = await requestFreshIdToken(false);
+        if (!token) return;
+        const avgSkill = Math.round(
+          ((life.skills.langage || 0) +
+            (life.skills.logique || 0) +
+            (life.skills.economie || 0) +
+            (life.skills.social || 0)) /
+            4
+        );
+        const memoryPct = Math.min(100, Math.round((life.weeklyQuizzesCompleted || 0) * 12 + avgSkill * 0.4));
+        const applyPct = Math.min(
+          100,
+          Math.round(
+            (life.completedPracticeIds.length * 8 + life.completedWorkshopIds.length * 12 + avgSkill * 0.35)
+          )
+        );
+        const perfectPct = Math.min(
+          100,
+          Math.round((life.passedJuryStageIds.length * 15 + (life.eloquencePassedModes?.length || 0) * 12 + avgSkill * 0.4))
+        );
+        const bestQuizPct = (life.weeklyQuizHistory || []).reduce(
+          (mx, q) => Math.max(mx, Number((q as { scorePct?: number }).scorePct) || 0),
+          0
+        );
+        const bestIqScore = Math.max(
+          life.initialDiagnosticScore ? Math.round(70 + life.initialDiagnosticScore * 0.65) : 0,
+          bestQuizPct > 0 ? Math.round(70 + bestQuizPct * 0.65) : 0
+        );
+        await fetch('/api/social/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            displayName: life.learnerName,
+            username: life.username || '',
+            photoUrl: life.photoUrl || '',
+            coverTheme: life.coverTheme || 'cobalt',
+            stageOrder: stageObj.order,
+            stageTitle: stageObj.title,
+            registrationAgeYears: life.registrationAgeYears ?? life.realAgeYears ?? null,
+            xpTotal: Math.max(0, Math.round(life.xpPoints || 0)),
+            studySecondsTotal: Math.round(hours * 3600),
+            bestIqScore,
+            referralCount: 0,
+            masteryScore: avgSkill,
+            memoryScore: memoryPct,
+            applyScore: applyPct,
+            perfectScore: perfectPct,
+            completedCoursesCount: life.completedCourseIds.length,
+            completedSessionsCount: life.completedSessionIds.length,
+            passedJuriesCount: life.passedJuryStageIds.length,
+            leaderboardOptIn: Boolean(life.leaderboardOptIn && !life.isMinorProtected),
+          }),
+        });
+      } catch {}
+    }, 1500);
+    return () => window.clearTimeout(timer);
   }, [
     firebaseUser?.uid,
     firebaseUser?.emailVerified,
     life?.isMinorProtected,
     life?.leaderboardOptIn,
     life?.learnerName,
+    life?.username,
     life?.photoUrl,
+    life?.coverTheme,
     life?.currentStageId,
     life?.completedSessionIds.length,
+    life?.xpPoints,
     life?.passedJuryStageIds.length,
     life?.completedWorkshopIds.length,
     life?.eloquencePassedModes?.length,
@@ -1352,22 +1445,73 @@ export default function App() {
     }
   };
 
-  const handleStartGuestMode = () => {
-    setAuthIntent(null);
-    authIntentRef.current = null;
-    setIsGuestMode(true);
+  const resolveIdentifierToEmail = async (rawIdentifier: string): Promise<string> => {
+    const trimmed = rawIdentifier.trim().toLowerCase();
+    if (trimmed.includes('@') && !trimmed.startsWith('@')) return trimmed;
+    const resp = await fetch('/api/auth/resolve-identifier', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: trimmed }),
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || !json.email) {
+      throw new Error(json.error || 'Identifiant introuvable. Utilisez votre adresse e-mail.');
+    }
+    return String(json.email);
+  };
+
+  const handleEmailAuth = async (payload: {
+    mode: 'login' | 'register';
+    identifier: string;
+    password: string;
+  }) => {
+    setAuthLoading(true);
+    setAuthError(null);
+    setAuthIntent(payload.mode);
+    authIntentRef.current = payload.mode;
     try {
-      localStorage.setItem(GUEST_MODE_KEY, 'true');
-      const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-      if (raw) {
-        const parsed = normalizeLocalLife(JSON.parse(raw) as VirtualLifeState);
-        setLife(parsed);
-        setViewingStageId(parsed.currentStageId);
-        setViewState('app');
-        setSyncNotice('Session Découverte reprise (sauvegarde locale).');
-        return;
-      }
-    } catch {}
+      const targetEmail =
+        payload.mode === 'register'
+          ? payload.identifier.trim().toLowerCase()
+          : await resolveIdentifierToEmail(payload.identifier);
+      const user =
+        payload.mode === 'register'
+          ? await signUpWithEmailPassword(targetEmail, payload.password)
+          : await signInWithEmailPassword(targetEmail, payload.password);
+      setFirebaseUser(user);
+      await resolveAuthenticatedUser(user, true);
+    } catch (err) {
+      const msg = parseEmailPasswordAuthError(err);
+      setAuthError(msg || (err instanceof Error ? err.message : 'Erreur de connexion.'));
+      throw err;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async (
+    rawIdentifier: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const email = await resolveIdentifierToEmail(rawIdentifier);
+      await requestPasswordResetEmail(email);
+      return {
+        ok: true,
+        message: `Un lien de réinitialisation a été envoyé à ${maskEmailForDisplay(email)}. Vérifiez votre boîte mail (et les spams).`,
+      };
+    } catch (err) {
+      const msg = parseEmailPasswordAuthError(err);
+      return {
+        ok: false,
+        message: msg || (err instanceof Error ? err.message : 'Impossible d’envoyer le lien.'),
+      };
+    }
+  };
+
+  const handleOpenAuthPage = (intent: 'login' | 'register') => {
+    setAuthIntent(intent);
+    authIntentRef.current = intent;
+    setAuthError(null);
     setViewState('onboarding');
   };
 
@@ -1376,10 +1520,6 @@ export default function App() {
       if (firebaseUser?.uid) {
         localStorage.removeItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`);
       }
-      try {
-        localStorage.removeItem(GUEST_MODE_KEY);
-      } catch {}
-      setIsGuestMode(false);
       setAuthIntent(null);
       authIntentRef.current = null;
       setCloudLoadError(null);
@@ -1388,6 +1528,7 @@ export default function App() {
       setLife(null);
       setActiveCourse(null);
       setIsProfileOpen(false);
+      setIsSocialMediaOpen(false);
       setViewState('landing');
     } catch {
       setSyncNotice('Impossible de fermer la session pour le moment.');
@@ -1420,6 +1561,19 @@ export default function App() {
             ACADEMIC_STAGES[0].title,
             false
           );
+          try {
+            const token = await requestFreshIdToken(false);
+            if (token) {
+              await fetch('/api/auth/register-username', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ username: initial.username }),
+              });
+            }
+          } catch {}
         }
         const createResult = await createCloudLife(firebaseUser.uid, initial);
         if (createResult === 'already_exists') {
@@ -1461,17 +1615,7 @@ export default function App() {
         setAuthLoading(false);
       }
     } else {
-      setLife(initial);
-      setViewingStageId(initial.currentStageId);
-      setPrimaryTab('accueil');
-      setPlusService('overview');
-      setActiveCourse(null);
-      setViewState('app');
-      try {
-        localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(initial));
-        localStorage.setItem(GUEST_MODE_KEY, 'true');
-      } catch {}
-      setSyncNotice('Mode Découverte actif : votre progression est enregistrée localement.');
+      setAuthError('Connectez-vous ou créez votre compte avant de démarrer votre parcours AEHS.');
     }
   };
 
@@ -1589,9 +1733,8 @@ export default function App() {
           <LandingPage
             theme={theme}
             onToggleTheme={handleToggleTheme}
-            onLogin={() => handleGoogleSignIn('login')}
-            onRegister={() => handleGoogleSignIn('register')}
-            onStartGuest={handleStartGuestMode}
+            onLogin={() => handleOpenAuthPage('login')}
+            onRegister={() => handleOpenAuthPage('register')}
             onOpenVerifyCert={() =>
               setHonorsModal({
                 open: true,
@@ -1630,25 +1773,24 @@ export default function App() {
     );
   }
 
-  if (viewState === 'onboarding' || !life || (!firebaseUser && !isGuestMode)) {
+  if (viewState === 'onboarding' || !life || !firebaseUser) {
     return (
       <>
         <SecurityShield />
         <OfflineIndicator />
         <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’inscription..." />}>
           <OnboardingScreen
-            key={firebaseUser?.uid || 'guest_onboarding'}
+            key={firebaseUser?.uid || 'auth_onboarding'}
             initialName={firebaseUser?.displayName || ''}
             userEmail={firebaseUser?.email || null}
             authIntent={authIntent}
-            isGoogleAuthenticated={Boolean(firebaseUser && firebaseUser.emailVerified)}
-            isGuestMode={isGuestMode}
+            isGoogleAuthenticated={Boolean(firebaseUser)}
             onStartLife={handleStartLife}
             onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
+            onEmailAuth={handleEmailAuth}
+            onPasswordReset={handlePasswordReset}
             onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
-            onStartGuestMode={handleStartGuestMode}
             onBackToLanding={() => {
-              setIsGuestMode(false);
               setAuthIntent(null);
               authIntentRef.current = null;
               setAuthError(null);
@@ -1668,7 +1810,7 @@ export default function App() {
     );
   }
 
-  const isCloudSynced = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const isCloudSynced = Boolean(firebaseUser);
 
   const currentStage =
     ACADEMIC_STAGES.find((s) => s.id === life.currentStageId) || ACADEMIC_STAGES[0];
@@ -3261,15 +3403,28 @@ export default function App() {
 
   const handleUpdateProfile = async (updates: {
     learnerName: string;
+    username?: string;
     bio: string;
     photoUrl: string;
+    coverPhotoUrl?: string;
+    coverTheme?: string;
+    school?: string;
     headline: string;
     location: string;
     linkedinUrl: string;
   }) => {
     const cleanedName = updates.learnerName.trim().slice(0, 80) || life.learnerName;
+    const cleanedUsername =
+      updates.username !== undefined ? sanitizeUsername(updates.username) : life.username || '';
     const cleanedBio = updates.bio.trim().slice(0, 400);
     const cleanedPhoto = sanitizePhotoUrl(updates.photoUrl);
+    const cleanedCover =
+      updates.coverPhotoUrl !== undefined
+        ? sanitizePhotoUrl(updates.coverPhotoUrl)
+        : life.coverPhotoUrl || '';
+    const cleanedCoverTheme = updates.coverTheme || life.coverTheme || 'cobalt';
+    const cleanedSchool =
+      updates.school !== undefined ? updates.school.trim().slice(0, 100) : life.school || '';
     const cleanedHeadline = updates.headline.trim().slice(0, 120);
     const cleanedLocation = updates.location.trim().slice(0, 80);
     const cleanedLinkedin = sanitizeLinkedinUrl(updates.linkedinUrl);
@@ -3277,8 +3432,12 @@ export default function App() {
     setLife({
       ...life,
       learnerName: cleanedName,
+      username: cleanedUsername,
       bio: cleanedBio,
       photoUrl: cleanedPhoto,
+      coverPhotoUrl: cleanedCover,
+      coverTheme: cleanedCoverTheme,
+      school: cleanedSchool,
       headline: cleanedHeadline,
       location: cleanedLocation,
       linkedinUrl: cleanedLinkedin,
@@ -3286,12 +3445,32 @@ export default function App() {
 
     await safeCloudUpdate({
       learnerName: cleanedName,
+      username: cleanedUsername,
       bio: cleanedBio,
       photoUrl: cleanedPhoto,
+      coverPhotoUrl: cleanedCover,
+      coverTheme: cleanedCoverTheme,
+      school: cleanedSchool,
       headline: cleanedHeadline,
       location: cleanedLocation,
       linkedinUrl: cleanedLinkedin,
     });
+
+    if (firebaseUser?.uid && cleanedUsername && cleanedUsername.length >= 3) {
+      try {
+        const token = await requestFreshIdToken(false);
+        if (token) {
+          await fetch('/api/auth/register-username', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ username: cleanedUsername }),
+          });
+        }
+      } catch {}
+    }
   };
 
   const handleUpdateStudyCadence = async (updates: {
@@ -3860,11 +4039,23 @@ export default function App() {
     { founderUnlimited }
   );
 
-  const notifications: AcademicNotificationItem[] = [];
+  const rawNotifications: AcademicNotificationItem[] = [];
+  for (const ev of storedInboxEvents) {
+    rawNotifications.push({
+      id: ev.id,
+      level: ev.level,
+      category: ev.category,
+      title: ev.title,
+      summary: ev.summary,
+      createdAtIso: ev.createdAtIso,
+      actionLabel: ev.actionLabel,
+    });
+  }
   if (missingSessionsList.length > 0) {
-    notifications.push({
+    rawNotifications.push({
       id: 'notif_catchup',
       level: 'important',
+      category: 'progression',
       title: 'Mise à niveau académique requise',
       summary: `${missingSessionsList.length} séance${missingSessionsList.length > 1 ? 's' : ''} ajoutée${missingSessionsList.length > 1 ? 's' : ''} à vos classes ouvertes. Vos paliers validés restent 100 % acquis.`,
       actionLabel: 'Audit complet',
@@ -3878,9 +4069,10 @@ export default function App() {
     });
   }
   if (canTakePassageExam && nextStage) {
-    notifications.push({
+    rawNotifications.push({
       id: 'notif_passage_exam',
       level: 'urgent',
+      category: 'progression',
       title: `Examen de passage prêt : ${nextStage.title}`,
       summary: 'Tous vos prérequis sont validés. Passez l’examen adaptatif QI (≥ 80 %) pour monter de palier.',
       actionLabel: 'Passer l’examen',
@@ -3888,9 +4080,10 @@ export default function App() {
     });
   }
   if (weeklyQuizFeatureAllowed && isWeeklyQuizDue) {
-    notifications.push({
+    rawNotifications.push({
       id: 'notif_weekly_quiz',
       level: 'rappel',
+      category: 'rappel',
       title: 'Bilan Hebdomadaire disponible',
       summary: 'Consolidez votre mémoire cumulée sur toutes vos classes débloquées.',
       actionLabel: 'Lancer le bilan',
@@ -3898,9 +4091,10 @@ export default function App() {
     });
   }
   if (memoryFeatureAllowed && dueMemoryCount > 0) {
-    notifications.push({
+    rawNotifications.push({
       id: 'notif_memory_due',
       level: 'rappel',
+      category: 'rappel',
       title: `${dueMemoryCount} révision${dueMemoryCount > 1 ? 's' : ''} espacée${dueMemoryCount > 1 ? 's' : ''}`,
       summary: 'Vos rappels actifs programmés sont prêts pour ancrer vos notions.',
       actionLabel: 'Réviser maintenant',
@@ -3909,9 +4103,10 @@ export default function App() {
   }
   const smartReminder = buildSmartStudyReminder(life, currentStage, dueMemoryCount);
   if (smartReminder) {
-    notifications.unshift({
+    rawNotifications.unshift({
       id: smartReminder.id,
       level: smartReminder.level,
+      category: 'rappel',
       title: smartReminder.title,
       summary: smartReminder.summary,
       actionLabel: smartReminder.actionLabel,
@@ -3925,9 +4120,10 @@ export default function App() {
     });
   }
   if (!life.initialDiagnosticDone) {
-    notifications.push({
+    rawNotifications.push({
       id: 'notif_diagnostic',
       level: 'information',
+      category: 'progression',
       title: 'Test de positionnement initial (15 Q.)',
       summary: 'Évaluez vos 7 axes cognitifs pour adapter automatiquement la difficulté de vos cours.',
       actionLabel: 'Commencer le test',
@@ -3935,9 +4131,10 @@ export default function App() {
     });
   }
   if (newlyUnlockedNotice) {
-    notifications.push({
+    rawNotifications.push({
       id: `notif_compat_${newlyUnlockedNotice.id}`,
       level: 'information',
+      category: 'progression',
       title: `Opportunité débloquée : ${newlyUnlockedNotice.title}`,
       summary: newlyUnlockedNotice.humbleMessage,
       actionLabel: 'Découvrir en toute humilité',
@@ -3951,6 +4148,25 @@ export default function App() {
       },
     });
   }
+  // Surface recent real journal milestones so the notification center reflects actual activity
+  for (const entry of (life.journal || []).slice(0, 6)) {
+    rawNotifications.push({
+      id: `notif_journal_${entry.id}`,
+      level: 'information',
+      category: 'progression',
+      title: entry.stageTitle || currentStage.title,
+      summary: entry.text,
+    });
+  }
+  const dismissedSet = new Set(notifState.dismissedIds);
+  const readSet = new Set(notifState.readIds);
+  const notifications: AcademicNotificationItem[] = rawNotifications
+    .filter((item) => !dismissedSet.has(item.id))
+    .map((item) => ({
+      ...item,
+      read: readSet.has(item.id),
+    }));
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
   const challengesBadgeCount =
     (weeklyQuizFeatureAllowed && isWeeklyQuizDue ? 1 : 0) +
@@ -4213,7 +4429,7 @@ export default function App() {
           Boolean(liveJuryConfig) ||
           isEloquenceOpen
         }
-        watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS (Mode Découverte)'}`}
+        watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS'}`}
       />
       <OfflineIndicator />
       <React.Suspense fallback={null}>
@@ -4233,12 +4449,13 @@ export default function App() {
           activeTab={primaryTab}
           onSelectTab={handleSelectPrimaryTab}
           challengesBadgeCount={challengesBadgeCount}
-          unreadNotificationsCount={notifications.length}
+          unreadNotificationsCount={unreadNotificationsCount}
           isCloudSynced={isCloudSynced}
           theme={theme}
           onOpenSearch={() => setIsGlobalSearchOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onOpenProfileModal={() => setIsProfileOpen(true)}
+          onOpenSocialMedia={() => setIsSocialMediaOpen(true)}
           onOpenAccessibility={() => setIsAccessibilityOpen(true)}
           onToggleTheme={handleToggleTheme}
           onLinkGoogle={() => handleGoogleSignIn('register')}
@@ -4738,6 +4955,10 @@ export default function App() {
             uid={firebaseUser?.uid || null}
             onRequestIdToken={requestFreshIdToken}
             isMinorProtected={Boolean(life.isMinorProtected)}
+            onMarkRead={handleMarkNotifRead}
+            onMarkAllRead={handleMarkAllNotifRead}
+            onDismiss={handleDismissNotif}
+            onRefreshInbox={handleRefreshNotifInbox}
           />
         </React.Suspense>
       )}
@@ -4748,17 +4969,31 @@ export default function App() {
           <ProfileModal
             isOpen={isProfileOpen}
             onClose={() => setIsProfileOpen(false)}
-            ownerUid={firebaseUser?.uid || 'guest'}
+            ownerUid={firebaseUser.uid}
             life={life}
             totalHoursCompleted={totalHoursCompleted}
             isGoogleLinked={isCloudSynced}
             userEmail={firebaseUser?.email}
             onSignOut={handleSignOut}
             onGoogleLogin={() => handleGoogleSignIn('register')}
+            onOpenSocialMedia={() => setIsSocialMediaOpen(true)}
             onUpdateProfile={handleUpdateProfile}
             onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
             onUpdateStudyCadence={handleUpdateStudyCadence}
             onRequestIdToken={requestFreshIdToken}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Read-only AEHS Social Media Hub (AI/System feed, 8 rankings x 5 periods, contests & XP loss rules) */}
+      {isSocialMediaOpen && (
+        <React.Suspense fallback={<LoadingSkeleton label="Chargement de Social Media AEHS..." />}>
+          <SocialMediaHub
+            isOpen={isSocialMediaOpen}
+            onClose={() => setIsSocialMediaOpen(false)}
+            life={life}
+            currentStageTitle={currentStage.title}
+            onOpenChallenges={() => handleSelectPrimaryTab('defis')}
           />
         </React.Suspense>
       )}
@@ -4951,6 +5186,27 @@ export default function App() {
                 10,
                 reason
               );
+              const xpPen = computeExamFailurePenalty(scorePct);
+              if (xpPen) {
+                setLife((prev) => {
+                  if (!prev) return prev;
+                  const res = applyXpPenalty(
+                    prev,
+                    xpPen.code,
+                    `${reason} (${scorePct}%)`,
+                    xpPen.amountXp
+                  );
+                  if (res.event) {
+                    void safeCloudUpdate({
+                      xpPoints: res.nextLife.xpPoints,
+                      xpPenaltyLog: res.nextLife.xpPenaltyLog,
+                      journal: res.nextLife.journal,
+                    });
+                    setSyncNotice(`Épreuve non validée (${scorePct}%) : −${res.event.amountXp} XP.`);
+                  }
+                  return res.nextLife;
+                });
+              }
             }}
           />
         </React.Suspense>

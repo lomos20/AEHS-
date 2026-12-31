@@ -88,19 +88,19 @@ export function createEconomyAdminRouter(): express.Router {
       adminPermissions: permissions,
       mfaVerified: Boolean(superAdmin || (claims && access.canAccessAdmin)),
       recentReauthIso: mfaCheck.ok ? new Date().toISOString() : undefined,
-      unlimitedAccess: founder,
-      allStagesUnlocked: founder,
+      unlimitedAccess: false,
+      allStagesUnlocked: false,
       coinRestrictionsBypassed: founder,
       illustrativeCoinsOnly: founder,
-      subscriptionTier: founder ? 'premium' : 'gratuit',
-      hasEverSubscribed: founder,
-      blueBadgeActive: founder,
+      subscriptionTier: 'gratuit',
+      hasEverSubscribed: false,
+      blueBadgeActive: false,
       message: superAdmin
         ? 'Compte Super Administrateur vérifié côté serveur : accès au portail central d’administration et aux 10 responsabilités.'
         : teamRole
         ? `Membre d’équipe vérifié (${teamRole}) : accès administratif restreint à votre périmètre.`
         : founder
-        ? 'Compte fondateur vérifié côté serveur : accès illimité activé. Les XP/AEHS Coins reçus sont strictement illustratifs et non éligibles aux retraits financiers.'
+        ? 'Compte sans plafond XP/Coins vérifié côté serveur : aucune limite de montant XP/Coins à l’encaissement ; progression, cours et verrous identiques à tous les utilisateurs.'
         : claims
         ? 'Compte apprenant vérifié : accès strictement limité à l’espace apprenant (aucun accès administratif).'
         : 'Jeton d’authentification absent ou expiré : droits ordinaires appliqués.',
@@ -855,6 +855,12 @@ export function createEconomyAdminRouter(): express.Router {
 
     const claims = await verifyFirebaseIdToken(req);
     const founder = isVerifiedFounder(claims);
+    const rawXpUnbounded = founder
+      ? Math.max(0, Math.min(1_000_000, Math.round(Number(req.body?.xpDelta) || 0)))
+      : rawXp;
+    const requestedCoinsUnbounded = founder
+      ? Math.max(0, Math.min(1_000_000, Math.round(Number(req.body?.coinsDelta) || 0)))
+      : requestedCoins;
     const proofId = cleanString(req.body?.proofId, 120, '');
 
     const il = store.integratedLearning;
@@ -867,8 +873,15 @@ export function createEconomyAdminRouter(): express.Router {
         !proofRecord.consumedByXp
     );
 
-    // P1 : un XP de maîtrise exige une preuve pédagogique validée côté serveur
-    const verifiedXpAward = proofMatchesCaller ? Math.min(rawXp > 0 ? rawXp : 40, 250) : 0;
+    // P1 : un XP de maîtrise exige une preuve pédagogique validée côté serveur.
+    // Seuls les 4 comptes autorisés n’ont pas de plafond de quantité XP/Coins à l’encaissement.
+    const verifiedXpAward = proofMatchesCaller
+      ? founder
+        ? rawXpUnbounded > 0
+          ? rawXpUnbounded
+          : 40
+        : Math.min(rawXp > 0 ? rawXp : 40, 250)
+      : 0;
     if (proofMatchesCaller && proofRecord) {
       proofRecord.consumedByXp = true;
     }
@@ -880,13 +893,21 @@ export function createEconomyAdminRouter(): express.Router {
     const monthlyUsedPedagogical = Number(req.body?.monthlyUsedPedagogicalAc) || 0;
     const monthlyUsedReferral = Number(req.body?.monthlyUsedReferralAc) || 0;
 
-    const capResult = reconcileMonthlyAcCaps({
-      pedagogicalAcThisMonth: monthlyUsedPedagogical,
-      referralAcThisMonth: monthlyUsedReferral,
-      requestedAc: requestedCoins,
-      globalMonthlyCapAc: gov.controls.maxMonthlyPedagogicalCoins,
-      referralMonthlyCapAc: AEHS_REFERRAL_POLICY.maxCoinsPerMonth,
-    });
+    const capResult = founder
+      ? {
+          allowedAc: requestedCoinsUnbounded,
+          blockedAc: 0,
+          globalRemainingBefore: Number.MAX_SAFE_INTEGER,
+          globalRemainingAfter: Number.MAX_SAFE_INTEGER,
+          reason: 'Plafond XP/Coins levé pour ce compte autorisé (toutes les autres règles restent identiques).',
+        }
+      : reconcileMonthlyAcCaps({
+          pedagogicalAcThisMonth: monthlyUsedPedagogical,
+          referralAcThisMonth: monthlyUsedReferral,
+          requestedAc: requestedCoins,
+          globalMonthlyCapAc: gov.controls.maxMonthlyPedagogicalCoins,
+          referralMonthlyCapAc: AEHS_REFERRAL_POLICY.maxCoinsPerMonth,
+        });
 
     // P0 : gel absolu 0 AC en mode pre_monetization_frozen — AUCUNE exception fondateur
     const isFrozenMode = ECONOMY_MODE === 'pre_monetization_frozen';
@@ -934,13 +955,17 @@ export function createEconomyAdminRouter(): express.Router {
       economyMode: ECONOMY_MODE,
       coinsCredited: 0,
       xpCredited: verifiedXpAward,
+      xpCapBypassed: founder,
+      coinCapBypassed: founder,
       proofVerified: proofMatchesCaller,
       illustrativeOnly,
       financialEligible,
       capReconciliation: capResult,
       entry: ledgerEntry,
       message: proofMatchesCaller
-        ? 'Preuve pédagogique serveur validée · XP crédité · 0 AC (gel actif).'
+        ? founder
+          ? 'Preuve pédagogique serveur validée · XP crédité sans plafond · 0 AC (gel pré-monétisation actif).'
+          : 'Preuve pédagogique serveur validée · XP crédité · 0 AC (gel actif).'
         : 'Aucune preuve pédagogique serveur valide fournie · 0 XP et 0 AC crédités.',
     });
   });

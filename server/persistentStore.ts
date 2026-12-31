@@ -503,6 +503,67 @@ export interface PersistentServerStore {
     dailyAgentProposalLog: Record<string, number>;
     auditNotes: Array<{ id: string; summary: string; createdAtIso: string }>;
   };
+  socialHub: {
+    usernameEmailMap: Record<string, string>;
+    snapshotsByKey: Record<string, SocialUserSnapshot>;
+    feedHighlights: SocialFeedItem[];
+  };
+}
+
+export interface SocialPeriodMetrics {
+  xpDelta: number;
+  studySecondsDelta: number;
+  iqScore: number;
+  referralCount: number;
+  masteryScore: number;
+  memoryScore: number;
+  applyScore: number;
+  perfectScore: number;
+}
+
+export interface SocialUserSnapshot {
+  key: string;
+  displayName: string;
+  username: string;
+  photoUrl: string;
+  coverTheme: string;
+  stageOrder: number;
+  stageTitle: string;
+  registrationAgeYears: number | null;
+  xpTotal: number;
+  studySecondsTotal: number;
+  bestIqScore: number;
+  referralCount: number;
+  masteryScore: number;
+  memoryScore: number;
+  applyScore: number;
+  perfectScore: number;
+  completedCoursesCount: number;
+  completedSessionsCount: number;
+  passedJuriesCount: number;
+  leaderboardOptIn: boolean;
+  periodMetrics: Record<'12h' | '24h' | 'week' | 'month' | 'year', SocialPeriodMetrics>;
+  baselineByBucket: {
+    '12h': { bucket: string; xp: number; studySeconds: number };
+    '24h': { bucket: string; xp: number; studySeconds: number };
+    week: { bucket: string; xp: number; studySeconds: number };
+    month: { bucket: string; xp: number; studySeconds: number };
+    year: { bucket: string; xp: number; studySeconds: number };
+  };
+  updatedAtIso: string;
+}
+
+export interface SocialFeedItem {
+  id: string;
+  kind: 'record_unseen' | 'performance' | 'competition' | 'ranking_spotlight' | 'xp_rule';
+  title: string;
+  body: string;
+  badge: string;
+  actorName?: string;
+  actorUsername?: string;
+  actorStageTitle?: string;
+  metaLine?: string;
+  createdAtIso: string;
 }
 
 export interface ServerPedagogicalProofRecord {
@@ -1383,6 +1444,11 @@ export function createInitialPersistentStore(): PersistentServerStore {
         },
       ],
     },
+    socialHub: {
+      usernameEmailMap: {},
+      snapshotsByKey: {},
+      feedHighlights: [],
+    },
   };
 }
 
@@ -1710,6 +1776,19 @@ export function migrateStoreData(raw: unknown): {
         src.integratedLearning!.auditNotes.length > 0
           ? src.integratedLearning!.auditNotes
           : base.integratedLearning.auditNotes,
+    },
+    socialHub: {
+      usernameEmailMap:
+        src.socialHub?.usernameEmailMap && typeof src.socialHub.usernameEmailMap === 'object'
+          ? src.socialHub.usernameEmailMap
+          : {},
+      snapshotsByKey:
+        src.socialHub?.snapshotsByKey && typeof src.socialHub.snapshotsByKey === 'object'
+          ? src.socialHub.snapshotsByKey
+          : {},
+      feedHighlights: Array.isArray(src.socialHub?.feedHighlights)
+        ? src.socialHub!.feedHighlights.slice(0, 80)
+        : [],
     },
   };
 

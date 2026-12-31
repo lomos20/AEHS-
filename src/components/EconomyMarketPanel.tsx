@@ -80,6 +80,11 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
   const [checking, setChecking] = useState(false);
   const activeCountryRule = useMemo(() => getCountryComplianceRule(countryCode), [countryCode]);
 
+  const isInternalEconomyViewer = Boolean(
+    entitlements.isSuperAdmin || entitlements.canAccessAdminDashboard
+  );
+  const [internalOpen, setInternalOpen] = useState(false);
+
   const loadMarket = async () => {
     setLoading(true);
     setError('');
@@ -102,8 +107,9 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
   };
 
   useEffect(() => {
+    if (!isInternalEconomyViewer || !internalOpen) return;
     void loadMarket();
-  }, []);
+  }, [isInternalEconomyViewer, internalOpen]);
 
   const visibleHistory = useMemo(() => {
     if (!market) return [];
@@ -246,8 +252,50 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
     return Math.max(1, ...visibleHistory.map((p) => Math.max(p.inflowsUsd, p.outflowsUsd)));
   }, [visibleHistory]);
 
+  if (!isInternalEconomyViewer) {
+    return (
+      <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-4 flex items-start gap-3 text-xs">
+        <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-4 h-4" />
+        </span>
+        <div className="space-y-1">
+          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            Phase de préparation — aucune transaction financière active
+          </div>
+          <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+            L’accès aux cours, exercices, simulateurs pratiques et examens reste <strong>100 % gratuit</strong>.
+            Les AEHS Coins restent gelés à <strong>0 AC</strong> jusqu’à l’ouverture officielle et juridique du programme.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
+      <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-300/70 dark:border-indigo-700/60 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-bold text-indigo-900 dark:text-indigo-200">
+              Espace interne Fondateur / Admin (masqué aux élèves)
+            </div>
+            <p className="text-indigo-800/90 dark:text-indigo-300/90 leading-snug">
+              Le capital de lancement, la réserve (Rm), les projections 6 mois et le simulateur de retrait ne sont jamais visibles par les apprenants.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setInternalOpen((v) => !v)}
+          className="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] cursor-pointer shrink-0"
+        >
+          {internalOpen ? 'Masquer les outils internes' : 'Ouvrir trésorerie & simulation'}
+        </button>
+      </div>
+
+      {!internalOpen ? null : (
+      <div className="space-y-4">
       {/* Founder Server-Verified Banner (only if verified by server) */}
       {entitlements.isFounder && (
         <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-300 dark:border-indigo-700 p-3.5 flex flex-wrap items-start justify-between gap-2 text-xs">
@@ -255,12 +303,11 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
             <Crown className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <div className="font-bold text-indigo-900 dark:text-indigo-200">
-                Statut Fondateur vérifié côté serveur · Accès illimité actif
+                Statut Fondateur vérifié côté serveur · Outils de simulation uniquement
               </div>
               <p className="text-indigo-800/90 dark:text-indigo-300/90 leading-relaxed">
-                Tous les 16 paliers, fonctionnalités et outils avancés sont débloqués sans condition.
-                Les XP et AEHS Coins reçus restent strictement <strong>illustratifs</strong> et ne sont
-                jamais comptabilisés comme récompenses financières éligibles aux retraits.
+                En phase pré-monétisation, les AEHS Coins restent strictement gelés à <strong>0 AC</strong> sans exception.
+                Toutes les données financières ci-dessous sont réservées au pilotage interne.
               </p>
             </div>
           </div>
@@ -1031,6 +1078,8 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
           ))}
         </ul>
       </div>
+      </div>
+      )}
     </div>
   );
 };

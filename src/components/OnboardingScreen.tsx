@@ -48,6 +48,12 @@ interface OnboardingScreenProps {
     }
   ) => Promise<void> | void;
   onGoogleLogin: (intent?: 'login' | 'register') => void;
+  onEmailAuth?: (payload: {
+    mode: 'login' | 'register';
+    identifier: string;
+    password: string;
+  }) => Promise<void> | void;
+  onPasswordReset?: (identifier: string) => Promise<{ ok: boolean; message: string }>;
   onSwitchGoogleAccount?: () => void;
   onStartGuestMode?: () => void;
   onBackToLanding?: () => void;
@@ -62,21 +68,28 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   userEmail = null,
   authIntent = null,
   isGoogleAuthenticated,
-  isGuestMode = false,
   onStartLife,
   onGoogleLogin,
+  onEmailAuth,
+  onPasswordReset,
   onSwitchGoogleAccount,
-  onStartGuestMode,
   onBackToLanding,
   authLoading = false,
   authError = null,
   theme = 'light',
   onToggleTheme,
 }) => {
-  const [name, setName] = useState(initialName || (isGuestMode ? 'Apprenant Invité' : ''));
+  const [name, setName] = useState(initialName || '');
   const [bio, setBio] = useState('');
   const [birthDate, setBirthDate] = useState('2004-01-15');
   const [username, setUsername] = useState('');
+  const [authTab, setAuthTab] = useState<'login' | 'register' | 'reset'>(
+    authIntent === 'register' ? 'register' : 'login'
+  );
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [localAuthMsg, setLocalAuthMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [hasManuallyCustomizedUsername, setHasManuallyCustomizedUsername] = useState(false);
   const [usernameCheck, setUsernameCheck] = useState<{
     checking: boolean;
@@ -97,7 +110,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const computedRealAge = computeAgeFromBirthDate(birthDate) ?? 18;
   const isMinorProtected = computedRealAge <= 12;
 
-  const canSubmit = isGoogleAuthenticated || isGuestMode;
+  const canSubmit = isGoogleAuthenticated;
 
   useEffect(() => {
     if (isMinorProtected) return;
@@ -183,7 +196,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
     e.preventDefault();
     if (!canSubmit || submitting || authLoading) return;
     if (computedRealAge < 18 && !parentalConsent) return;
-    const cleaned = name.trim() || (isGuestMode ? 'Apprenant Invité' : 'Jeune Apprenant');
+    const cleaned = name.trim() || 'Apprenant AEHS';
     const finalUsername = isMinorProtected
       ? ''
       : sanitizeUsername(username || generateUsernameSuggestions(cleaned)[0] || 'apprenant');
@@ -227,9 +240,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 <Sprout className="w-4 h-4 shrink-0" />
                 <span>
                   {isGoogleAuthenticated
-                    ? 'Compte Google vérifié · Inscription unique en 1re Année Maternelle'
-                    : isGuestMode
-                    ? 'Mode Découverte · Session locale en 1re Année Maternelle'
+                    ? 'Compte vérifié · Inscription unique en 1re Année Maternelle'
                     : 'Atelier AEHS · Connexion ou Inscription unique'}
                 </span>
               </div>
@@ -248,78 +259,188 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
           {!canSubmit ? (
             <div className="space-y-4 bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 sm:p-6">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">
-                    Connexion ou Inscription unique avec Google
-                  </div>
-                  <p className="text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
-                    Si vous avez déjà un compte sur un autre appareil, utilisez <strong>Se connecter</strong> avec la même adresse Google pour retrouver votre progression. Sinon, inscrivez-vous une seule fois.
-                  </p>
-                </div>
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C]">
+                {(
+                  [
+                    { id: 'login', label: 'Connexion' },
+                    { id: 'register', label: 'Inscription' },
+                    { id: 'reset', label: 'Oublié ?' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setAuthTab(item.id);
+                      setLocalAuthMsg(null);
+                    }}
+                    className={`py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                      authTab === item.id
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B]'
+                        : 'text-[#475467] dark:text-[#94A3B8]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
 
-              {authError && (
-                <div className="p-3.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl space-y-2">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-red-800 dark:text-red-300 font-medium leading-relaxed">
-                      {authError}
-                    </p>
-                  </div>
-                  {inIframe && !isNativeApp && (
-                    <a
-                      href={directAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-700 hover:bg-red-800 text-white rounded-lg text-xs font-semibold"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Ouvrir en plein écran</span>
-                    </a>
+              {(authError || localAuthMsg) && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-medium leading-relaxed flex items-start gap-2 ${
+                    localAuthMsg?.type === 'ok'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300'
+                  }`}
+                >
+                  {localAuthMsg?.type === 'ok' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
                   )}
+                  <div className="space-y-1.5">
+                    <p>{localAuthMsg?.text || authError}</p>
+                    {authError && inIframe && !isNativeApp && (
+                      <a
+                        href={directAppUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-700 hover:bg-red-800 text-white rounded-lg text-[11px] font-semibold"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Ouvrir en plein écran</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               )}
 
-              <div className="space-y-2.5">
+              {onEmailAuth && (
+                <form
+                  className="space-y-3"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setLocalAuthMsg(null);
+                    const idClean = identifier.trim();
+                    if (!idClean) {
+                      setLocalAuthMsg({ type: 'err', text: 'Entrez votre adresse e-mail ou identifiant unique.' });
+                      return;
+                    }
+                    if (authTab === 'reset') {
+                      if (!onPasswordReset) return;
+                      const res = await onPasswordReset(idClean);
+                      setLocalAuthMsg({ type: res.ok ? 'ok' : 'err', text: res.message });
+                      return;
+                    }
+                    if (password.length < 6) {
+                      setLocalAuthMsg({ type: 'err', text: 'Mot de passe requis (minimum 6 caractères).' });
+                      return;
+                    }
+                    if (authTab === 'register' && password !== passwordConfirm) {
+                      setLocalAuthMsg({ type: 'err', text: 'Les deux mots de passe ne correspondent pas.' });
+                      return;
+                    }
+                    await onEmailAuth({ mode: authTab, identifier: idClean, password });
+                  }}
+                >
+                  <div className="space-y-1">
+                    <label htmlFor="auth-identifier" className="block text-[11px] font-bold text-[#101828] dark:text-[#F1F5F9]">
+                      {authTab === 'register'
+                        ? 'Adresse e-mail'
+                        : 'Adresse e-mail ou @identifiant unique'}
+                    </label>
+                    <input
+                      id="auth-identifier"
+                      type={authTab === 'register' ? 'email' : 'text'}
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder={authTab === 'register' ? 'exemple@gmail.com' : 'exemple@gmail.com ou @identifiant'}
+                      autoComplete="username"
+                      required
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl text-[#101828] dark:text-[#F1F5F9]"
+                    />
+                  </div>
+
+                  {authTab !== 'reset' && (
+                    <div className="space-y-1">
+                      <label htmlFor="auth-password" className="block text-[11px] font-bold text-[#101828] dark:text-[#F1F5F9]">
+                        Mot de passe
+                      </label>
+                      <input
+                        id="auth-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Minimum 6 caractères"
+                        autoComplete={authTab === 'register' ? 'new-password' : 'current-password'}
+                        required
+                        className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl text-[#101828] dark:text-[#F1F5F9]"
+                      />
+                    </div>
+                  )}
+
+                  {authTab === 'register' && (
+                    <div className="space-y-1">
+                      <label htmlFor="auth-password-confirm" className="block text-[11px] font-bold text-[#101828] dark:text-[#F1F5F9]">
+                        Confirmer le mot de passe
+                      </label>
+                      <input
+                        id="auth-password-confirm"
+                        type="password"
+                        value={passwordConfirm}
+                        onChange={(e) => setPasswordConfirm(e.target.value)}
+                        placeholder="Répétez le mot de passe"
+                        autoComplete="new-password"
+                        required
+                        className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl text-[#101828] dark:text-[#F1F5F9]"
+                      />
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full py-3 px-5 bg-[#0F4C81] hover:bg-[#0B3A63] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Lock className="w-4 h-4" />
+                    <span>
+                      {authLoading
+                        ? 'Vérification...'
+                        : authTab === 'login'
+                        ? 'Se connecter'
+                        : authTab === 'register'
+                        ? 'Créer mon compte'
+                        : 'Envoyer le lien de récupération'}
+                    </span>
+                  </button>
+                </form>
+              )}
+
+              <div className="relative py-1 text-center text-[11px] text-[#64748B]">
+                <span className="px-2 bg-[#F7F8FA] dark:bg-[#182235] relative z-10">ou continuer avec</span>
+                <div className="absolute inset-x-0 top-1/2 border-t border-[#E2E6EC] dark:border-[#1F2A3C]" />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => onGoogleLogin('login')}
                   disabled={authLoading}
-                  className="w-full py-3 px-5 bg-[#0F4C81] hover:bg-[#0B3A63] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="py-2.5 px-3 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <UserCheck className="w-4 h-4" />
-                  <span>{authLoading ? 'Connexion...' : 'Se connecter (Compte à vie existant)'}</span>
+                  <UserCheck className="w-3.5 h-3.5 text-[#0F4C81] dark:text-[#38BDF8]" />
+                  <span>Google (Connexion)</span>
                 </button>
-
                 <button
                   type="button"
                   onClick={() => onGoogleLogin('register')}
                   disabled={authLoading}
-                  className="w-full py-3.5 px-6 bg-[#047857] hover:bg-[#065F46] disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
+                  className="py-2.5 px-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <span>
-                    {authLoading
-                      ? 'Vérification Google...'
-                      : 'S’inscrire avec Google (Nouveau compte)'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Google (Inscription)</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-
-              {onStartGuestMode && (
-                <div className="pt-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] text-center">
-                  <button
-                    type="button"
-                    onClick={onStartGuestMode}
-                    className="w-full py-2.5 px-4 bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#101828] dark:text-[#F1F5F9] text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]" />
-                    <span>Continuer en mode Découverte locale (sans compte)</span>
-                  </button>
-                </div>
-              )}
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -371,12 +492,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 </div>
               )}
 
-              {isGuestMode && !isGoogleAuthenticated && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs flex items-center gap-2 text-amber-900 dark:text-amber-200">
-                  <Sparkles className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0" />
-                  <span>Mode Découverte active : sauvegarde locale dans ce navigateur. Pour synchroniser à vie entre appareils, liez un compte Google.</span>
-                </div>
-              )}
+
 
               {authError && (
                 <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-300 flex items-start gap-2">

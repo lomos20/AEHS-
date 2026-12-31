@@ -9,6 +9,11 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile as updateFirebaseProfile,
   signOut,
   onAuthStateChanged,
   User,
@@ -160,11 +165,11 @@ export function parseGoogleAuthError(err: unknown): {
 
   if (code === 'auth/popup-blocked') {
     message = inIframe
-      ? 'La fenêtre pop-up Google a été bloquée par le navigateur mobile dans l’aperçu AI Studio. Cliquez sur « Ouvrir en plein écran » pour vous connecter dans un onglet dédié, ou démarrez directement en mode Découverte locale.'
-      : 'La fenêtre pop-up Google a été bloquée par votre navigateur mobile. Veuillez autoriser les fenêtres pop-up ou ouvrir l’application en plein écran.';
+      ? 'La fenêtre pop-up Google a été bloquée par l’aperçu intégré. Utilisez la connexion par e-mail / identifiant et mot de passe, ou ouvrez en plein écran.'
+      : 'La fenêtre pop-up Google a été bloquée par votre navigateur. Autorisez les fenêtres pop-up ou utilisez votre e-mail / identifiant et mot de passe.';
   } else if (code === 'auth/popup-closed-by-user') {
     message =
-      'La fenêtre de sélection Google a été fermée avant la validation. Vous pouvez réessayer ou entrer en mode Découverte.';
+      'La fenêtre Google a été fermée avant la validation. Réessayez ou utilisez votre e-mail / identifiant et mot de passe.';
   } else if (code === 'auth/cancelled-popup-request') {
     message = 'Une tentative de connexion est déjà en cours. Veuillez patienter une seconde et réessayer.';
   } else if (code === 'auth/unauthorized-domain') {
@@ -175,6 +180,68 @@ export function parseGoogleAuthError(err: unknown): {
   }
 
   return { code, message, isPopupBlocked, isInIframe: inIframe };
+}
+
+export function parseEmailPasswordAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  if (code === 'auth/email-already-in-use') {
+    return 'Cette adresse e-mail est déjà utilisée. Passez sur « Se connecter » ou utilisez « Mot de passe oublié ».';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Adresse e-mail invalide. Vérifiez son orthographe.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Mot de passe trop court (au moins 6 caractères recommandés, idéalement 8+ avec chiffres).';
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return 'E-mail/identifiant ou mot de passe incorrect. Vérifiez vos informations ou réinitialisez votre mot de passe.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Trop de tentatives récentes. Patientez quelques minutes avant de réessayer.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'La connexion par E-mail / Mot de passe doit encore être activée dans Firebase Console (Authentication → Sign-in method → E-mail/Mot de passe → Activer).';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Connexion réseau instable. Vérifiez votre accès Internet et réessayez.';
+  }
+  return 'Impossible de finaliser l’authentification pour le moment. Réessayez.';
+}
+
+export async function signUpWithEmailPassword(
+  email: string,
+  password: string,
+  displayName?: string
+): Promise<User> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  if (displayName && displayName.trim()) {
+    try {
+      await updateFirebaseProfile(cred.user, { displayName: displayName.trim().slice(0, 80) });
+    } catch {}
+  }
+  try {
+    await sendEmailVerification(cred.user);
+  } catch {}
+  return cred.user;
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string
+): Promise<User> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+  return cred.user;
+}
+
+export async function requestPasswordResetEmail(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  await sendPasswordResetEmail(auth, cleanEmail);
 }
 
 export async function signInWithGooglePopup(): Promise<User> {
