@@ -855,6 +855,23 @@ export function createEconomyAdminRouter(): express.Router {
 
     const claims = await verifyFirebaseIdToken(req);
     const founder = isVerifiedFounder(claims);
+    const proofId = cleanString(req.body?.proofId, 120, '');
+
+    const il = store.integratedLearning;
+    const proofRecord = proofId ? il?.serverPedagogicalProofs?.[proofId] : undefined;
+    const proofMatchesCaller = Boolean(
+      claims &&
+        proofRecord &&
+        proofRecord.uid === claims.uid &&
+        proofRecord.result === 'validated' &&
+        !proofRecord.consumedByXp
+    );
+
+    // P1 : un XP de maîtrise exige une preuve pédagogique validée côté serveur
+    const verifiedXpAward = proofMatchesCaller ? Math.min(rawXp > 0 ? rawXp : 40, 250) : 0;
+    if (proofMatchesCaller && proofRecord) {
+      proofRecord.consumedByXp = true;
+    }
 
     store.economySeenKeys.push(idempotencyKey);
 
@@ -871,25 +888,23 @@ export function createEconomyAdminRouter(): express.Router {
       referralMonthlyCapAc: AEHS_REFERRAL_POLICY.maxCoinsPerMonth,
     });
 
-    const coinsCredited = !mintingPaused && founder ? Math.min(capResult.allowedAc, 20) : 0;
-    const illustrativeOnly = founder;
+    // P0 : gel absolu 0 AC en mode pre_monetization_frozen — AUCUNE exception fondateur
+    const isFrozenMode = ECONOMY_MODE === 'pre_monetization_frozen';
+    const coinsCredited = isFrozenMode ? 0 : !mintingPaused ? 0 : 0;
+    const illustrativeOnly = founder && isFrozenMode;
     const financialEligible = false;
 
-    gov.totalXpTracked += rawXp;
-    if (coinsCredited > 0 && illustrativeOnly) {
-      gov.founderIllustrativeAcTracked += coinsCredited;
-    }
+    gov.totalXpTracked += verifiedXpAward;
 
-    const flaggedAnomaly =
-      mintingPaused && requestedCoins > 0
-        ? 'Émission d’AC suspendue par l’administrateur (XP et cours maintenus sans interruption).'
-        : founder
-        ? 'Crédit illustratif Fondateur (non éligible financièrement).'
-        : requestedCoins > 0
-        ? 'Demande client de coins ignorée (mode pré-monétisation gelé à 0 AC).'
-        : rawXp >= 200
-        ? 'Gain XP élevé détecté — tracé dans le journal d’intégrité.'
-        : undefined;
+    const flaggedAnomaly = !proofMatchesCaller && rawXp > 0
+      ? 'Demande XP sans preuve pédagogique vérifiée côté serveur (crédité : 0 XP).'
+      : isFrozenMode && requestedCoins > 0
+      ? 'Demande AC bloquée : gel absolu pré-monétisation actif (0 AC, sans exception fondateur).'
+      : mintingPaused && requestedCoins > 0
+      ? 'Émission d’AC suspendue par l’administrateur (XP et cours maintenus sans interruption).'
+      : verifiedXpAward >= 200
+      ? 'Gain XP élevé vérifié — tracé dans le journal d’intégrité.'
+      : undefined;
 
     const ledgerEntry = {
       id: `led_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
@@ -897,10 +912,14 @@ export function createEconomyAdminRouter(): express.Router {
       email: claims?.email || 'guest',
       ruleId: actionType,
       label: actionType,
-      category: (founder ? 'illustrative_founder' : category) as 'pedagogical' | 'referral' | 'illustrative_founder',
+      category: (illustrativeOnly ? 'illustrative_founder' : category) as
+        | 'pedagogical'
+        | 'referral'
+        | 'illustrative_founder',
       amountAc: coinsCredited,
-      xpConverted: rawXp,
-      status: (founder ? 'credited_available' : 'recorded_frozen') as 'recorded_frozen' | 'credited_available',
+      xpConverted: verifiedXpAward,
+      // Jamais credited_available tant que pre_monetization_frozen est actif
+      status: 'recorded_frozen' as const,
       idempotencyKey,
       createdAtIso: new Date().toISOString(),
       note: flaggedAnomaly,
@@ -910,15 +929,19 @@ export function createEconomyAdminRouter(): express.Router {
 
     return res.json({
       success: true,
-      accepted: true,
+      accepted: proofMatchesCaller,
       duplicatePrevented: false,
       economyMode: ECONOMY_MODE,
-      coinsCredited,
-      xpCredited: rawXp,
+      coinsCredited: 0,
+      xpCredited: verifiedXpAward,
+      proofVerified: proofMatchesCaller,
       illustrativeOnly,
       financialEligible,
       capReconciliation: capResult,
       entry: ledgerEntry,
+      message: proofMatchesCaller
+        ? 'Preuve pédagogique serveur validée · XP crédité · 0 AC (gel actif).'
+        : 'Aucune preuve pédagogique serveur valide fournie · 0 XP et 0 AC crédités.',
     });
   });
 

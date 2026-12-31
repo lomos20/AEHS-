@@ -494,9 +494,125 @@ export interface PersistentServerStore {
     deletionRequestsByUid: Record<string, AccountDeletionRequestRecord>;
     birthDateChangeRequests: BirthDateChangeRequestRecord[];
     certificateRegistry: Record<string, VerifiableCertificateRecord>;
+    serverPedagogicalProofs: Record<string, ServerPedagogicalProofRecord>;
+    learningSessions: Record<string, ServerLearningSessionRecord>;
+    questionExposureLog: ServerQuestionExposureRecord[];
+    questionIntegrityProfiles: Record<string, ServerQuestionIntegrityProfile>;
+    modelReleases: Record<string, ServerAIModelReleaseRecord>;
+    decisionAuditTrail: ServerAssessmentDecisionAuditEntry[];
     dailyAgentProposalLog: Record<string, number>;
     auditNotes: Array<{ id: string; summary: string; createdAtIso: string }>;
   };
+}
+
+export interface ServerPedagogicalProofRecord {
+  proofId: string;
+  attemptId: string;
+  uid: string;
+  competencyId: string;
+  activityId: string;
+  dimension: 'acquisition' | 'retention' | 'transfer' | 'autonomy';
+  assessmentPurpose: 'diagnostic' | 'formative' | 'certificative' | 'transfer';
+  scorePct: number;
+  evaluatorRole: 'tutor' | 'jury' | 'deterministic';
+  rubricVersion: string;
+  contractVersion: number;
+  modelReleaseVersion?: string;
+  conditionProfile: {
+    assistanceMode:
+      | 'no_assistance'
+      | 'documents_allowed'
+      | 'calculator_allowed'
+      | 'ai_assisted'
+      | 'collaborative'
+      | 'practical_simulation';
+    assistanceLevel: 1 | 2 | 3 | 4;
+    verifiedServerSide: boolean;
+  };
+  result: 'validated' | 'needs_review' | 'failed';
+  consumedByXp: boolean;
+  consumedByCertIds: string[];
+  createdAtIso: string;
+}
+
+export interface ServerLearningSessionRecord {
+  sessionId: string;
+  learnerId: string;
+  activityId: string;
+  activityType: 'lesson' | 'exercise' | 'exam' | 'project' | 'internship';
+  localRevision: number;
+  serverRevision: number;
+  syncState: 'local_only' | 'pending' | 'server_confirmed' | 'submission_accepted' | 'conflict' | 'failed';
+  payload: Record<string, unknown>;
+  idempotencyKeys: string[];
+  deadlineMs?: number;
+  submittedAtIso?: string;
+  updatedAt: number;
+  lastServerConfirmation: number;
+  revisionHistory: Array<{
+    revision: number;
+    savedAtIso: string;
+    note?: string;
+  }>;
+}
+
+export interface ServerQuestionExposureRecord {
+  questionId: string;
+  questionVersion: number;
+  assessmentId: string;
+  learnerId: string;
+  exposureType: 'practice' | 'formative' | 'certificative' | 'transfer';
+  exposedAt: number;
+  integrityStatus: 'available' | 'monitor' | 'quarantined' | 'retired';
+}
+
+export interface ServerQuestionIntegrityProfile {
+  questionId: string;
+  competencyIds: string[];
+  cognitiveFamilyId: string;
+  exposureCount: number;
+  certificativeExposureCount: number;
+  knownVariants: string[];
+  integrityStatus: 'available' | 'monitor' | 'quarantined' | 'retired';
+  quarantineReason?: string;
+  updatedAtIso: string;
+}
+
+export interface ServerAIModelReleaseRecord {
+  releaseId: string;
+  modelId: string;
+  provider: 'gemini' | 'openai' | 'openrouter';
+  configurationVersion: string;
+  promptVersion: string;
+  capabilities: {
+    structuredOutput: boolean;
+    streaming: boolean;
+    vision: boolean;
+    functionCalling: boolean;
+  };
+  supportedParameters: string[];
+  releaseStatus: 'candidate' | 'testing' | 'approved' | 'restricted' | 'rejected';
+  testSuiteVersion: string;
+  lastTestScorePct?: number;
+  lastValidatedAtIso?: string;
+  rollbackTargetReleaseId?: string;
+  notes?: string;
+}
+
+export interface ServerAssessmentDecisionAuditEntry {
+  auditId: string;
+  assessmentId: string;
+  learnerUid: string;
+  purpose: 'diagnostic' | 'formative' | 'certificative' | 'transfer';
+  contractVersion: number;
+  blueprintVersion: string;
+  modelReleaseVersion: string;
+  evidenceIds: string[];
+  initialDecision: string;
+  revisedDecision?: string;
+  appealRef?: string;
+  justification: string;
+  createdAtIso: string;
 }
 
 export interface VerifiableCertificateRecord {
@@ -546,6 +662,8 @@ export interface ServerFormationProgressRecord {
   completedTierIds: string[];
   tierCompletedAt: Record<string, number>;
   studySecondsByTier: Record<string, number>;
+  declaredStudySecondsByTier?: Record<string, number>;
+  serverVerifiedStudySecondsByTier?: Record<string, number>;
   deliverableNotes: Record<string, string>;
   seenIdempotencyKeys: string[];
   lastUpdatedAt: number;
@@ -1249,12 +1367,18 @@ export function createInitialPersistentStore(): PersistentServerStore {
       deletionRequestsByUid: {},
       birthDateChangeRequests: [],
       certificateRegistry: {},
+      serverPedagogicalProofs: {},
+      learningSessions: {},
+      questionExposureLog: [],
+      questionIntegrityProfiles: {},
+      modelReleases: {},
+      decisionAuditTrail: [],
       dailyAgentProposalLog: {},
       auditNotes: [
         {
           id: 'note_init_integrated',
           summary:
-            'Activation de la couche serveur AEHS Integrated Learning : synchronisation monotone vérifiée, délai de rétractation 15–30j, révision date de naissance admin-only et file IA limitée à 2 candidats/jour.',
+            'Activation de la couche serveur AEHS Integrated Learning : synchronisation monotone vérifiée, preuves pédagogiques serveur, continuité de sessions, intégrité des questions, compatibilité IA multi-fournisseurs et protection publique.',
           createdAtIso: nowIso,
         },
       ],
@@ -1550,6 +1674,32 @@ export function migrateStoreData(raw: unknown): {
         typeof src.integratedLearning.certificateRegistry === 'object'
           ? src.integratedLearning.certificateRegistry
           : {},
+      serverPedagogicalProofs:
+        src.integratedLearning?.serverPedagogicalProofs &&
+        typeof src.integratedLearning.serverPedagogicalProofs === 'object'
+          ? src.integratedLearning.serverPedagogicalProofs
+          : {},
+      learningSessions:
+        src.integratedLearning?.learningSessions &&
+        typeof src.integratedLearning.learningSessions === 'object'
+          ? src.integratedLearning.learningSessions
+          : {},
+      questionExposureLog: Array.isArray(src.integratedLearning?.questionExposureLog)
+        ? src.integratedLearning!.questionExposureLog
+        : [],
+      questionIntegrityProfiles:
+        src.integratedLearning?.questionIntegrityProfiles &&
+        typeof src.integratedLearning.questionIntegrityProfiles === 'object'
+          ? src.integratedLearning.questionIntegrityProfiles
+          : {},
+      modelReleases:
+        src.integratedLearning?.modelReleases &&
+        typeof src.integratedLearning.modelReleases === 'object'
+          ? src.integratedLearning.modelReleases
+          : {},
+      decisionAuditTrail: Array.isArray(src.integratedLearning?.decisionAuditTrail)
+        ? src.integratedLearning!.decisionAuditTrail
+        : [],
       dailyAgentProposalLog:
         src.integratedLearning?.dailyAgentProposalLog &&
         typeof src.integratedLearning.dailyAgentProposalLog === 'object'

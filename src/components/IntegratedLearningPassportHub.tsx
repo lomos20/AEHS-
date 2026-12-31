@@ -39,6 +39,8 @@ import {
 import { auth } from '../firebase';
 import { AccountProtectionPanel } from './AccountProtectionPanel';
 import { SasuDataRoomAndCertsPanel } from './SasuDataRoomAndCertsPanel';
+import { InterfaceContinuityPanel } from './InterfaceContinuityPanel';
+import { SessionContinuityBadge } from './SessionContinuityBadge';
 
 interface IntegratedLearningPassportHubProps {
   life: VirtualLifeState;
@@ -48,7 +50,13 @@ interface IntegratedLearningPassportHubProps {
   canAccessAdminDashboard?: boolean;
 }
 
-type HubTab = 'passport' | 'quality_constitution' | 'calendar_intl' | 'agents_accreditation' | 'sasu_certs';
+type HubTab =
+  | 'passport'
+  | 'quality_constitution'
+  | 'calendar_intl'
+  | 'agents_accreditation'
+  | 'sasu_certs'
+  | 'continuity_quality';
 
 interface ServerOverview {
   syncedLearnersCount: number;
@@ -316,7 +324,17 @@ export const IntegratedLearningPassportHub: React.FC<IntegratedLearningPassportH
               maintenu à <span className="tabular-nums font-medium">0 AC</span> avant ouverture légale.
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <SessionContinuityBadge
+              compact
+              syncState={
+                formationProgress.syncStatus === 'synced'
+                  ? 'server_confirmed'
+                  : formationProgress.syncStatus === 'offline_pending'
+                  ? 'pending'
+                  : 'local_only'
+              }
+            />
             <button
               type="button"
               onClick={() => void handleManualSync()}
@@ -376,6 +394,7 @@ export const IntegratedLearningPassportHub: React.FC<IntegratedLearningPassportH
             { id: 'quality_constitution', label: 'Constitution & Audit qualité', Icon: Scale },
             { id: 'calendar_intl', label: 'Périodes & International', Icon: Calendar },
             { id: 'agents_accreditation', label: 'Agents IA & Accréditations', Icon: ShieldCheck },
+            { id: 'continuity_quality', label: 'Continuité & Fiabilité', Icon: Cloud },
             { id: 'sasu_certs', label: 'SASU, Sponsors & Certificats', Icon: BookOpen },
           ] as const
         ).map(({ id, label, Icon }) => {
@@ -1004,7 +1023,21 @@ export const IntegratedLearningPassportHub: React.FC<IntegratedLearningPassportH
         </div>
       )}
 
-      {/* ONGLET 5 : SASU, SPONSORS & CERTIFICATS VÉRIFIABLES */}
+      {/* ONGLET 5 : CONTINUITÉ, INTERFACE RÉVERSIBLE & MODÈLES IA */}
+      {tab === 'continuity_quality' && (
+        <InterfaceContinuityPanel
+          uid={uid}
+          syncState={
+            formationProgress.syncStatus === 'synced'
+              ? 'server_confirmed'
+              : formationProgress.syncStatus === 'offline_pending'
+              ? 'pending'
+              : 'local_only'
+          }
+        />
+      )}
+
+      {/* ONGLET 6 : SASU, SPONSORS & CERTIFICATS VÉRIFIABLES */}
       {tab === 'sasu_certs' && (
         <SasuDataRoomAndCertsPanel
           holderName={life.learnerName || 'Apprenant AEHS'}

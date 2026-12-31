@@ -540,3 +540,49 @@ export const AEHS_ANTI_GAMBLING_RULES: string[] = [
   'Les mineurs ne peuvent participer qu’aux épreuves éducatives gratuites et non monétisables.',
   'Toute égalité ou anomalie de score est tranchée par double évaluation ou révision humaine.',
 ];
+
+export interface DigitalLearningCommitment {
+  id: string;
+  pillar: 'Accessibilité' | 'Continuité' | 'Stabilité' | 'Confidentialité' | 'Performance';
+  guarantee: string;
+  reference: string;
+  statusNote: string;
+}
+
+export const AEHS_DIGITAL_LEARNING_CONTRACT: DigitalLearningCommitment[] = [
+  {
+    id: 'dlc_accessibility',
+    pillar: 'Accessibilité',
+    guarantee: 'Parcours utilisable au clavier, tailles de texte réglables et respect de la réduction des mouvements.',
+    reference: 'WCAG 2.2 (perceptible, utilisable, compréhensible, robuste)',
+    statusNote: 'Engagements actifs — aucune certification externe revendiquée avant audit formel.',
+  },
+  {
+    id: 'dlc_continuity',
+    pillar: 'Continuité',
+    guarantee: 'Distinction nette entre enregistrement local, synchronisation en cours et confirmation serveur.',
+    reference: 'Proposition n° 49 — AEHS Trustworthy Session Continuity',
+    statusNote: 'Idempotence et reprise actives pour exercices, projets et examens.',
+  },
+  {
+    id: 'dlc_stability',
+    pillar: 'Stabilité',
+    guarantee: 'Les adaptations réseau ne déplacent jamais les commandes choisies par l’apprenant.',
+    reference: 'W3C Personalization & Reversible UI Profile',
+    statusNote: 'Restauration « mon interface habituelle » intégrée.',
+  },
+  {
+    id: 'dlc_privacy',
+    pillar: 'Confidentialité',
+    guarantee: 'Collecte minimale, séparation stricte par compte (UID) et zéro email exposé sur les routes publiques.',
+    reference: 'Web Platform Design Principles & politique mineurs AEHS',
+    statusNote: 'Purge automatique locale sous 14 jours sur appareil partagé.',
+  },
+  {
+    id: 'dlc_performance',
+    pillar: 'Performance',
+    guarantee: 'Mode économe automatique sans perdre les repères visuels ni la lisibilité sur smartphone.',
+    reference: 'Web Sustainability Guidelines & bonnes pratiques PWA',
+    statusNote: 'Suivi continu des temps de réponse API et fournisseurs IA.',
+  },
+];

@@ -258,11 +258,11 @@ export const StreakCard: React.FC<StreakCardProps> = ({
             : streakEval.graceDaysUsedThisWeek > 0
             ? 'Un jour de répit hebdomadaire a été utilisé automatiquement pour préserver votre série.'
             : streakEval.activeToday
-            ? 'Séance du jour validée. Votre progression XP bénéficie de votre multiplicateur de série.'
+            ? 'Séance du jour enregistrée. Votre série encourage la régularité sans remplacer la preuve de maîtrise.'
             : 'Une courte séance aujourd’hui maintient votre série active (1 jour de répit inclus par semaine).'}
         </p>
         <p className="text-[11px] text-slate-600 dark:text-slate-400">
-          {t.streakZeroAcNotice}
+          {t.streakZeroAcNotice} · Les séries ne multiplient pas les XP de maîtrise vérifiée (coef. preuve = 1,0×).
         </p>
       </div>
     </section>

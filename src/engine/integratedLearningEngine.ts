@@ -124,10 +124,76 @@ const SIMULATOR_BY_PILLAR: Record<string, string> = {
   F12: 'Labo Projets, Innovation & Éthique',
 };
 
+// ── MASTERY EVIDENCE GATE (4 dimensions obligatoires pour maîtrise durable) ──
+export type MasteryEvidenceDimension =
+  | 'acquisition'
+  | 'retention'
+  | 'transfer'
+  | 'autonomy';
+
+export interface MasteryEvidence {
+  id: string;
+  competencyId: string;
+  dimension: MasteryEvidenceDimension;
+  activityId: string;
+  assessmentId?: string;
+  result: 'validated' | 'needs_review' | 'failed';
+  evaluatedBy: string;
+  evaluatorRole: 'tutor' | 'jury';
+  rubricVersion: string;
+  evidenceReference?: string;
+  createdAt: number;
+}
+
+export interface MasteryDimensionCoverage {
+  acquisition: boolean;
+  retention: boolean;
+  transfer: boolean;
+  autonomy: boolean;
+  missingDimensions: MasteryEvidenceDimension[];
+  hasConflict: boolean;
+}
+
+export function evaluateMasteryDimensions(
+  competencyId: string,
+  evidences: MasteryEvidence[] = []
+): MasteryDimensionCoverage {
+  const relevant = evidences.filter((e) => e.competencyId === competencyId);
+  const byDim: Record<MasteryEvidenceDimension, MasteryEvidence[]> = {
+    acquisition: [],
+    retention: [],
+    transfer: [],
+    autonomy: [],
+  };
+  for (const e of relevant) byDim[e.dimension].push(e);
+
+  let hasConflict = false;
+  const checkDim = (dim: MasteryEvidenceDimension): boolean => {
+    const items = byDim[dim];
+    const hasValid = items.some((i) => i.result === 'validated');
+    const hasFail = items.some((i) => i.result === 'failed');
+    if (hasValid && hasFail) hasConflict = true;
+    return hasValid && !hasFail;
+  };
+
+  const acquisition = checkDim('acquisition');
+  const retention = checkDim('retention');
+  const transfer = checkDim('transfer');
+  const autonomy = checkDim('autonomy');
+  const missingDimensions: MasteryEvidenceDimension[] = [];
+  if (!acquisition) missingDimensions.push('acquisition');
+  if (!retention) missingDimensions.push('retention');
+  if (!transfer) missingDimensions.push('transfer');
+  if (!autonomy) missingDimensions.push('autonomy');
+
+  return { acquisition, retention, transfer, autonomy, missingDimensions, hasConflict };
+}
+
 function evaluatePillarMastery(
   pillar: FormationPillar,
   progress: FormationProgressState,
-  nowMs: number
+  nowMs: number,
+  evidences: MasteryEvidence[] = []
 ): {
   state: MasteryState;
   completed: number;
@@ -135,6 +201,7 @@ function evaluatePillarMastery(
   pct: number;
   activeStudyMinutes: number;
   hasDeliverableProof: boolean;
+  dimensionCoverage: MasteryDimensionCoverage;
 } {
   const { completed, total, pct } = getPillarCompletionStats(pillar, progress);
   const studySeconds = pillar.tiers.reduce(
@@ -145,8 +212,9 @@ function evaluatePillarMastery(
   const hasDeliverableProof = pillar.tiers.some((t) =>
     Boolean((progress.deliverableNotes[t.id] || '').trim().length >= 15)
   );
+  const dimensionCoverage = evaluateMasteryDimensions(pillar.id, evidences);
 
-  if (completed === 0 && studySeconds === 0 && !hasDeliverableProof) {
+  if (completed === 0 && studySeconds === 0 && !hasDeliverableProof && evidences.length === 0) {
     return {
       state: 'non_commencee',
       completed,
@@ -154,6 +222,7 @@ function evaluatePillarMastery(
       pct,
       activeStudyMinutes,
       hasDeliverableProof,
+      dimensionCoverage,
     };
   }
 
@@ -173,9 +242,14 @@ function evaluatePillarMastery(
         pct,
         activeStudyMinutes,
         hasDeliverableProof,
+        dimensionCoverage,
       };
     }
-    if (hasDeliverableProof && daysSinceLastActivity >= 7) {
+    // Le seul passage du temps + une note textuelle ne suffisent JAMAIS pour « maitrise_durable »
+    // Il faut les 4 preuves vérifiables : acquisition, rétention, transfert et autonomie (sans conflit).
+    const allFourVerified =
+      dimensionCoverage.missingDimensions.length === 0 && !dimensionCoverage.hasConflict;
+    if (allFourVerified && hasDeliverableProof) {
       return {
         state: 'maitrise_durable',
         completed,
@@ -183,15 +257,17 @@ function evaluatePillarMastery(
         pct,
         activeStudyMinutes,
         hasDeliverableProof,
+        dimensionCoverage,
       };
     }
     return {
-      state: 'maitrisee',
+      state: dimensionCoverage.hasConflict ? 'maitrise_provisoire' : 'maitrisee',
       completed,
       total,
       pct,
       activeStudyMinutes,
       hasDeliverableProof,
+      dimensionCoverage,
     };
   }
 
@@ -203,6 +279,7 @@ function evaluatePillarMastery(
       pct,
       activeStudyMinutes,
       hasDeliverableProof,
+      dimensionCoverage,
     };
   }
 
@@ -213,16 +290,18 @@ function evaluatePillarMastery(
     pct,
     activeStudyMinutes,
     hasDeliverableProof,
+    dimensionCoverage,
   };
 }
 
 export const CompetencyGraphEngine = {
   buildNodes(
     progress: FormationProgressState,
-    nowMs = Date.now()
+    nowMs = Date.now(),
+    evidences: MasteryEvidence[] = []
   ): CompetencyNodeSnapshot[] {
     return MASTER_TRAINING_PILLARS.map((pillar) => {
-      const m = evaluatePillarMastery(pillar, progress, nowMs);
+      const m = evaluatePillarMastery(pillar, progress, nowMs, evidences);
       const minStage = pillar.tiers[0]?.minStageOrder ?? 1;
       return {
         id: pillar.id,
@@ -240,6 +319,8 @@ export const CompetencyGraphEngine = {
       };
     });
   },
+  evaluatePillarMastery,
+  evaluateMasteryDimensions,
 };
 
 // ── 4) ADAPTIVE ASSESSMENT ENGINE (anti-biais de longueur) ───────────────────
@@ -609,5 +690,328 @@ export const IntegratedLearningEngine = {
       internship,
       masteryCounts,
     };
+  },
+};
+
+// ── 10) ASSESSMENT DECISION CONTRACT (9 dimensions, déterministe) ────────────
+export type AssessmentPurpose =
+  | 'diagnostic'
+  | 'formative'
+  | 'certificative'
+  | 'transfer';
+
+export interface AssessmentDecisionContract {
+  id: string;
+  assessmentId: string;
+  purpose: AssessmentPurpose;
+  competencyIds: string[];
+  conditions: {
+    allowedAssistance: string[];
+    requiredEvidence: string[];
+  };
+  authorizedDecisions: string[];
+  prohibitedDecisions: string[];
+  interpretationRules: {
+    criteriaVersion: string;
+    uncertaintyPolicy: string;
+    appealEnabled: boolean;
+  };
+  version: number;
+}
+
+export const AssessmentDecisionContractEngine = {
+  evaluateDecisionPermission(
+    contract: AssessmentDecisionContract,
+    requestedDecision:
+      | 'adapt_path'
+      | 'remediate'
+      | 'record_formative_evidence'
+      | 'validate_course'
+      | 'certify_competency'
+      | 'record_transfer_evidence'
+  ): { allowed: boolean; reason: string } {
+    if (contract.prohibitedDecisions.includes(requestedDecision)) {
+      return {
+        allowed: false,
+        reason: `Décision "${requestedDecision}" explicitement interdite par le contrat (${contract.id} v${contract.version}).`,
+      };
+    }
+    if (
+      contract.purpose === 'formative' &&
+      (requestedDecision === 'validate_course' || requestedDecision === 'certify_competency')
+    ) {
+      return {
+        allowed: false,
+        reason: 'Une évaluation formative ne peut jamais valider définitivement un cours ni certifier une compétence seule.',
+      };
+    }
+    if (
+      contract.purpose === 'diagnostic' &&
+      (requestedDecision === 'validate_course' || requestedDecision === 'certify_competency')
+    ) {
+      return {
+        allowed: false,
+        reason: 'Une évaluation diagnostique sert uniquement à situer et adapter le parcours.',
+      };
+    }
+    const allowed = contract.authorizedDecisions.includes(requestedDecision);
+    return {
+      allowed,
+      reason: allowed
+        ? `Décision "${requestedDecision}" autorisée par le contrat ${contract.id} v${contract.version}.`
+        : `Décision "${requestedDecision}" non prévue dans la liste autorisée du contrat.`,
+    };
+  },
+};
+
+// ── 11) EVIDENCE SUFFICIENCY GATE & CONFLICT RESOLUTION ──────────────────────
+export type EvidenceSufficiencyStatus = 'sufficient' | 'insufficient' | 'conflicting';
+
+export type EvidenceReconciliationStatus =
+  | 'convergent'
+  | 'conflicting'
+  | 'insufficient'
+  | 'non_comparable';
+
+export interface EvidenceReconciliation {
+  competencyId: string;
+  status: EvidenceReconciliationStatus;
+  evidenceIds: string[];
+  conflictReason?: string;
+  nextAction: 'continue' | 'diagnostic' | 'remediation' | 'reassessment';
+  ruleVersion: string;
+  createdAt: number;
+}
+
+export const EvidenceSufficiencyEngine = {
+  checkSufficiency(
+    competencyId: string,
+    evidences: MasteryEvidence[],
+    requiredDimensions: MasteryEvidenceDimension[] = ['acquisition', 'autonomy']
+  ): {
+    status: EvidenceSufficiencyStatus;
+    missingDimensions: MasteryEvidenceDimension[];
+    reason: string;
+  } {
+    const relevant = evidences.filter((e) => e.competencyId === competencyId);
+    const coverage = evaluateMasteryDimensions(competencyId, relevant);
+    if (coverage.hasConflict) {
+      return {
+        status: 'conflicting',
+        missingDimensions: coverage.missingDimensions,
+        reason: 'Des preuves contradictoires ont été détectées : suspension de validation jusqu’à réexamen.',
+      };
+    }
+    const missing = requiredDimensions.filter((d) => !coverage[d]);
+    if (missing.length > 0) {
+      return {
+        status: 'insufficient',
+        missingDimensions: missing,
+        reason: `Preuves encore insuffisantes (dimensions attendues : ${missing.join(', ')}). L’absence de preuve n’est pas un constat d’incompétence.`,
+      };
+    }
+    return {
+      status: 'sufficient',
+      missingDimensions: [],
+      reason: 'Preuves pertinentes, cohérentes et suffisantes pour la décision demandée.',
+    };
+  },
+
+  reconcile(
+    competencyId: string,
+    observations: Array<{
+      evidenceId: string;
+      scorePct: number;
+      assisted: boolean;
+      difficulty: 'basic' | 'standard' | 'advanced';
+      nature: 'restitution' | 'application' | 'transfer';
+      timestamp: number;
+    }>
+  ): EvidenceReconciliation {
+    const now = Date.now();
+    if (observations.length < 2) {
+      return {
+        competencyId,
+        status: 'insufficient',
+        evidenceIds: observations.map((o) => o.evidenceId),
+        nextAction: 'diagnostic',
+        ruleVersion: 'reconcile-v1',
+        createdAt: now,
+      };
+    }
+    const comparableGroups = new Map<string, typeof observations>();
+    for (const obs of observations) {
+      const key = `${obs.difficulty}|${obs.nature}|${obs.assisted ? 'A' : 'I'}`;
+      const list = comparableGroups.get(key) || [];
+      list.push(obs);
+      comparableGroups.set(key, list);
+    }
+    let hasComparablePair = false;
+    for (const group of comparableGroups.values()) {
+      if (group.length >= 2) {
+        hasComparablePair = true;
+        const scores = group.map((g) => g.scorePct);
+        const spread = Math.max(...scores) - Math.min(...scores);
+        if (spread >= 35) {
+          return {
+            competencyId,
+            status: 'conflicting',
+            evidenceIds: observations.map((o) => o.evidenceId),
+            conflictReason: `Écart important (${spread} pts) entre deux épreuves comparables.`,
+            nextAction: 'reassessment',
+            ruleVersion: 'reconcile-v1',
+            createdAt: now,
+          };
+        }
+      }
+    }
+    if (!hasComparablePair) {
+      return {
+        competencyId,
+        status: 'non_comparable',
+        evidenceIds: observations.map((o) => o.evidenceId),
+        conflictReason: 'Conditions d’assistance ou de difficulté trop différentes pour une moyenne directe.',
+        nextAction: 'diagnostic',
+        ruleVersion: 'reconcile-v1',
+        createdAt: now,
+      };
+    }
+    return {
+      competencyId,
+      status: 'convergent',
+      evidenceIds: observations.map((o) => o.evidenceId),
+      nextAction: 'continue',
+      ruleVersion: 'reconcile-v1',
+      createdAt: now,
+    };
+  },
+};
+
+// ── 12) FEEDBACK ENACTMENT, QUALITY AUDIT, SCAFFOLDING & KNOWLEDGE BOUNDARY ──
+export interface FeedbackAction {
+  id: string;
+  learnerId: string;
+  competencyId: string;
+  originalEvidenceId: string;
+  feedbackId: string;
+  actionType: 'revision' | 'targeted_exercise' | 'new_application' | 'explanation';
+  status: 'pending' | 'in_progress' | 'submitted' | 'verified' | 'partially_resolved';
+  resultingEvidenceId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FeedbackQualityAuditResult {
+  exactitude: boolean;
+  precision: boolean;
+  comprehensibility: boolean;
+  actionability: boolean;
+  traceability: boolean;
+  acceptableForRemediation: boolean;
+  missingCriteria: string[];
+}
+
+export function auditFeedbackQuality(input: {
+  matchesReference: boolean;
+  identifiesSpecificError: boolean;
+  adaptedToStageLevel: boolean;
+  givesNextActionStep: boolean;
+  linkedCompetencyOrCriteria: boolean;
+}): FeedbackQualityAuditResult {
+  const missingCriteria: string[] = [];
+  if (!input.matchesReference) missingCriteria.push('exactitude');
+  if (!input.identifiesSpecificError) missingCriteria.push('precision');
+  if (!input.adaptedToStageLevel) missingCriteria.push('comprehensibility');
+  if (!input.givesNextActionStep) missingCriteria.push('actionability');
+  if (!input.linkedCompetencyOrCriteria) missingCriteria.push('traceability');
+  return {
+    exactitude: input.matchesReference,
+    precision: input.identifiesSpecificError,
+    comprehensibility: input.adaptedToStageLevel,
+    actionability: input.givesNextActionStep,
+    traceability: input.linkedCompetencyOrCriteria,
+    acceptableForRemediation: missingCriteria.length === 0,
+    missingCriteria,
+  };
+}
+
+export function resolveFeedbackActionStatus(action: FeedbackAction): FeedbackAction['status'] {
+  if (!action.resultingEvidenceId && (action.status === 'verified' || action.status === 'partially_resolved')) {
+    return 'pending'; // Une tâche sans nouvelle preuve ne peut jamais être marquée résolue
+  }
+  return action.status;
+}
+
+export type AssistanceLevel = 1 | 2 | 3 | 4;
+
+export interface ScaffoldingEvent {
+  learnerId: string;
+  competencyId: string;
+  activityId: string;
+  assistanceLevel: AssistanceLevel;
+  action: 'hint_requested' | 'hint_used' | 'task_completed' | 'independent_recovery';
+  assistanceUsed: boolean;
+  timestamp: number;
+  ruleVersion: string;
+}
+
+export const ProgressiveScaffoldingEngine = {
+  LABELS: {
+    1: 'Explication complète guidée',
+    2: 'Indice ciblé (sans solution)',
+    3: 'Question de réflexion socratique',
+    4: 'Autonomie complète',
+  } as Record<AssistanceLevel, string>,
+
+  suggestNextLevel(current: AssistanceLevel, recentOutcomes: Array<{ success: boolean; assisted: boolean }>): AssistanceLevel {
+    const tail = recentOutcomes.slice(-3);
+    if (tail.length === 0) return current;
+    const failures = tail.filter((t) => !t.success).length;
+    if (failures >= 2) {
+      return Math.max(1, current - 1) as AssistanceLevel; // Retour réversible à plus de soutien
+    }
+    const cleanSuccesses = tail.filter((t) => t.success).length;
+    if (cleanSuccesses >= 2 && tail[tail.length - 1]?.success) {
+      return Math.min(4, current + 1) as AssistanceLevel;
+    }
+    return current;
+  },
+};
+
+export type KnowledgeBoundaryType =
+  | 'missing_knowledge'
+  | 'insufficient_comprehension'
+  | 'weak_procedure'
+  | 'wrong_method_choice'
+  | 'insufficient_transfer'
+  | 'insufficient_autonomy';
+
+export const KNOWLEDGE_BOUNDARY_REMEDIATION: Record<
+  KnowledgeBoundaryType,
+  { label: string; remediation: string }
+> = {
+  missing_knowledge: {
+    label: 'Connaissance manquante',
+    remediation: 'Réenseignement ciblé du concept fondamental avec fiche synthétique.',
+  },
+  insufficient_comprehension: {
+    label: 'Compréhension insuffisante',
+    remediation: 'Nouvelle explication imagée accompagnée d’un exemple et contre-exemple.',
+  },
+  weak_procedure: {
+    label: 'Procédure mal maîtrisée',
+    remediation: 'Série d’exercices gradués pas-à-pas avec vérification d’étape.',
+  },
+  wrong_method_choice: {
+    label: 'Mauvais choix de méthode',
+    remediation: 'Comparaison guidée de situations proches pour choisir le bon outil.',
+  },
+  insufficient_transfer: {
+    label: 'Transfert insuffisant',
+    remediation: 'Mise en situation inédite différente de l’exemple du cours.',
+  },
+  insufficient_autonomy: {
+    label: 'Autonomie insuffisante',
+    remediation: 'Retrait progressif de l’assistance (indices puis question socratique).',
   },
 };

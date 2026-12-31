@@ -11,7 +11,14 @@ import { cleanString } from '../services/sharedUtils.ts';
 import {
   type AiAgentCandidateRecord,
   type ServerFormationProgressRecord,
+  type ServerPedagogicalProofRecord,
 } from '../persistentStore.ts';
+import {
+  DEFAULT_GOVERNED_MODEL_RELEASES,
+  resolveRollbackRelease,
+  validateModelReleaseCompatibility,
+  type AIModelRelease,
+} from '../aiGovernance.ts';
 
 const MAX_CANDIDATES_PER_DAY = 2;
 const MAX_TIER_IDS = 400;
@@ -98,20 +105,30 @@ function mergeServerFormationRecord(
     mergedCompletedAt[k] = mergedCompletedAt[k] ? Math.min(mergedCompletedAt[k], v) : v;
   }
 
-  // Vérification serveur du temps actif : empêche les sauts artificiels instantanés
+  // Vérification serveur du temps actif : sépare durée déclarée vs durée vérifiable
   const mergedStudy: Record<string, number> = { ...(existing?.studySecondsByTier || {}) };
+  const mergedDeclared: Record<string, number> = { ...(existing?.declaredStudySecondsByTier || {}) };
+  const mergedVerified: Record<string, number> = { ...(existing?.serverVerifiedStudySecondsByTier || {}) };
   let cappedCount = 0;
   const elapsedWallSec = existing
     ? Math.max(0, Math.round((nowMs - existing.lastUpdatedAt) / 1000)) + 120
-    : 7200; // Première synchronisation hors ligne plafonnée à 2 h par niveau
+    : 0; // Première sync hors ligne : jamais assimilée à du temps vérifié serveur !
   for (const [k, v] of Object.entries(incoming.studySecondsByTier)) {
-    const prevSec = mergedStudy[k] || 0;
-    const maxAllowed = prevSec + elapsedWallSec;
-    if (v > maxAllowed) {
-      mergedStudy[k] = Math.max(prevSec, maxAllowed);
-      cappedCount += 1;
+    mergedDeclared[k] = Math.max(mergedDeclared[k] || 0, v);
+    const prevVerified = mergedVerified[k] || 0;
+    if (!existing) {
+      mergedVerified[k] = prevVerified;
+      mergedStudy[k] = Math.min(7200, v); // Plafond offline déclaré
     } else {
-      mergedStudy[k] = Math.max(prevSec, v);
+      const maxAllowed = prevVerified + elapsedWallSec;
+      if (v > maxAllowed) {
+        mergedVerified[k] = Math.max(prevVerified, maxAllowed);
+        mergedStudy[k] = Math.max(mergedStudy[k] || 0, mergedVerified[k]);
+        cappedCount += 1;
+      } else {
+        mergedVerified[k] = Math.max(prevVerified, v);
+        mergedStudy[k] = Math.max(mergedStudy[k] || 0, v);
+      }
     }
   }
 
@@ -132,14 +149,63 @@ function mergeServerFormationRecord(
     completedTierIds: mergedCompleted,
     tierCompletedAt: mergedCompletedAt,
     studySecondsByTier: mergedStudy,
+    declaredStudySecondsByTier: mergedDeclared,
+    serverVerifiedStudySecondsByTier: mergedVerified,
     deliverableNotes: mergedNotes,
     seenIdempotencyKeys: seenKeys.slice(-200),
     lastUpdatedAt: nowMs,
     lastSyncedAtIso: new Date(nowMs).toISOString(),
-    serverVerifiedNote:
-      cappedCount > 0
-        ? `Contrôle serveur : ${cappedCount} compteur(s) de temps ajusté(s) à la durée réelle écoulée.`
-        : 'Contrôle serveur validé : progression monotone conforme.',
+    serverVerifiedNote: !existing
+      ? 'Première synchronisation : temps enregistré comme déclaré (distinct d’une preuve vérifiée serveur).'
+      : cappedCount > 0
+      ? `Contrôle serveur : ${cappedCount} compteur(s) de temps plafonné(s) à la durée réelle écoulée.`
+      : 'Contrôle serveur validé : progression monotone et temps cohérent.',
+  };
+}
+
+export function sanitizePublicOverview(il: ReturnType<typeof storeManager.getState>['integratedLearning']) {
+  const today = todayKeyUtc();
+  const proposedToday = il.dailyAgentProposalLog[today] || 0;
+  return {
+    ok: true,
+    syncedLearnersCount: Object.keys(il.formationProgressByUid).length,
+    verifiedProofsCount: Object.keys(il.serverPedagogicalProofs || {}).length,
+    dailyQuota: {
+      dateUtc: today,
+      proposedToday,
+      maxPerDay: MAX_CANDIDATES_PER_DAY,
+      remainingToday: Math.max(0, MAX_CANDIDATES_PER_DAY - proposedToday),
+    },
+    // Aucune adresse email, aucun UID, aucun identifiant privé exposé publiquement
+    agentCandidates: il.agentCandidates.slice(0, 40).map((c) => ({
+      id: c.id,
+      agentCode: c.agentCode,
+      name: c.name,
+      courseCode: c.courseCode,
+      singleResponsibility: c.singleResponsibility,
+      pedagogicalMethod: c.pedagogicalMethod,
+      primaryProvider: c.primaryProvider,
+      roleClass: c.roleClass,
+      gapTargeted: c.gapTargeted,
+      status: c.status,
+      proposedAtIso: c.proposedAtIso,
+      reviewReason: c.reviewReason,
+    })),
+    constitutionAmendments: il.constitutionAmendments.slice(0, 40).map((a) => ({
+      id: a.id,
+      articleNumber: a.articleNumber,
+      title: a.title,
+      beforeSummary: a.beforeSummary,
+      proposedSummary: a.proposedSummary,
+      rationale: a.rationale,
+      status: a.status,
+      proposedAtIso: a.proposedAtIso,
+    })),
+    auditNotes: il.auditNotes.slice(0, 10).map((n) => ({
+      id: n.id,
+      summary: n.summary,
+      createdAtIso: n.createdAtIso,
+    })),
   };
 }
 
@@ -198,23 +264,35 @@ const GAP_CANDIDATE_TEMPLATES: Array<{
 export function createIntegratedLearningRouter(): express.Router {
   const router = express.Router();
 
-  // Vue d'ensemble institutionnelle (publique, aucune donnée privée apprenant exposée)
+  // Vue d'ensemble institutionnelle publique : filtrage strict (zéro email, zéro UID)
   router.get('/api/integrated-learning/overview', (_req, res) => {
+    const il = storeManager.getState().integratedLearning;
+    return res.json(sanitizePublicOverview(il));
+  });
+
+  // Vue administrative complète (authentifiée + permissions gouvernance)
+  router.get('/api/integrated-learning/admin/overview', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims || !isPrivilegedEmail(claims.email)) {
+      return res.status(403).json({ error: 'Accès réservé à l’administration autorisée.' });
+    }
     const il = storeManager.getState().integratedLearning;
     const today = todayKeyUtc();
     const proposedToday = il.dailyAgentProposalLog[today] || 0;
     return res.json({
       ok: true,
       syncedLearnersCount: Object.keys(il.formationProgressByUid).length,
+      verifiedProofsCount: Object.keys(il.serverPedagogicalProofs || {}).length,
       dailyQuota: {
         dateUtc: today,
         proposedToday,
         maxPerDay: MAX_CANDIDATES_PER_DAY,
         remainingToday: Math.max(0, MAX_CANDIDATES_PER_DAY - proposedToday),
       },
-      agentCandidates: il.agentCandidates.slice(0, 40),
-      constitutionAmendments: il.constitutionAmendments.slice(0, 40),
-      auditNotes: il.auditNotes.slice(0, 10),
+      agentCandidates: il.agentCandidates.slice(0, 80),
+      constitutionAmendments: il.constitutionAmendments.slice(0, 80),
+      auditNotes: il.auditNotes.slice(0, 40),
+      decisionAuditTrailCount: (il.decisionAuditTrail || []).length,
     });
   });
 
@@ -228,7 +306,7 @@ export function createIntegratedLearningRouter(): express.Router {
     return res.json({ ok: true, uid: claims.uid, progress: record });
   });
 
-  // Synchronisation monotone authentifiée des formations (UID dérivé du jeton vérifié)
+  // Synchronisation monotone authentifiée des formations avec rejet explicite des doublons
   router.post('/api/integrated-learning/formation-sync', async (req, res) => {
     const claims = await verifyFirebaseIdToken(req);
     if (!claims) {
@@ -238,14 +316,131 @@ export function createIntegratedLearningRouter(): express.Router {
     const sanitized = sanitizeFormationPayload(claims.uid, body);
     const il = storeManager.getState().integratedLearning;
     const prev = il.formationProgressByUid[claims.uid];
+
+    if (sanitized.incomingKey && prev?.seenIdempotencyKeys.includes(sanitized.incomingKey)) {
+      return res.json({
+        ok: true,
+        duplicatePrevented: true,
+        uid: claims.uid,
+        progress: prev,
+        message: 'Synchronisation déjà traitée (clé d’idempotence déjà enregistrée).',
+      });
+    }
+
     const merged = mergeServerFormationRecord(prev, sanitized);
     il.formationProgressByUid[claims.uid] = merged;
     await storeManager.enqueueSave();
     return res.json({
       ok: true,
+      duplicatePrevented: false,
       uid: claims.uid,
       progress: merged,
     });
+  });
+
+  // ── Preuves pédagogiques vérifiées côté serveur ──
+  router.get('/api/integrated-learning/proofs/mine', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) {
+      return res.status(401).json({ error: 'Authentification requise.' });
+    }
+    const all = storeManager.getState().integratedLearning.serverPedagogicalProofs || {};
+    const mine = Object.values(all)
+      .filter((p) => p.uid === claims.uid)
+      .sort((a, b) => (a.createdAtIso < b.createdAtIso ? 1 : -1));
+    return res.json({ ok: true, proofs: mine });
+  });
+
+  router.post('/api/integrated-learning/proofs/record', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) {
+      return res.status(401).json({ error: 'Authentification requise.' });
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const attemptId = cleanString(body.attemptId, 120, '');
+    const competencyId = cleanString(body.competencyId, 80, '');
+    const activityId = cleanString(body.activityId, 80, '');
+    const scorePct = Math.max(0, Math.min(100, Math.round(Number(body.scorePct) || 0)));
+    const dimension = ['acquisition', 'retention', 'transfer', 'autonomy'].includes(String(body.dimension))
+      ? (String(body.dimension) as ServerPedagogicalProofRecord['dimension'])
+      : 'acquisition';
+    const assessmentPurpose = ['diagnostic', 'formative', 'certificative', 'transfer'].includes(
+      String(body.assessmentPurpose)
+    )
+      ? (String(body.assessmentPurpose) as ServerPedagogicalProofRecord['assessmentPurpose'])
+      : 'formative';
+    const assistanceModeRaw = cleanString(body.assistanceMode, 40, 'no_assistance');
+    const assistanceMode = [
+      'no_assistance',
+      'documents_allowed',
+      'calculator_allowed',
+      'ai_assisted',
+      'collaborative',
+      'practical_simulation',
+    ].includes(assistanceModeRaw)
+      ? (assistanceModeRaw as ServerPedagogicalProofRecord['conditionProfile']['assistanceMode'])
+      : 'no_assistance';
+    const assistanceLevel = ([1, 2, 3, 4].includes(Number(body.assistanceLevel))
+      ? Number(body.assistanceLevel)
+      : 4) as 1 | 2 | 3 | 4;
+
+    if (!attemptId || !competencyId || !activityId) {
+      return res.status(400).json({ error: 'attemptId, competencyId et activityId sont obligatoires.' });
+    }
+
+    const il = storeManager.getState().integratedLearning;
+    const existingByAttempt = Object.values(il.serverPedagogicalProofs || {}).find(
+      (p) => p.uid === claims.uid && p.attemptId === attemptId
+    );
+    if (existingByAttempt) {
+      return res.json({ ok: true, duplicatePrevented: true, proof: existingByAttempt });
+    }
+
+    const result: ServerPedagogicalProofRecord['result'] =
+      scorePct >= 65 ? 'validated' : scorePct >= 50 ? 'needs_review' : 'failed';
+    const proofId = `prf_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const record: ServerPedagogicalProofRecord = {
+      proofId,
+      attemptId,
+      uid: claims.uid,
+      competencyId,
+      activityId,
+      dimension,
+      assessmentPurpose,
+      scorePct,
+      evaluatorRole: body.evaluatorRole === 'jury' ? 'jury' : 'deterministic',
+      rubricVersion: cleanString(body.rubricVersion, 40, 'rubric-2026.12'),
+      contractVersion: Math.max(1, Math.round(Number(body.contractVersion) || 1)),
+      modelReleaseVersion: cleanString(body.modelReleaseVersion, 60, '') || undefined,
+      conditionProfile: {
+        assistanceMode,
+        assistanceLevel,
+        verifiedServerSide: true,
+      },
+      result,
+      consumedByXp: false,
+      consumedByCertIds: [],
+      createdAtIso: new Date().toISOString(),
+    };
+    il.serverPedagogicalProofs[proofId] = record;
+    il.decisionAuditTrail.unshift({
+      auditId: `aud_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      assessmentId: activityId,
+      learnerUid: claims.uid,
+      purpose: assessmentPurpose,
+      contractVersion: record.contractVersion,
+      blueprintVersion: cleanString(body.blueprintVersion, 40, 'bp-2026.12'),
+      modelReleaseVersion: record.modelReleaseVersion || 'deterministic',
+      evidenceIds: [proofId],
+      initialDecision: result,
+      justification: `Preuve serveur ${dimension} (${scorePct} %, assistance niveau ${assistanceLevel}).`,
+      createdAtIso: record.createdAtIso,
+    });
+    if (il.decisionAuditTrail.length > 500) {
+      il.decisionAuditTrail.length = 500;
+    }
+    await storeManager.enqueueSave();
+    return res.status(201).json({ ok: true, duplicatePrevented: false, proof: record });
   });
 
   // Proposition contrôlée de nouveaux agents enseignants (plafond 2/jour, statut en_evaluation)
@@ -579,13 +774,23 @@ export function createIntegratedLearningRouter(): express.Router {
       : [];
 
     const il = storeManager.getState().integratedLearning;
-    const progress = il.formationProgressByUid[claims.uid];
-    const completedCount = progress?.completedTierIds.length || 0;
-    const proofCount = Object.keys(progress?.deliverableNotes || {}).length;
-    if (legalTier === 'certificat_interne_aehs' && completedCount < 1 && proofCount < 1) {
+    const requestedProofIds = Array.isArray(body.proofIds)
+      ? body.proofIds.map((p) => cleanString(p, 120, '')).filter(Boolean)
+      : [];
+    const userProofs = Object.values(il.serverPedagogicalProofs || {}).filter(
+      (p) => p.uid === claims.uid && p.result === 'validated'
+    );
+    const eligibleProofs = (
+      requestedProofIds.length > 0
+        ? userProofs.filter((p) => requestedProofIds.includes(p.proofId))
+        : userProofs
+    ).filter((p) => !p.consumedByCertIds.includes(`title:${title}`));
+
+    // Une progression déclarée côté client ne suffit PLUS pour un certificat interne AEHS
+    if (legalTier === 'certificat_interne_aehs' && eligibleProofs.length < 1) {
       return res.status(400).json({
         error:
-          'Au moins un niveau pratique ou une preuve vérifiée synchronisée est requis avant d’émettre un certificat interne AEHS.',
+          'Au moins une preuve pédagogique validée et enregistrée côté serveur (non déjà utilisée pour ce titre) est requise avant d’émettre un certificat interne AEHS.',
       });
     }
 
@@ -599,6 +804,10 @@ export function createIntegratedLearningRouter(): express.Router {
       .digest('hex')
       .slice(0, 24)
       .toUpperCase();
+
+    for (const prf of eligibleProofs) {
+      prf.consumedByCertIds.push(certId, `title:${title}`);
+    }
 
     const record = {
       certId,
@@ -682,6 +891,273 @@ export function createIntegratedLearningRouter(): express.Router {
     });
     await storeManager.enqueueSave();
     return res.json({ ok: true, certId: cert.certId, status: cert.status });
+  });
+
+  // ── Proposition n° 49 : Trustworthy Session Continuity (serveur idempotent) ──
+  router.get('/api/integrated-learning/sessions/:sessionId', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ error: 'Authentification requise.' });
+    const sessionId = cleanString(req.params.sessionId, 120, '');
+    const session = storeManager.getState().integratedLearning.learningSessions[sessionId];
+    if (!session || session.learnerId !== claims.uid) {
+      return res.status(404).json({ error: 'Session introuvable.' });
+    }
+    return res.json({ ok: true, session });
+  });
+
+  router.post('/api/integrated-learning/sessions/sync', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ error: 'Authentification requise.' });
+    const body = (req.body || {}) as Record<string, unknown>;
+    const sessionId = cleanString(body.sessionId, 120, '');
+    const activityId = cleanString(body.activityId, 120, '');
+    const activityTypeRaw = cleanString(body.activityType, 30, 'exercise');
+    const activityType = ['lesson', 'exercise', 'exam', 'project', 'internship'].includes(activityTypeRaw)
+      ? (activityTypeRaw as 'lesson' | 'exercise' | 'exam' | 'project' | 'internship')
+      : 'exercise';
+    const localRevision = Math.max(1, Math.round(Number(body.localRevision) || 1));
+    const idempotencyKey = cleanString(body.idempotencyKey, 120, '');
+    const payload =
+      body.payload && typeof body.payload === 'object' ? (body.payload as Record<string, unknown>) : {};
+    if (!sessionId || !activityId) {
+      return res.status(400).json({ error: 'sessionId et activityId requis.' });
+    }
+    const il = storeManager.getState().integratedLearning;
+    const existing = il.learningSessions[sessionId];
+    if (existing && existing.learnerId !== claims.uid) {
+      return res.status(403).json({ error: 'Session protégée : accès interdit.' });
+    }
+    if (existing && idempotencyKey && existing.idempotencyKeys.includes(idempotencyKey)) {
+      return res.json({
+        ok: true,
+        duplicatePrevented: true,
+        syncState: existing.syncState,
+        serverRevision: existing.serverRevision,
+        lastServerConfirmation: existing.lastServerConfirmation,
+      });
+    }
+    if (existing && localRevision < existing.serverRevision) {
+      return res.status(409).json({
+        ok: false,
+        syncState: 'conflict',
+        serverRevision: existing.serverRevision,
+        error: 'Conflit de version détecté : le serveur détient une révision plus récente.',
+      });
+    }
+    const now = Date.now();
+    const nextRev = existing ? existing.serverRevision + 1 : 1;
+    const updated = {
+      sessionId,
+      learnerId: claims.uid,
+      activityId,
+      activityType,
+      localRevision,
+      serverRevision: nextRev,
+      syncState: (existing?.syncState === 'submission_accepted'
+        ? 'submission_accepted'
+        : 'server_confirmed') as 'server_confirmed' | 'submission_accepted',
+      payload,
+      idempotencyKeys: [
+        ...(existing?.idempotencyKeys || []),
+        ...(idempotencyKey ? [idempotencyKey] : []),
+      ].slice(-100),
+      deadlineMs: Number(body.deadlineMs) > 0 ? Math.round(Number(body.deadlineMs)) : existing?.deadlineMs,
+      submittedAtIso: existing?.submittedAtIso,
+      updatedAt: now,
+      lastServerConfirmation: now,
+      revisionHistory: [
+        ...(existing?.revisionHistory || []),
+        { revision: nextRev, savedAtIso: new Date(now).toISOString(), note: activityType },
+      ].slice(-30),
+    };
+    il.learningSessions[sessionId] = updated;
+    await storeManager.enqueueSave();
+    return res.json({
+      ok: true,
+      duplicatePrevented: false,
+      syncState: updated.syncState,
+      serverRevision: updated.serverRevision,
+      lastServerConfirmation: updated.lastServerConfirmation,
+    });
+  });
+
+  router.post('/api/integrated-learning/sessions/submit', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ error: 'Authentification requise.' });
+    const body = (req.body || {}) as Record<string, unknown>;
+    const sessionId = cleanString(body.sessionId, 120, '');
+    const idempotencyKey = cleanString(body.idempotencyKey, 120, '');
+    if (!sessionId || !idempotencyKey) {
+      return res.status(400).json({ error: 'sessionId et idempotencyKey obligatoires pour soumettre.' });
+    }
+    const il = storeManager.getState().integratedLearning;
+    const session = il.learningSessions[sessionId];
+    if (!session || session.learnerId !== claims.uid) {
+      return res.status(404).json({ error: 'Session non confirmée sur le serveur avant soumission.' });
+    }
+    if (session.idempotencyKeys.includes(idempotencyKey) && session.syncState === 'submission_accepted') {
+      return res.json({
+        ok: true,
+        duplicatePrevented: true,
+        syncState: 'submission_accepted',
+        submittedAtIso: session.submittedAtIso,
+        serverRevision: session.serverRevision,
+      });
+    }
+    const now = Date.now();
+    if (session.activityType === 'exam' && session.deadlineMs && now > session.deadlineMs) {
+      session.syncState = 'failed';
+      await storeManager.enqueueSave();
+      return res.status(409).json({
+        ok: false,
+        syncState: 'failed',
+        error: 'Temps réglementaire dépassé hors connexion : soumission finale non acceptée automatiquement.',
+      });
+    }
+    session.syncState = 'submission_accepted';
+    session.submittedAtIso = new Date(now).toISOString();
+    session.lastServerConfirmation = now;
+    session.serverRevision += 1;
+    session.idempotencyKeys.push(idempotencyKey);
+    await storeManager.enqueueSave();
+    return res.json({
+      ok: true,
+      duplicatePrevented: false,
+      syncState: 'submission_accepted',
+      submittedAtIso: session.submittedAtIso,
+      serverRevision: session.serverRevision,
+    });
+  });
+
+  // ── AI Model Compatibility & Release Gate (Gemini, OpenAI, OpenRouter) ──
+  router.get('/api/integrated-learning/ai-releases', (_req, res) => {
+    const il = storeManager.getState().integratedLearning;
+    const stored = Object.values(il.modelReleases || {});
+    const list = stored.length > 0 ? stored : DEFAULT_GOVERNED_MODEL_RELEASES;
+    return res.json({ ok: true, releases: list });
+  });
+
+  router.post('/api/integrated-learning/ai-releases/validate', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims || !isPrivilegedEmail(claims.email)) {
+      return res.status(403).json({ error: 'Action réservée à la gouvernance technique.' });
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const release = body.release as AIModelRelease | undefined;
+    if (!release || !release.releaseId || !release.provider || !release.modelId) {
+      return res.status(400).json({ error: 'Déclaration de version modèle incomplète.' });
+    }
+    const check = validateModelReleaseCompatibility({
+      release,
+      requiredCapabilities: Array.isArray(body.requiredCapabilities)
+        ? (body.requiredCapabilities as Array<keyof AIModelRelease['capabilities']>)
+        : ['structuredOutput'],
+      requestedParameters: Array.isArray(body.requestedParameters)
+        ? (body.requestedParameters as string[])
+        : [],
+      sampleStructuredPayload: body.sampleStructuredPayload,
+      requiredJsonKeys: Array.isArray(body.requiredJsonKeys)
+        ? (body.requiredJsonKeys as string[])
+        : undefined,
+    });
+    const saved: AIModelRelease = {
+      ...release,
+      releaseStatus: check.recommendedStatus,
+      lastTestScorePct: check.scorePct,
+      lastValidatedAtIso: new Date().toISOString(),
+    };
+    const il = storeManager.getState().integratedLearning;
+    il.modelReleases[saved.releaseId] = saved;
+    await storeManager.enqueueSave();
+    return res.json({ ok: true, check, release: saved });
+  });
+
+  router.post('/api/integrated-learning/ai-releases/:releaseId/rollback', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims || !isPrivilegedEmail(claims.email)) {
+      return res.status(403).json({ error: 'Action réservée à la gouvernance technique.' });
+    }
+    const releaseId = cleanString(req.params.releaseId, 120, '');
+    const il = storeManager.getState().integratedLearning;
+    const all =
+      Object.keys(il.modelReleases || {}).length > 0
+        ? Object.values(il.modelReleases)
+        : [...DEFAULT_GOVERNED_MODEL_RELEASES];
+    const target = resolveRollbackRelease(all, releaseId);
+    if (!target) {
+      return res.status(404).json({ error: 'Aucune version approuvée de repli disponible.' });
+    }
+    return res.json({ ok: true, rollbackTo: target });
+  });
+
+  // ── Proposition n° 50 : Question Exposure & Integrity ──
+  router.post('/api/integrated-learning/questions/exposure', async (req, res) => {
+    const claims = await verifyFirebaseIdToken(req);
+    if (!claims) return res.status(401).json({ error: 'Authentification requise.' });
+    const body = (req.body || {}) as Record<string, unknown>;
+    const questionId = cleanString(body.questionId, 100, '');
+    const assessmentId = cleanString(body.assessmentId, 100, '');
+    const exposureType = ['practice', 'formative', 'certificative', 'transfer'].includes(
+      String(body.exposureType)
+    )
+      ? (String(body.exposureType) as 'practice' | 'formative' | 'certificative' | 'transfer')
+      : 'practice';
+    if (!questionId || !assessmentId) {
+      return res.status(400).json({ error: 'questionId et assessmentId requis.' });
+    }
+    const il = storeManager.getState().integratedLearning;
+    const existing = il.questionIntegrityProfiles[questionId] || {
+      questionId,
+      competencyIds: Array.isArray(body.competencyIds)
+        ? (body.competencyIds as unknown[]).map((c) => cleanString(c, 80, '')).filter(Boolean)
+        : [],
+      cognitiveFamilyId: cleanString(body.cognitiveFamilyId, 80, `fam_${questionId}`),
+      exposureCount: 0,
+      certificativeExposureCount: 0,
+      knownVariants: [],
+      integrityStatus: 'available' as const,
+      updatedAtIso: new Date().toISOString(),
+    };
+    existing.exposureCount += 1;
+    if (exposureType === 'certificative') existing.certificativeExposureCount += 1;
+    if (existing.certificativeExposureCount >= 12) {
+      existing.integrityStatus = 'quarantined';
+      existing.quarantineReason = 'Seuil d’exposition certificative atteint.';
+    } else if (existing.certificativeExposureCount >= 6 || existing.exposureCount >= 25) {
+      existing.integrityStatus = 'monitor';
+    }
+    existing.updatedAtIso = new Date().toISOString();
+    il.questionIntegrityProfiles[questionId] = existing;
+    il.questionExposureLog.push({
+      questionId,
+      questionVersion: Math.max(1, Math.round(Number(body.questionVersion) || 1)),
+      assessmentId,
+      learnerId: claims.uid,
+      exposureType,
+      exposedAt: Date.now(),
+      integrityStatus: existing.integrityStatus,
+    });
+    if (il.questionExposureLog.length > 2000) {
+      il.questionExposureLog.splice(0, il.questionExposureLog.length - 2000);
+    }
+    await storeManager.enqueueSave();
+    return res.json({ ok: true, profile: existing });
+  });
+
+  router.get('/api/integrated-learning/questions/integrity', (_req, res) => {
+    const profiles = Object.values(
+      storeManager.getState().integratedLearning.questionIntegrityProfiles || {}
+    );
+    return res.json({
+      ok: true,
+      summary: {
+        totalTracked: profiles.length,
+        available: profiles.filter((p) => p.integrityStatus === 'available').length,
+        monitor: profiles.filter((p) => p.integrityStatus === 'monitor').length,
+        quarantined: profiles.filter((p) => p.integrityStatus === 'quarantined').length,
+      },
+      profiles: profiles.slice(0, 100),
+    });
   });
 
   return router;

@@ -191,6 +191,14 @@ export function computeStreakXpMultiplier(streakDays: number): {
   return { multiplier: 1.0, label: '1.0x', badgeLabel: 'Rythme Standard · 1.0x XP' };
 }
 
+/**
+ * Règle pédagogique AEHS : les séries encouragent la régularité mais ne
+ * multiplient jamais les XP liés à la preuve de maîtrise réelle d'une compétence.
+ */
+export function computeMasteryProofXpMultiplier(): 1.0 {
+  return 1.0;
+}
+
 export function scheduleLeitnerReview(
   item: MemoryReviewItem,
   isCorrect: boolean,
