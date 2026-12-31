@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { AcademicStage } from '../data/curriculumData';
 import { VoiceMicButton } from './VoiceMicButton';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 import {
   isGameSoundMuted,
   playGateError,
@@ -545,6 +546,35 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
       <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
         {activeQuestion.prompt}
       </div>
+
+      {(activeQuestion.format === 'qcm' || activeQuestion.format === 'etude_de_cas') &&
+        activeQuestion.options &&
+        activeQuestion.options.length > 0 && (
+          <QuizInteractive3DStage
+            questionKey={`intel_${attemptId}_${qIdx}`}
+            options={activeQuestion.options}
+            selectedIndex={selectedOpt ?? null}
+            domainLabel={FORMAT_LABELS[activeQuestion.format]}
+            disabled={Boolean(feedback)}
+            onSelectOption={(idx) => {
+              if (!feedback) setSelectedOpt(idx);
+            }}
+          />
+        )}
+
+      {(activeQuestion.format === 'vrai_faux_justifie' ||
+        activeQuestion.format === 'detection_erreur') && (
+        <QuizInteractive3DStage
+          questionKey={`intel_tf_${attemptId}_${qIdx}`}
+          options={['Vrai / Exact', 'Faux / Erreur']}
+          selectedIndex={selectedBool === undefined ? null : selectedBool ? 0 : 1}
+          domainLabel={FORMAT_LABELS[activeQuestion.format]}
+          disabled={Boolean(feedback)}
+          onSelectOption={(idx) => {
+            if (!feedback) setSelectedBool(idx === 0);
+          }}
+        />
+      )}
 
       {/* Format inputs */}
       {(activeQuestion.format === 'qcm' || activeQuestion.format === 'etude_de_cas') &&

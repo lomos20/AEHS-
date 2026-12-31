@@ -49,6 +49,8 @@ interface StageTransitionExamProps {
   onOpenJury?: () => void;
   onPassExam: () => void;
   onExamPenalty?: (stageId: string, scorePct: number, reason: string) => void;
+  onAbandonExam?: (stageId: string, reason: string) => void;
+  onRushedPattern?: (stageId: string, reason: string) => void;
 }
 
 type ExamMode = 'qcm' | 'manual';
@@ -421,6 +423,8 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
   onOpenJury,
   onPassExam,
   onExamPenalty,
+  onAbandonExam,
+  onRushedPattern,
 }) => {
   const [attemptSeed, setAttemptSeed] = useState(0);
   const [currentQIndex, setCurrentQIndex] = useState(0);
@@ -444,12 +448,15 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
   const defaultTimeLimit =
     currentStage.iqTimerSeconds || (currentStage.category === 'maternelle' ? 50 : 40);
 
+  const examStartedAtRef = React.useRef<number>(Date.now());
+
   useEffect(() => {
     if (isOpen) {
       setSavedReview(readLastReview(currentStage.id));
       setShowUnlockedCorrection(false);
       setPassportId(null);
       setProvisionalProfile(null);
+      examStartedAtRef.current = Date.now();
     }
   }, [isOpen, currentStage.id]);
 
@@ -800,11 +807,17 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
       setReviewEntries(entries);
       setScore(finalScore);
       setExamSubmitted(true);
+      const elapsedMs = Date.now() - examStartedAtRef.current;
       if (!didPass) {
         onExamPenalty?.(
           currentStage.id,
           finalScore,
           `Échec à l’examen QI de validation de ${currentStage.title} (${finalScore}% < 80%)`
+        );
+      } else if (examItems.length >= 3 && elapsedMs < examItems.length * 2000) {
+        onRushedPattern?.(
+          currentStage.id,
+          `Examen validé anormalement vite (${Math.round(elapsedMs / 1000)}s pour ${examItems.length} épreuves)`
         );
       }
     } finally {
@@ -935,7 +948,23 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={() => {
+              const hasAnswered =
+                Object.keys(userAnswers).length > 0 || Object.keys(manualInputs).length > 0;
+              if (
+                !isNextStageAlreadyUnlocked &&
+                !juryRequiredAndPending &&
+                !examSubmitted &&
+                !evaluatingManual &&
+                hasAnswered
+              ) {
+                onAbandonExam?.(
+                  currentStage.id,
+                  `Abandon d’examen QI en cours (${currentStage.title})`
+                );
+              }
+              onClose();
+            }}
             className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer shrink-0"
             aria-label="Fermer"
           >

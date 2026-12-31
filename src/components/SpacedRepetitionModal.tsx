@@ -54,6 +54,10 @@ interface SpacedRepetitionModalProps {
     scorePct: number,
     xpEarned?: number
   ) => void;
+  onPenalty?: (
+    code: 'timed_exam_abandon' | 'exam_failure_moderate' | 'rushed_guess_pattern',
+    detail: string
+  ) => void;
 }
 
 const CONFIDENCE_LABELS: Array<{ id: ConfidenceLevel; label: string }> = [
@@ -78,6 +82,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
   onMandatoryFail,
   onMandatoryPass,
   onRecordReviewResult,
+  onPenalty,
 }) => {
   const [sessionMode, setSessionMode] = useState<'leitner' | 'daily_10m'>(
     isMandatory ? 'leitner' : initialMode
@@ -91,6 +96,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
   const [finished, setFinished] = useState(false);
   const [sessionUpdates, setSessionUpdates] = useState<Record<string, MemoryReviewItem>>({});
   const [wrongCourseMap, setWrongCourseMap] = useState<Record<string, string>>({});
+  const startedAtRef = React.useRef<number>(Date.now());
   const speechAvailable = isSpeechSupported();
   const attemptSeed = mandatoryState?.attemptSeed || 0;
   const mustReviseBeforeRetry = Boolean(
@@ -322,6 +328,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
       setFinished(false);
       setSessionUpdates({});
       setWrongCourseMap({});
+      startedAtRef.current = Date.now();
     } else {
       stopSpeech();
     }
@@ -395,7 +402,19 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
       memoryReviews.forEach((m) => mergedMap.set(m.id, m));
       Object.values(sessionUpdates).forEach((u) => mergedMap.set(u.id, u));
       const finalScore = deck.length > 0 ? Math.round((correctCount / deck.length) * 100) : 100;
+      const elapsedMs = Date.now() - startedAtRef.current;
       onRecordReviewResult(Array.from(mergedMap.values()).slice(0, 80), finalScore, xpEarned);
+      if (finalScore < 55) {
+        onPenalty?.(
+          'exam_failure_moderate',
+          `Rappel espacé insuffisant (${finalScore}% < 55%)`
+        );
+      } else if (deck.length >= 3 && elapsedMs < deck.length * 2000) {
+        onPenalty?.(
+          'rushed_guess_pattern',
+          `Réponses précipitées lors du rappel espacé (${Math.round(elapsedMs / 1000)}s)`
+        );
+      }
 
       if (isMandatory) {
         if (finalScore >= 70) {
@@ -420,6 +439,17 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
       }
       setFinished(true);
     }
+  };
+
+  const handleRequestClose = () => {
+    stopSpeech();
+    if (!finished && Object.keys(sessionUpdates).length > 0) {
+      onPenalty?.(
+        'timed_exam_abandon',
+        `Abandon d’une session de révision espacée (${Object.keys(sessionUpdates).length}/${deck.length})`
+      );
+    }
+    onClose();
   };
 
   return (
@@ -464,7 +494,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
           {!isMandatory && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               aria-label="Fermer"
               className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer shrink-0"
             >

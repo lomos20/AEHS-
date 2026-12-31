@@ -39,6 +39,10 @@ interface WeeklyBrainQuizModalProps {
   weeklyQuizHistory: WeeklyQuizResultItem[];
   learnerName?: string;
   onCompleteWeeklyQuiz: (scorePct: number, questionsCount: number, stageSpan: string) => void;
+  onQuizPenalty?: (
+    code: 'timed_exam_abandon' | 'exam_failure_severe' | 'exam_failure_moderate' | 'rushed_guess_pattern',
+    detail: string
+  ) => void;
 }
 
 type WeeklyItem =
@@ -69,6 +73,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
   weeklyQuizHistory,
   learnerName,
   onCompleteWeeklyQuiz,
+  onQuizPenalty,
 }) => {
   const [modalMode, setModalMode] = useState<'weekly' | 'intelligence_game'>('weekly');
   const [phase, setPhase] = useState<'overview' | 'quiz' | 'result'>('overview');
@@ -79,6 +84,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
   const [secondsLeft, setSecondsLeft] = useState(40);
   const [finalScorePct, setFinalScorePct] = useState(0);
   const [recorded, setRecorded] = useState(false);
+  const quizStartedAtRef = React.useRef<number>(Date.now());
 
   const daysElapsed = Math.max(0, Math.floor((Date.now() - lastWeeklyQuizAt) / 86400000));
   const isDue = weeklyQuizzesCompleted === 0 || Date.now() - lastWeeklyQuizAt >= 7 * 86400000;
@@ -230,6 +236,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
       }
     });
     const pct = quizItems.length > 0 ? Math.round((correct / quizItems.length) * 100) : 0;
+    const elapsedMs = Date.now() - quizStartedAtRef.current;
     setFinalScorePct(pct);
     void saveQuizHistoryRecord({
       quizId: `weekly_${currentStage.id}_${weeklyQuizzesCompleted + 1}`,
@@ -238,6 +245,22 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
       totalCount: quizItems.length,
       fingerprints,
     });
+    if (pct < 50) {
+      onQuizPenalty?.(
+        'exam_failure_severe',
+        `Bilan hebdomadaire insuffisant (${pct}% < 50%) — ${currentStage.title}`
+      );
+    } else if (pct < 65) {
+      onQuizPenalty?.(
+        'exam_failure_moderate',
+        `Bilan hebdomadaire fragile (${pct}% < 65%) — ${currentStage.title}`
+      );
+    } else if (quizItems.length >= 3 && elapsedMs < quizItems.length * 2000) {
+      onQuizPenalty?.(
+        'rushed_guess_pattern',
+        `Bilan hebdomadaire validé trop vite (${Math.round(elapsedMs / 1000)}s)`
+      );
+    }
     setPhase('result');
   };
 
@@ -268,7 +291,22 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
     setManualAnswers({});
     setSecondsLeft(40);
     setRecorded(false);
+    quizStartedAtRef.current = Date.now();
     setPhase('quiz');
+  };
+
+  const handleCloseWithCheck = () => {
+    if (
+      phase === 'quiz' &&
+      !recorded &&
+      (Object.keys(answers).length > 0 || Object.keys(manualAnswers).length > 0)
+    ) {
+      onQuizPenalty?.(
+        'timed_exam_abandon',
+        `Abandon du bilan hebdomadaire en cours (${currentStage.title})`
+      );
+    }
+    onClose();
   };
 
   const handleNextOrSubmit = () => {
@@ -311,7 +349,7 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseWithCheck}
             className="p-2 text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] rounded-lg hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer"
             aria-label="Fermer"
           >

@@ -301,16 +301,39 @@ export function buildSmartStudyReminder(
   }
 
   if (dueMemoryCount > 0) {
-    const body = `Ancrez « ${suggestedTopic} » maintenant en 10 minutes pour préserver votre série et votre bonus XP.`;
+    const isEvening = new Date().getHours() >= 18;
+    const title = isEvening
+      ? `Rappel du soir · ${dueMemoryCount} révision${dueMemoryCount > 1 ? 's' : ''} espacée${dueMemoryCount > 1 ? 's' : ''} en attente`
+      : `${dueMemoryCount} notion${dueMemoryCount > 1 ? 's' : ''} prête${dueMemoryCount > 1 ? 's' : ''} pour révision SM-2`;
+    const body = isEvening
+      ? `Clôturez votre journée en ancrant « ${suggestedTopic} » avant minuit pour consolider votre mémoire à long terme.`
+      : `Ancrez « ${suggestedTopic} » maintenant en 10 minutes pour préserver votre série et votre bonus XP.`;
     return {
       id: `rem_mem_${todayIso}`,
       level: 'rappel',
       daysInactive,
       suggestedTopic,
-      title: `${dueMemoryCount} notion${dueMemoryCount > 1 ? 's' : ''} prête${dueMemoryCount > 1 ? 's' : ''} pour révision SM-2`,
+      title,
       body,
       summary: body,
       actionLabel: 'Réviser maintenant',
+    };
+  }
+
+  // Même sans retard, proposer une révision consolidée en fin de journée (à partir de 18h)
+  const currentHour = new Date().getHours();
+  if (currentHour >= 18) {
+    const eveningTopic = pendingCourse?.name || currentStage.title;
+    const body = `Bilan du soir : consolidez 10 minutes de révision espacée sur « ${eveningTopic} » pour sécuriser vos acquis du jour.`;
+    return {
+      id: `rem_eve_${todayIso}`,
+      level: 'rappel',
+      daysInactive: 0,
+      suggestedTopic: eveningTopic,
+      title: 'Point d’ancrage vespéral · Révision espacée',
+      body,
+      summary: body,
+      actionLabel: 'Lancer la révision du soir',
     };
   }
 

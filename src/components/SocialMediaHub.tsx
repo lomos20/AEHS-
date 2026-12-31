@@ -766,7 +766,7 @@ export const SocialMediaHub: React.FC<SocialMediaHubProps> = ({
               </div>
 
               {(data?.competitions || []).map((comp) => {
-                const policyExpanded = Boolean(expandedCompPolicies[comp.id]);
+                const policyExpanded = expandedCompPolicies[comp.id] ?? true;
                 return (
                   <div
                     key={comp.id}

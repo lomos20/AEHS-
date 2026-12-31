@@ -15,12 +15,17 @@ import {
 } from '../data/rdcMockExams';
 import { exportRdcMockExamPdf } from '../utils/rdcMockExamPdf';
 import { useI18n } from '../contexts/I18nContext';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 export interface RdcMockExamModalProps {
   exam: RdcMockExamDefinition;
   learnerName: string;
   onClose: () => void;
   onCompleted?: (evaluation: RdcMockExamEvaluation) => void;
+  onPenalty?: (
+    code: 'timed_exam_abandon' | 'exam_failure_severe' | 'exam_failure_moderate' | 'rushed_guess_pattern',
+    detail: string
+  ) => void;
 }
 
 export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
@@ -28,14 +33,27 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
   learnerName,
   onClose,
   onCompleted,
+  onPenalty,
 }) => {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const totalSeconds = exam.durationMinutes * 60;
   const [remainingSeconds, setRemainingSeconds] = useState(totalSeconds);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [focusedQIdx, setFocusedQIdx] = useState(0);
   const [evaluation, setEvaluation] = useState<RdcMockExamEvaluation | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleRequestClose = useCallback(() => {
+    const usedSeconds = totalSeconds - remainingSeconds;
+    if (!evaluation && (Object.keys(answers).length > 0 || usedSeconds >= 10)) {
+      onPenalty?.(
+        'timed_exam_abandon',
+        `Abandon d’examen blanc (${exam.code}) avant soumission`
+      );
+    }
+    onClose();
+  }, [answers, evaluation, exam.code, onClose, onPenalty, remainingSeconds, totalSeconds]);
 
   const handleSubmit = useCallback(() => {
     if (evaluation || isSubmitting) return;
@@ -44,8 +62,24 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
     const result = evaluateRdcMockExam(exam, answers, usedSeconds);
     setEvaluation(result);
     setIsSubmitting(false);
+    if (result.percentage < 50) {
+      onPenalty?.(
+        'exam_failure_severe',
+        `Échec sévère examen blanc ${exam.code} (${result.percentage}%)`
+      );
+    } else if (result.percentage < 65) {
+      onPenalty?.(
+        'exam_failure_moderate',
+        `Échec modéré examen blanc ${exam.code} (${result.percentage}%)`
+      );
+    } else if (exam.questions.length >= 3 && usedSeconds < exam.questions.length * 2) {
+      onPenalty?.(
+        'rushed_guess_pattern',
+        `Réponses précipitées examen blanc ${exam.code} (${usedSeconds}s)`
+      );
+    }
     onCompleted?.(result);
-  }, [answers, evaluation, exam, isSubmitting, onCompleted, remainingSeconds, totalSeconds]);
+  }, [answers, evaluation, exam, isSubmitting, onCompleted, onPenalty, remainingSeconds, totalSeconds]);
 
   // Countdown timer (auto-submits when reaching 0)
   useEffect(() => {
@@ -76,7 +110,7 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleRequestClose();
         return;
       }
       if (e.key === 'Tab' && node) {
@@ -100,7 +134,7 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, [handleRequestClose]);
 
   const mins = Math.floor(remainingSeconds / 60);
   const secs = remainingSeconds % 60;
@@ -152,7 +186,7 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               aria-label="Fermer l’examen blanc"
               className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
             >
@@ -178,10 +212,59 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
                 {exam.officialNotice}
               </p>
 
+              {exam.questions[focusedQIdx] && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-sky-800 dark:text-sky-300">
+                      Question ciblée #{focusedQIdx + 1} / {exam.questions.length} · {exam.questions[focusedQIdx].subject}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={focusedQIdx === 0}
+                        onClick={() => setFocusedQIdx((i) => Math.max(0, i - 1))}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
+                      >
+                        Préc.
+                      </button>
+                      <button
+                        type="button"
+                        disabled={focusedQIdx >= exam.questions.length - 1}
+                        onClick={() => setFocusedQIdx((i) => Math.min(exam.questions.length - 1, i + 1))}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
+                      >
+                        Suiv.
+                      </button>
+                    </div>
+                  </div>
+                  <QuizInteractive3DStage
+                    questionKey={`rdc_${exam.code}_${exam.questions[focusedQIdx].id}`}
+                    options={exam.questions[focusedQIdx].options}
+                    selectedIndex={
+                      typeof answers[exam.questions[focusedQIdx].id] === 'number'
+                        ? answers[exam.questions[focusedQIdx].id]
+                        : null
+                    }
+                    domainLabel={`${exam.code} · ${exam.questions[focusedQIdx].subject}`}
+                    onSelectOption={(optIdx) => {
+                      const activeQ = exam.questions[focusedQIdx];
+                      if (!activeQ) return;
+                      setAnswers((prev) => ({ ...prev, [activeQ.id]: optIdx }));
+                    }}
+                  />
+                </div>
+              )}
+
               {exam.questions.map((q, idx) => (
                 <fieldset
                   key={q.id}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-4 space-y-3"
+                  onFocus={() => setFocusedQIdx(idx)}
+                  onClick={() => setFocusedQIdx(idx)}
+                  className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                    focusedQIdx === idx
+                      ? 'border-sky-500/70 bg-sky-50/30 dark:bg-sky-950/20'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'
+                  }`}
                 >
                   <legend className="text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300 px-1">
                     Question {idx + 1}/{exam.questions.length} · {q.subject} ({q.points} pts)
@@ -205,12 +288,13 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
                             type="radio"
                             name={`rdc_q_${q.id}`}
                             checked={selected}
-                            onChange={() =>
+                            onChange={() => {
+                              setFocusedQIdx(idx);
                               setAnswers((prev) => ({
                                 ...prev,
                                 [q.id]: optIdx,
-                              }))
-                            }
+                              }));
+                            }}
                             className="mt-0.5 accent-sky-700"
                           />
                           <span>{opt}</span>
@@ -327,7 +411,7 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleRequestClose}
                   className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Annuler

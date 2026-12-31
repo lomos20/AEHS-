@@ -211,7 +211,6 @@ export interface TranslationCatalog {
   landingHeroSubtitle: string;
   landingLoginBtn: string;
   landingRegisterBtn: string;
-  landingGuestBtn: string;
   landingVerifyCertBtn: string;
   landingAuthLoading: string;
   landingBackHome: string;
@@ -221,7 +220,6 @@ export interface TranslationCatalog {
   onboardingBioLabel: string;
   onboardingSubmitBtn: string;
   onboardingSwitchGoogle: string;
-  onboardingGuestNotice: string;
 
   // Error Boundary & Modals
   errorBoundaryTitle: string;
@@ -439,7 +437,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     landingHeroSubtitle: 'Un curriculum souverain de 16 paliers et 168 cours reconstruits autour de la Méthode Maïeutique en 4 Temps.',
     landingLoginBtn: 'Connexion',
     landingRegisterBtn: "S'inscrire",
-    landingGuestBtn: 'Mode Découverte',
     landingVerifyCertBtn: 'Vérifier un diplôme',
     landingAuthLoading: 'Chargement...',
     landingBackHome: 'Retour à l’accueil',
@@ -449,7 +446,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     onboardingBioLabel: 'Vision / Biographie courte (optionnel)',
     onboardingSubmitBtn: 'Valider mon inscription unique (Départ 2 ans)',
     onboardingSwitchGoogle: 'Changer de compte Google',
-    onboardingGuestNotice: 'Mode Découverte active : sauvegarde locale dans ce navigateur.',
 
     errorBoundaryTitle: 'Interruption momentanée',
     errorBoundaryMessage: 'Une erreur s’est produite lors du chargement ou de la sauvegarde de votre session. Rechargez la page pour reprendre votre parcours.',
@@ -664,7 +660,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     landingHeroSubtitle: 'A sovereign 16-stage curriculum with 168 courses rebuilt around the 4-Step Maieutic Method.',
     landingLoginBtn: 'Sign in',
     landingRegisterBtn: 'Register',
-    landingGuestBtn: 'Guest Discovery',
     landingVerifyCertBtn: 'Verify a certificate',
     landingAuthLoading: 'Loading...',
     landingBackHome: 'Back to home',
@@ -674,7 +669,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     onboardingBioLabel: 'Vision / Short Bio (optional)',
     onboardingSubmitBtn: 'Complete one-time enrollment (Start age 2)',
     onboardingSwitchGoogle: 'Switch Google account',
-    onboardingGuestNotice: 'Guest Discovery active: saved locally in this browser.',
 
     errorBoundaryTitle: 'Temporary interruption',
     errorBoundaryMessage: 'An error occurred while loading or saving your session. Reload the page to continue safely.',
@@ -889,7 +883,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     landingHeroSubtitle: 'Biteni 16 mpe mateya 168 na lolenge ya Méthode Maïeutique na matambe 4.',
     landingLoginBtn: 'Kokota',
     landingRegisterBtn: 'Komikoma',
-    landingGuestBtn: 'Meka kaka',
     landingVerifyCertBtn: 'Tala soki diplôme ezali ya solo',
     landingAuthLoading: 'Ezali koya...',
     landingBackHome: 'Zonga na ebandeli',
@@ -899,7 +892,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     onboardingBioLabel: 'Mokano na yo (soki olingi)',
     onboardingSubmitBtn: 'Ndimisa komikoma na ngai (Ebandeli mbula 2)',
     onboardingSwitchGoogle: 'Bongola compte Google',
-    onboardingGuestNotice: 'Ozali komeka na appareil oyo kaka.',
 
     errorBoundaryTitle: 'Mokakatano ya mwa ntango',
     errorBoundaryMessage: 'Libunga moke esalami. Zongela lokasa mpo na kokoba mosala na yo.',
@@ -1114,7 +1106,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     landingHeroSubtitle: 'Mtaala kamili wa ngazi 16 na masomo 168 yaliyojengwa kwa Mbinu ya Hatua 4.',
     landingLoginBtn: 'Ingia',
     landingRegisterBtn: 'Jisajili',
-    landingGuestBtn: 'Hali ya Mgeni',
     landingVerifyCertBtn: 'Hakiki cheti',
     landingAuthLoading: 'Inapakia...',
     landingBackHome: 'Rudi nyumbani',
@@ -1124,7 +1115,6 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     onboardingBioLabel: 'Maono / Wasifu mfupi (hiari)',
     onboardingSubmitBtn: 'Kamilisha usajili (Anza umri wa miaka 2)',
     onboardingSwitchGoogle: 'Badili akaunti ya Google',
-    onboardingGuestNotice: 'Hali ya Mgeni inafanya kazi kwenye kivinjari hiki pekee.',
 
     errorBoundaryTitle: 'Hitilafu ya muda',
     errorBoundaryMessage: 'Hitilafu imetokea wakati wa kupakia au kuhifadhi kipindi chako. Pakia upya ukurasa.',

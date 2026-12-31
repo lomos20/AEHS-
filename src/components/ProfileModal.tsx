@@ -348,7 +348,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    handleCompressImage(file, 640, 220, 55000, (uri) => {
+    handleCompressImage(file, 640, 220, 39000, (uri) => {
       setEditingCoverPhotoUrl(uri);
       onUpdateProfile({
         learnerName: life.learnerName,

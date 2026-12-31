@@ -76,7 +76,7 @@ service cloud.firestore {
     }
 
     function isValidUserCore(data, userId) {
-      return data.keys().size() <= 60
+      return data.keys().size() <= 90
         && data.uid is string
         && data.uid == userId
         && isValidId(data.uid)

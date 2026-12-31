@@ -35,7 +35,6 @@ interface LandingPageProps {
   onToggleTheme: () => void;
   onLogin: () => void;
   onRegister: () => void;
-  onStartGuest?: () => void;
   onOpenVerifyCert: () => void;
   onOpenAboutModal?: (tab: 'about' | 'changelog' | 'feedback') => void;
   authLoading: boolean;
@@ -738,7 +737,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ) : legalModal === 'privacy' ? (
               <div className="space-y-3 text-xs text-[#475467] dark:text-[#94A3B8] leading-relaxed">
                 <p>
-                  <strong className="text-[#101828] dark:text-[#F1F5F9]">Données collectées :</strong> Votre compte Google authentifie de manière sécurisée votre identité, votre nom complet, votre date de naissance (mode de protection des mineurs), votre biographie, CV, photo éventuelle, vos heures d’étude, notes, livrables et certificats dans votre espace sécurisé.
+                  <strong className="text-[#101828] dark:text-[#F1F5F9]">Données collectées :</strong> Votre compte (Google ou e-mail / identifiant unique et mot de passe) authentifie de manière sécurisée votre identité, votre nom complet, votre date de naissance (mode de protection des mineurs), votre biographie, CV, photo éventuelle, vos heures d’étude, notes, livrables et certificats dans votre espace sécurisé.
                 </p>
                 <p>
                   <strong className="text-[#101828] dark:text-[#F1F5F9]">Protection des mineurs :</strong> L’inscription des utilisateurs de moins de 18 ans requiert l’accord explicite d’un parent ou représentant légal. Pour les 2–12 ans, le classement public et l’exposition sociale sont désactivés par défaut.

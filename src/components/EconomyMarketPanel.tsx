@@ -83,7 +83,103 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
   const isInternalEconomyViewer = Boolean(
     entitlements.isSuperAdmin || entitlements.canAccessAdminDashboard
   );
+  const canEncashUnlimited = Boolean(entitlements.coinRestrictionsBypassed);
   const [internalOpen, setInternalOpen] = useState(false);
+
+  const [encashAsset, setEncashAsset] = useState<'xp' | 'coins'>('xp');
+  const [encashAmount, setEncashAmount] = useState<string>('100');
+  const [encashDestination, setEncashDestination] = useState<string>('Compte principal AEHS');
+  const [encashNote, setEncashNote] = useState<string>('');
+  const [encashLoading, setEncashLoading] = useState(false);
+  const [encashError, setEncashError] = useState('');
+  const [encashNotice, setEncashNotice] = useState('');
+  const [encashHistory, setEncashHistory] = useState<
+    Array<{
+      id: string;
+      label: string;
+      amountAc: number;
+      xpConverted?: number;
+      createdAtIso: string;
+      note?: string;
+    }>
+  >([]);
+  const [totalEncashedXp, setTotalEncashedXp] = useState(0);
+  const [totalEncashedCoins, setTotalEncashedCoins] = useState(0);
+
+  const loadEncashHistory = async () => {
+    if (!canEncashUnlimited || !onRequestIdToken) return;
+    try {
+      const token = await onRequestIdToken();
+      if (!token) return;
+      const resp = await fetch('/api/economy/encash/history', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data?.success && Array.isArray(data.entries)) {
+        setEncashHistory(data.entries);
+        setTotalEncashedXp(Number(data.totalEncashedXp) || 0);
+        setTotalEncashedCoins(Number(data.totalEncashedCoins) || 0);
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (canEncashUnlimited) {
+      void loadEncashHistory();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEncashUnlimited]);
+
+  const handleUnlimitedEncash = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEncashUnlimited || !onRequestIdToken) return;
+    const numericAmount = Number(encashAmount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setEncashError('Saisissez un montant valide supérieur à 0.');
+      return;
+    }
+    setEncashLoading(true);
+    setEncashError('');
+    setEncashNotice('');
+    try {
+      const token = await onRequestIdToken();
+      if (!token) {
+        setEncashError('Session authentifiée requise pour encaisser.');
+        return;
+      }
+      const resp = await fetch('/api/economy/encash', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          asset: encashAsset,
+          amount: numericAmount,
+          destination: encashDestination.trim() || 'Compte principal AEHS',
+          note: encashNote.trim(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        setEncashError(data?.error || 'Impossible d’enregistrer cet encaissement.');
+        return;
+      }
+      setEncashHistory(Array.isArray(data.entries) ? data.entries : []);
+      setTotalEncashedXp(Number(data.totalEncashedXp) || 0);
+      setTotalEncashedCoins(Number(data.totalEncashedCoins) || 0);
+      setEncashNote('');
+      setEncashNotice(
+        `Encaissement sans plafond confirmé : ${numericAmount} ${encashAsset === 'coins' ? 'AC' : 'XP'} enregistrés.`
+      );
+    } catch {
+      setEncashError('Erreur réseau lors de l’encaissement.');
+    } finally {
+      setEncashLoading(false);
+    }
+  };
 
   const loadMarket = async () => {
     setLoading(true);
@@ -252,20 +348,124 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
     return Math.max(1, ...visibleHistory.map((p) => Math.max(p.inflowsUsd, p.outflowsUsd)));
   }, [visibleHistory]);
 
+  const unlimitedEncashCard = canEncashUnlimited ? (
+    <div className="rounded-xl bg-[#EBF3FA] dark:bg-[#132238] border border-[#0F4C81]/30 dark:border-[#38BDF8]/30 p-4 space-y-3 text-xs">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] flex items-center justify-center shrink-0">
+            <Wallet className="w-4 h-4" />
+          </span>
+          <div className="space-y-0.5">
+            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Encaissement sans plafond XP / Coins (Compte autorisé)
+            </div>
+            <p className="text-[#475569] dark:text-[#94A3B8] leading-snug">
+              Toutes les règles d’apprentissage, paliers, examens, jurys et déductions d’XP sont identiques à tous les utilisateurs. Seule votre capacité d’encaissement XP / Coins ne comporte aucune limite de montant ni de fréquence.
+            </p>
+          </div>
+        </div>
+        <div className="text-right font-mono tabular-nums shrink-0">
+          <div className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+            {totalEncashedXp.toLocaleString('fr-FR')} XP · {totalEncashedCoins.toLocaleString('fr-FR')} AC
+          </div>
+          <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Total encaissé</div>
+        </div>
+      </div>
+
+      <form onSubmit={handleUnlimitedEncash} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+        <label className="space-y-1">
+          <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] block">Actif</span>
+          <select
+            value={encashAsset}
+            onChange={(e) => setEncashAsset(e.target.value === 'coins' ? 'coins' : 'xp')}
+            className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]"
+          >
+            <option value="xp">XP (sans plafond)</option>
+            <option value="coins">AEHS Coins (sans plafond)</option>
+          </select>
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] block">Montant</span>
+          <input
+            type="number"
+            min="1"
+            step="any"
+            value={encashAmount}
+            onChange={(e) => setEncashAmount(e.target.value)}
+            className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] font-mono text-[#0F172A] dark:text-[#F1F5F9]"
+            placeholder="Montant libre"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] block">Destination / Réf.</span>
+          <input
+            type="text"
+            value={encashDestination}
+            onChange={(e) => setEncashDestination(e.target.value)}
+            className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]"
+            placeholder="Ex. Mobile Money / Banque"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={encashLoading}
+          className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white font-bold cursor-pointer h-[38px]"
+        >
+          {encashLoading ? 'Validation...' : 'Encaisser maintenant'}
+        </button>
+      </form>
+
+      {encashError && (
+        <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-[11px]">
+          {encashError}
+        </div>
+      )}
+      {encashNotice && (
+        <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+          {encashNotice}
+        </div>
+      )}
+
+      {encashHistory.length > 0 && (
+        <div className="space-y-1.5 pt-2 border-t border-[#D9E1EC] dark:border-[#243146]">
+          <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            Derniers encaissements enregistrés
+          </div>
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {encashHistory.slice(0, 6).map((item) => (
+              <div
+                key={item.id}
+                className="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] flex items-center justify-between gap-2 text-[11px] tabular-nums"
+              >
+                <span className="truncate font-medium text-[#0F172A] dark:text-[#F1F5F9]">{item.label}</span>
+                <span className="font-mono text-[#475569] dark:text-[#94A3B8] shrink-0">
+                  {new Date(item.createdAtIso).toLocaleDateString('fr-FR')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  ) : null;
+
   if (!isInternalEconomyViewer) {
     return (
-      <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-4 flex items-start gap-3 text-xs">
-        <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-4 h-4" />
-        </span>
-        <div className="space-y-1">
-          <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            Phase de préparation — aucune transaction financière active
+      <div className="space-y-3">
+        {unlimitedEncashCard}
+        <div className="rounded-xl bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] p-4 flex items-start gap-3 text-xs">
+          <span className="w-8 h-8 rounded-lg bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
+          </span>
+          <div className="space-y-1">
+            <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Phase de préparation — aucune transaction financière grand public active
+            </div>
+            <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+              L’accès aux cours, exercices, simulateurs pratiques et examens reste <strong>100 % gratuit</strong>.
+              Les AEHS Coins restent gelés à <strong>0 AC</strong> jusqu’à l’ouverture officielle et juridique du programme.
+            </p>
           </div>
-          <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-            L’accès aux cours, exercices, simulateurs pratiques et examens reste <strong>100 % gratuit</strong>.
-            Les AEHS Coins restent gelés à <strong>0 AC</strong> jusqu’à l’ouverture officielle et juridique du programme.
-          </p>
         </div>
       </div>
     );
@@ -273,6 +473,7 @@ export const EconomyMarketPanel: React.FC<EconomyMarketPanelProps> = ({
 
   return (
     <div className="space-y-4">
+      {unlimitedEncashCard}
       <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-300/70 dark:border-indigo-700/60 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-start gap-2.5 min-w-0">
           <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />

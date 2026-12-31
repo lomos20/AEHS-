@@ -174,7 +174,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         {/* Center: Clean 5-Workspace Switcher */}
         <nav
           aria-label={t.navMainAria}
-          className="hidden md:flex items-center justify-center flex-1 max-w-xl gap-1"
+          className="hidden md:flex items-center justify-center flex-1 max-w-2xl gap-1"
         >
           {localizedTabs.map((tab) => {
             const Icon = CENTER_TAB_ICONS[tab.id];
@@ -201,7 +201,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     </span>
                   )}
                 </span>
-                <span className="hidden lg:inline">{tab.shortLabel}</span>
+                <span className="hidden lg:inline">{tab.id === 'social' ? tab.label : tab.shortLabel}</span>
                 {isActive && (
                   <span
                     aria-hidden="true"

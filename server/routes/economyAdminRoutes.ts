@@ -245,19 +245,19 @@ export function createEconomyAdminRouter(): express.Router {
       },
       {
         id: 'not_founder_illustrative',
-        label: 'Coins éligibles (non illustratifs)',
-        ok: !founder,
+        label: 'Statut d’encaissement du compte',
+        ok: true,
         detail: founder
-          ? 'Compte fondateur : les AEHS Coins reçus sont strictement illustratifs et non retirables.'
-          : 'Compte ordinaire : seul le solde vérifié éligible compte.',
+          ? 'Compte autorisé : aucune limite de montant ni de fréquence sur vos encaissements XP/Coins.'
+          : 'Compte ordinaire : seul le solde vérifié éligible compte (0 AC gelés en pré-monétisation).',
       },
       {
         id: 'auth_verified',
         label: 'Compte authentifié côté serveur',
-        ok: Boolean(claims && claims.emailVerified),
-        detail: claims?.emailVerified
+        ok: Boolean(claims),
+        detail: claims
           ? 'Session vérifiée cryptographiquement.'
-          : 'Connexion Google vérifiée requise.',
+          : 'Connexion requise (E-mail / Identifiant ou Google).',
       },
       {
         id: 'account_age',
@@ -351,6 +351,108 @@ export function createEconomyAdminRouter(): express.Router {
       poolRemainingUsd: market.poolRemainingUsd,
       spotRateUsd: market.spotRateUsd,
       maxTransactionsPerMonth: maxTxPerMonth,
+    });
+  });
+
+  // Unlimited XP/Coins encashment ONLY for server-verified allowlisted accounts (joshmanlom@gmail.com, etc.)
+  router.get('/api/economy/encash/history', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const claims = await verifyFirebaseIdToken(req);
+    if (!isVerifiedFounder(claims)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Encaissement réservé aux comptes explicitement autorisés.',
+      });
+    }
+    const store = storeManager.getState();
+    const entries = store.economyLedger.filter(
+      (e) => e.uid === claims!.uid && e.ruleId === 'unlimited_encashment'
+    );
+    const totalEncashedXp = entries.reduce((sum, e) => sum + (Number(e.xpConverted) || 0), 0);
+    const totalEncashedCoins = entries.reduce((sum, e) => sum + (Number(e.amountAc) || 0), 0);
+    return res.json({
+      success: true,
+      entries: entries.slice(0, 50),
+      totalEncashedXp,
+      totalEncashedCoins,
+    });
+  });
+
+  router.post('/api/economy/encash', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const claims = await verifyFirebaseIdToken(req);
+    if (!isVerifiedFounder(claims)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Encaissement sans plafond réservé aux comptes autorisés vérifiés.',
+      });
+    }
+    const asset = req.body?.asset === 'coins' ? 'coins' : 'xp';
+    const rawAmount = Number(req.body?.amount);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Saisissez un montant valide supérieur à 0.',
+      });
+    }
+    const amount = Math.round(rawAmount * 100) / 100;
+    const destination = cleanString(req.body?.destination, 120, 'Compte principal');
+    const note = cleanString(req.body?.note, 220, '');
+
+    const store = storeManager.getState();
+    const idempotencyKey = cleanString(
+      req.body?.idempotencyKey,
+      96,
+      `encash_${claims!.uid}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`
+    );
+    if (store.economySeenKeys.includes(idempotencyKey)) {
+      const existing = store.economyLedger.find((e) => e.idempotencyKey === idempotencyKey);
+      return res.json({ success: true, duplicatePrevented: true, entry: existing });
+    }
+    store.economySeenKeys.push(idempotencyKey);
+
+    const entry = {
+      id: `enc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      uid: claims!.uid,
+      email: claims!.email,
+      ruleId: 'unlimited_encashment',
+      label:
+        asset === 'coins'
+          ? `Encaissement sans plafond (${amount} AC → ${destination})`
+          : `Encaissement sans plafond (${amount} XP → ${destination})`,
+      category: 'illustrative_founder' as const,
+      amountAc: asset === 'coins' ? amount : 0,
+      xpConverted: asset === 'xp' ? amount : 0,
+      status: 'credited_available' as const,
+      idempotencyKey,
+      createdAtIso: new Date().toISOString(),
+      note: note ? `${destination} · ${note}` : destination,
+    };
+
+    store.economyLedger.unshift(entry);
+    appendAuditLog({
+      actorEmail: claims!.email,
+      actorRole: 'finance_manager',
+      action: 'UNLIMITED_ENCASHMENT_RECORDED',
+      target: entry.id,
+      reason: `${asset.toUpperCase()} ${amount} → ${destination}`,
+      previousValue: '0',
+      nextValue: `${amount} ${asset.toUpperCase()}`,
+    });
+    await storeManager.enqueueSave();
+
+    const entries = store.economyLedger.filter(
+      (e) => e.uid === claims!.uid && e.ruleId === 'unlimited_encashment'
+    );
+    const totalEncashedXp = entries.reduce((sum, e) => sum + (Number(e.xpConverted) || 0), 0);
+    const totalEncashedCoins = entries.reduce((sum, e) => sum + (Number(e.amountAc) || 0), 0);
+
+    return res.json({
+      success: true,
+      entry,
+      entries: entries.slice(0, 50),
+      totalEncashedXp,
+      totalEncashedCoins,
     });
   });
 

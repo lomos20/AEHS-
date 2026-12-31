@@ -35,7 +35,6 @@ interface OnboardingScreenProps {
   userEmail?: string | null;
   authIntent?: 'login' | 'register' | null;
   isGoogleAuthenticated: boolean;
-  isGuestMode?: boolean;
   onStartLife: (
     name: string,
     startingAge: 2,
@@ -55,7 +54,6 @@ interface OnboardingScreenProps {
   }) => Promise<void> | void;
   onPasswordReset?: (identifier: string) => Promise<{ ok: boolean; message: string }>;
   onSwitchGoogleAccount?: () => void;
-  onStartGuestMode?: () => void;
   onBackToLanding?: () => void;
   authLoading?: boolean;
   authError?: string | null;
@@ -476,7 +474,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   <div className="flex items-start gap-2">
                     <Lock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
                     <span>
-                      Compte Google vérifié (<strong>{maskEmailForDisplay(userEmail)}</strong> · adresse masquée pour votre sécurité). Inscription unique à vie.
+                      Compte connecté (<strong>{maskEmailForDisplay(userEmail)}</strong> · adresse masquée pour votre sécurité). Inscription unique à vie.
                     </span>
                   </div>
                   {onSwitchGoogleAccount && (

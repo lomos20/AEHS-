@@ -40,6 +40,7 @@ import { RdcMockExamModal } from './RdcMockExamModal';
 import { ReferralPanel } from './ReferralPanel';
 import { QuestionsPourUnChampionModal } from './QuestionsPourUnChampionModal';
 import { CompetitionArenaModal } from './CompetitionArenaModal';
+import type { XpPenaltyReasonCode } from '../engine/xpPenaltyEngine';
 
 interface ChallengesHubProps {
   life: VirtualLifeState;
@@ -75,6 +76,7 @@ interface ChallengesHubProps {
     reason: string;
   }) => void;
   onOpenArcadeLeaderboard?: (tab: 'qpuc') => void;
+  onXpPenalty?: (code: XpPenaltyReasonCode, detail: string, overrideAmount?: number) => void;
   userId?: string | null;
   emailVerified?: boolean;
 }
@@ -109,6 +111,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
   onRequestIdToken,
   onApplyCompetitionImpact,
   onOpenArcadeLeaderboard,
+  onXpPenalty,
   userId = null,
   emailVerified = false,
 }) => {
@@ -1130,7 +1133,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
                             if (!edStageAccess.allowed) return;
                             const token = onRequestIdToken ? await onRequestIdToken() : null;
                             if (!token) {
-                              setCompNotice('Connectez-vous avec Google pour vous inscrire à un concours.');
+                              setCompNotice('Connectez-vous à votre compte AEHS (E-mail / Identifiant ou Google) pour vous inscrire à un concours.');
                               return;
                             }
                             const domainScores = computeRealDomainScores();
@@ -1321,6 +1324,18 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         <RdcMockExamModal
           exam={activeMockExam}
           learnerName={life.learnerName || 'Candidat'}
+          onCompleted={(evaluation) => {
+            if (evaluation.passed && onApplyCompetitionImpact) {
+              const pct = evaluation.percentage ?? 0;
+              const xpReward = pct >= 80 ? 60 : 35;
+              onApplyCompetitionImpact({
+                xp: xpReward,
+                skillDeltas: { logique: 2, langage: 1 },
+                reason: `Examen blanc ${activeMockExam.code} validé (${pct}%)`,
+              });
+            }
+          }}
+          onPenalty={(code, detail) => onXpPenalty?.(code, detail)}
           onClose={() => setActiveMockExam(null)}
         />
       )}
@@ -1334,6 +1349,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
         clueDurationSec={activeQpucEdition?.clueDurationSec}
         onRequestIdToken={onRequestIdToken}
         onApplySkillImpact={onApplyCompetitionImpact}
+        onPenalty={(code, detail) => onXpPenalty?.(code, detail)}
         onOfficialCompleted={() => {
           void loadCompetitions();
         }}
@@ -1358,6 +1374,7 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           learnerName={life.learnerName || 'Candidat'}
           onRequestIdToken={onRequestIdToken}
           onApplySkillImpact={onApplyCompetitionImpact}
+          onPenalty={(code, detail) => onXpPenalty?.(code, detail)}
           onCompleted={() => {
             void loadCompetitions();
           }}

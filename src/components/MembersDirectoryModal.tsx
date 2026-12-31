@@ -91,7 +91,7 @@ export const MembersDirectoryModal: React.FC<MembersDirectoryModalProps> = ({
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] truncate">
                 {isAuthenticated
                   ? `${formatFrenchCount(counts.online, 'en ligne')} · ${formatFrenchCount(counts.total, 'membre inscrit', 'membres inscrits')}`
-                  : 'Connectez-vous avec Google pour voir les membres en temps réel'}
+                  : 'Connectez-vous pour voir les membres en temps réel'}
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const MembersDirectoryModal: React.FC<MembersDirectoryModalProps> = ({
                 Réservé aux membres connectés
               </h3>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                En mode Découverte, la liste des autres apprenants et leur statut en ligne ne sont pas accessibles pour protéger la confidentialité de la communauté. Connectez-vous avec Google pour rechercher des membres par nom et voir qui est en ligne.
+                L’annuaire en temps réel des apprenants est réservé aux comptes AEHS authentifiés (E-mail / Identifiant ou Google) pour protéger la confidentialité de la communauté.
               </p>
             </div>
             {onSignInGoogle && (
@@ -128,7 +128,7 @@ export const MembersDirectoryModal: React.FC<MembersDirectoryModalProps> = ({
                 }}
                 className="px-5 py-2.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] text-white dark:text-[#0B111B] text-xs font-bold cursor-pointer transition-colors"
               >
-                Se connecter avec Google
+                Se connecter
               </button>
             )}
           </div>

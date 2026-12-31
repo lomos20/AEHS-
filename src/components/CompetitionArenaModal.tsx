@@ -59,6 +59,10 @@ interface CompetitionArenaModalProps {
     reason: string;
   }) => void;
   onCompleted?: () => void;
+  onPenalty?: (
+    code: 'timed_exam_abandon' | 'exam_failure_severe' | 'exam_failure_moderate' | 'rushed_guess_pattern',
+    detail: string
+  ) => void;
   onClose: () => void;
 }
 
@@ -71,6 +75,7 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
   onRequestIdToken,
   onApplySkillImpact,
   onCompleted,
+  onPenalty,
   onClose,
 }) => {
   const [loading, setLoading] = useState(true);
@@ -105,7 +110,7 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
         const token = onRequestIdToken ? await onRequestIdToken() : null;
         if (!token) {
           if (!cancelled) {
-            setError('Connexion Google requise pour accéder à votre épreuve officielle.');
+            setError('Connexion requise (E-mail / Identifiant ou Google) pour accéder à votre épreuve officielle.');
             setLoading(false);
           }
           return;
@@ -202,6 +207,22 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
           skillDeltas: data.result.skillDeltas,
           reason: `Concours « ${editionTitle} » (${data.result.scorePct}%, rang #${data.result.rank})`,
         });
+        if (data.result.scorePct < 50) {
+          onPenalty?.(
+            'exam_failure_severe',
+            `Échec sévère concours « ${editionTitle} » (${data.result.scorePct}%)`
+          );
+        } else if (data.result.scorePct < 65) {
+          onPenalty?.(
+            'exam_failure_moderate',
+            `Score fragile concours « ${editionTitle} » (${data.result.scorePct}%)`
+          );
+        } else if (questions.length >= 3 && durationSec < questions.length * 2) {
+          onPenalty?.(
+            'rushed_guess_pattern',
+            `Réponses précipitées concours « ${editionTitle} » (${durationSec}s)`
+          );
+        }
       }
       onCompleted?.();
     } catch {
@@ -232,12 +253,22 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
     }
   };
 
+  const handleRequestClose = () => {
+    if (!loading && !error && !result && Object.keys(answers).length > 0) {
+      onPenalty?.(
+        'timed_exam_abandon',
+        `Abandon d’épreuve officielle en cours (« ${editionTitle} »)`
+      );
+    }
+    onClose();
+  };
+
   return (
     <div
       className="fixed inset-0 z-[96] flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      onClick={onClose}
+      onClick={handleRequestClose}
     >
       <div
         className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1624] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl p-5 sm:p-6 space-y-5"
@@ -256,7 +287,7 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             aria-label="Fermer l’épreuve"
             className="p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] cursor-pointer"
           >

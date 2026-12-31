@@ -64,6 +64,10 @@ interface QuestionsPourUnChampionModalProps {
   userId?: string | null;
   emailVerified?: boolean;
   onOpenLeaderboard?: () => void;
+  onPenalty?: (
+    code: 'timed_exam_abandon' | 'exam_failure_moderate' | 'rushed_guess_pattern',
+    detail: string
+  ) => void;
 }
 
 export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModalProps> = ({
@@ -82,6 +86,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
   userId = null,
   emailVerified = false,
   onOpenLeaderboard,
+  onPenalty,
 }) => {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [qIdx, setQIdx] = useState(0);
@@ -252,6 +257,17 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
               } else {
                 onAwardXp?.(data.result.xpAwarded, `QPUC officiel (${data.result.scorePct}%)`);
               }
+              if (answeredCount >= 3 && durationSec < answeredCount * 2) {
+                onPenalty?.(
+                  'rushed_guess_pattern',
+                  `QPUC officiel validé en ${durationSec}s pour ${answeredCount} questions`
+                );
+              } else if (data.result.scorePct < 55) {
+                onPenalty?.(
+                  'exam_failure_moderate',
+                  `Score QPUC officiel insuffisant (${data.result.scorePct}%)`
+                );
+              }
               onOfficialCompleted?.();
               return;
             }
@@ -380,13 +396,23 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
     setFinished(true);
   };
 
+  const handleRequestClose = () => {
+    if (officialEditionId && !finished && answeredCount > 0) {
+      onPenalty?.(
+        'timed_exam_abandon',
+        `Abandon d’une manche QPUC officielle (${officialEditionTitle || officialEditionId})`
+      );
+    }
+    onClose();
+  };
+
   return (
     <div
       className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qpuc-modal-title"
-      onClick={onClose}
+      onClick={handleRequestClose}
     >
       <div
         className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1624] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl p-5 sm:p-6 space-y-5"
@@ -427,7 +453,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
             <button
               ref={closeBtnRef}
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               aria-label="Fermer Questions pour un Champion"
               className="p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer transition-transform active:scale-95"
             >

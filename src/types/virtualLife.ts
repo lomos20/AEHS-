@@ -243,6 +243,7 @@ export interface VirtualLifeState {
     createdAtIso: string;
   }>;
   lastXpPenaltyDayKey?: string;
+  activeAppSeconds?: number;
   activeDateKeys?: string[];
   skillSuccessDates?: Record<string, string[]>;
   weeklyQuestStats?: WeeklyQuestStats;

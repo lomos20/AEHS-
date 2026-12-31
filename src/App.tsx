@@ -5263,6 +5263,31 @@ export default function App() {
               })
             }
             onPassExam={handlePromoteToNextStage}
+            onAbandonExam={(stageId, reason) => {
+              void handleRecordStagePenalty(stageId, 'exam_fail', 10, 10, reason);
+              const res = applyXpPenalty(life, 'timed_exam_abandon', reason, 20);
+              if (res.event) {
+                setLife(res.nextLife);
+                void safeCloudUpdate({
+                  xpPoints: res.nextLife.xpPoints,
+                  xpPenaltyLog: res.nextLife.xpPenaltyLog,
+                  journal: res.nextLife.journal,
+                });
+                setSyncNotice(`Abandon d’épreuve : −20 XP.`);
+              }
+            }}
+            onRushedPattern={(stageId, reason) => {
+              const res = applyXpPenalty(life, 'rushed_guess_pattern', reason, 15);
+              if (res.event) {
+                setLife(res.nextLife);
+                void safeCloudUpdate({
+                  xpPoints: res.nextLife.xpPoints,
+                  xpPenaltyLog: res.nextLife.xpPenaltyLog,
+                  journal: res.nextLife.journal,
+                });
+                setSyncNotice(`Validation précipitée : −15 XP.`);
+              }
+            }}
             onExamPenalty={(stageId, scorePct, reason) => {
               void handleRecordStagePenalty(
                 stageId,

@@ -372,7 +372,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
             <div className="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
               <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
               <span>
-                <strong>100 % Apprenants Réels</strong> — Aucun profil fictif ni robot. Toutes les données sont synchronisées en temps réel avec les comptes Google vérifiés.
+                <strong>100 % Apprenants Réels</strong> — Aucun profil fictif ni robot. Toutes les données sont synchronisées en temps réel avec les comptes AEHS vérifiés.
               </span>
             </div>
           )}

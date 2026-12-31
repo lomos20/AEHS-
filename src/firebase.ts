@@ -162,7 +162,7 @@ export function parseGoogleAuthError(err: unknown): {
   const inIframe = isRunningInIframe();
   const isPopupBlocked = code === 'auth/popup-blocked';
   let message =
-    'La connexion Google n’a pas pu aboutir. Veuillez autoriser la fenêtre Google ou continuer en mode Découverte locale.';
+    'La connexion Google n’a pas pu aboutir. Veuillez autoriser la fenêtre Google ou utiliser la connexion par e-mail / identifiant et mot de passe.';
 
   if (code === 'auth/popup-blocked') {
     message = inIframe
@@ -669,9 +669,19 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
       username: cleanUsername,
       birthDate: typeof data.birthDate === 'string' ? data.birthDate.slice(0, 16) : '',
       realAgeYears: cleanRealAge,
+      registrationAgeYears:
+        typeof data.registrationAgeYears === 'number'
+          ? clampInt(data.registrationAgeYears, 2, 100)
+          : cleanRealAge,
       isMinorProtected: cleanIsMinor,
       bio: typeof data.bio === 'string' ? data.bio : '',
       photoUrl: sanitizePhotoUrl(data.photoUrl),
+      coverPhotoUrl: sanitizePhotoUrl(data.coverPhotoUrl),
+      coverTheme:
+        typeof data.coverTheme === 'string' && data.coverTheme.trim()
+          ? data.coverTheme.slice(0, 32)
+          : 'cobalt',
+      school: typeof data.school === 'string' ? data.school.slice(0, 100) : '',
       headline: cleanHeadline,
       location: cleanLocation,
       linkedinUrl: cleanLinkedin,
@@ -698,6 +708,15 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
         typeof data.xpPoints === 'number'
           ? clampInt(data.xpPoints, 0, 1000000)
           : 0,
+      activeAppSeconds:
+        typeof data.activeAppSeconds === 'number'
+          ? clampInt(data.activeAppSeconds, 0, 100000000)
+          : 0,
+      xpPenaltyLog: Array.isArray(data.xpPenaltyLog) ? data.xpPenaltyLog.slice(0, 50) : [],
+      lastXpPenaltyDayKey:
+        typeof data.lastXpPenaltyDayKey === 'string'
+          ? data.lastXpPenaltyDayKey.slice(0, 16)
+          : undefined,
       studyCadence:
         data.studyCadence && typeof data.studyCadence === 'object'
           ? data.studyCadence
@@ -709,6 +728,23 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
       progressionRecords:
         data.progressionRecords && typeof data.progressionRecords === 'object'
           ? (data.progressionRecords as ProgressionRecordsMeta)
+          : undefined,
+      focusStats:
+        data.focusStats && typeof data.focusStats === 'object'
+          ? data.focusStats
+          : undefined,
+      mandatoryChallengeState:
+        data.mandatoryChallengeState && typeof data.mandatoryChallengeState === 'object'
+          ? data.mandatoryChallengeState
+          : undefined,
+      activeDateKeys: Array.isArray(data.activeDateKeys) ? data.activeDateKeys.slice(-90) : [],
+      weeklyQuestStats:
+        data.weeklyQuestStats && typeof data.weeklyQuestStats === 'object'
+          ? data.weeklyQuestStats
+          : undefined,
+      stageIntuitionResults:
+        data.stageIntuitionResults && typeof data.stageIntuitionResults === 'object'
+          ? data.stageIntuitionResults
           : undefined,
       aehsCoins: resolvePolicyCoinBalance(typeof data.aehsCoins === 'number' ? data.aehsCoins : AEHS_INITIAL_COINS),
       reputationIndices:
@@ -800,9 +836,13 @@ export async function createCloudLife(
         username: cleanUsername,
         birthDate: (life.birthDate || '').slice(0, 16),
         realAgeYears: clampInt(life.realAgeYears ?? life.age, 2, 100),
+        registrationAgeYears: clampInt(life.registrationAgeYears ?? life.realAgeYears ?? life.age, 2, 100),
         isMinorProtected: isMinor,
         bio: (life.bio || '').trim().slice(0, 400),
         photoUrl: sanitizePhotoUrl(life.photoUrl),
+        coverPhotoUrl: sanitizePhotoUrl(life.coverPhotoUrl),
+        coverTheme: (life.coverTheme || 'cobalt').slice(0, 32),
+        school: (life.school || '').trim().slice(0, 100),
         headline: (life.headline || '').trim().slice(0, 120),
         location: (life.location || '').trim().slice(0, 80),
         linkedinUrl: sanitizeLinkedinUrl(life.linkedinUrl),
@@ -822,6 +862,9 @@ export async function createCloudLife(
         initialDiagnosticScore: clampInt(life.initialDiagnosticScore ?? 0, 0, 100),
         portfolioOptIn: isMinor ? false : Boolean(life.portfolioOptIn),
         xpPoints: clampInt(life.xpPoints ?? 0, 0, 1000000),
+        activeAppSeconds: clampInt(life.activeAppSeconds ?? 0, 0, 100000000),
+        ...(life.xpPenaltyLog?.length ? { xpPenaltyLog: life.xpPenaltyLog.slice(0, 50) } : {}),
+        ...(life.lastXpPenaltyDayKey ? { lastXpPenaltyDayKey: life.lastXpPenaltyDayKey.slice(0, 16) } : {}),
         ...(life.studyCadence ? { studyCadence: life.studyCadence } : {}),
         ...(life.justifiedPause ? { justifiedPause: life.justifiedPause } : {}),
         ...(life.progressionRecords ? { progressionRecords: life.progressionRecords } : {}),
