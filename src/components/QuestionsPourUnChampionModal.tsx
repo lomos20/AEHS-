@@ -1,5 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, CheckCircle2, Clock, Flame, Trophy, X, Zap } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Landmark,
+  RotateCcw,
+  Sigma,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+} from 'lucide-react';
 import {
   QPUC_PHASES_ORDER,
   QPUC_QUESTIONS,
@@ -7,6 +22,25 @@ import {
   type QpucSkillDomain,
 } from '../data/qpucQuestions';
 import { COMPETITION_DOMAIN_LABELS } from '../data/competitionQuestionBank';
+import {
+  isGameSoundMuted,
+  playBuzzer,
+  playGateError,
+  playGateSuccess,
+  playOrbPickup,
+  playStageUpFanfare,
+  playTick,
+  toggleGameSoundMuted,
+  unlockGameAudio,
+} from '../utils/gameSoundEngine';
+import { AEHS_DOMAIN_META, AEHS_DOMAINS_ORDER } from '../utils/spatialTheme';
+import {
+  loadLocalBestScore,
+  saveLocalBestScore,
+  syncArcadeLeaderboardScore,
+  type LocalBestScore,
+} from '../utils/arcadeLeaderboard';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface QuestionsPourUnChampionModalProps {
   isOpen: boolean;
@@ -25,6 +59,11 @@ interface QuestionsPourUnChampionModalProps {
   clueDurationSec?: number;
   onRequestIdToken?: () => Promise<string | null>;
   onOfficialCompleted?: () => void;
+  /** Garde-fous classement en ligne (QPUC) */
+  isMinorProtected?: boolean;
+  userId?: string | null;
+  emailVerified?: boolean;
+  onOpenLeaderboard?: () => void;
 }
 
 export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModalProps> = ({
@@ -39,6 +78,10 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
   clueDurationSec,
   onRequestIdToken,
   onOfficialCompleted,
+  isMinorProtected = true,
+  userId = null,
+  emailVerified = false,
+  onOpenLeaderboard,
 }) => {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [qIdx, setQIdx] = useState(0);
@@ -61,6 +104,12 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
   const [serverPrizeXp, setServerPrizeXp] = useState(0);
   const [serverSkillDeltas, setServerSkillDeltas] = useState<Record<QpucSkillDomain, number> | null>(null);
   const [serverXpAwarded, setServerXpAwarded] = useState<number | null>(null);
+  const [muted, setMuted] = useState<boolean>(() => isGameSoundMuted());
+  const [scorePop, setScorePop] = useState<{ id: number; label: string; tone: 'good' | 'bad' } | null>(null);
+  const [bestRecord, setBestRecord] = useState<LocalBestScore | null>(() => loadLocalBestScore('qpuc'));
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [buzzerPulse, setBuzzerPulse] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -99,6 +148,12 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
     setServerPrizeXp(0);
     setServerSkillDeltas(null);
     setServerXpAwarded(null);
+    setMuted(isGameSoundMuted());
+    setScorePop(null);
+    setBestRecord(loadLocalBestScore('qpuc'));
+    setIsNewBest(false);
+    setSyncNotice(null);
+    setBuzzerPulse(false);
     startedAtRef.current = Date.now();
   };
 
@@ -124,6 +179,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
         if (prev <= 1) {
           if (activePhaseMeta.id === 'face_a_face' && clueStep < 3) {
             setClueStep((c) => Math.min(3, c + 1));
+            playTick(false);
             return getPhaseDuration('face_a_face');
           }
           setSelectedIdx(-1); // Timeout
@@ -133,9 +189,15 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
             setDomainResults((d) => [...d, { domain: currentQuestion.skillDomain, isCorrect: false }]);
           }
           setStreak(0);
+          playGateError();
+          setScorePop({ id: Date.now(), label: 'TEMPS', tone: 'bad' });
           return 0;
         }
-        return prev - 1;
+        const nextSec = prev - 1;
+        if (nextSec <= 5 && nextSec > 0) {
+          playTick(true);
+        }
+        return nextSec;
       });
     }, 1000);
     return () => window.clearInterval(id);
@@ -214,6 +276,44 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
       } else {
         onAwardXp?.(xp, `Questions pour un Champion (${score} pts)`);
       }
+
+      // Sauvegarde du meilleur score hors-ligne + sync classement sécurisé (non-mineurs vérifiés)
+      const domainPctMap: Record<QpucSkillDomain, number> = {
+        langage: 0,
+        logique: 0,
+        economie: 0,
+        social: 0,
+      };
+      for (const d of AEHS_DOMAINS_ORDER) {
+        const b = domainResults.filter((x) => x.domain === d);
+        domainPctMap[d] = b.length > 0 ? Math.round((b.filter((x) => x.isCorrect).length / b.length) * 100) : 0;
+      }
+      const { best, isNewBest: newBest } = saveLocalBestScore('qpuc', {
+        score,
+        maxStage: Math.min(3, phaseIdx + 1),
+        gatesCorrect: correctCount,
+        gatesTotal: Math.max(correctCount, answeredCount),
+        maxStreak: bestStreak,
+      });
+      setBestRecord(best);
+      setIsNewBest(newBest);
+      if (score > 0) playStageUpFanfare();
+
+      void syncArcadeLeaderboardScore({
+        kind: 'qpuc',
+        userId,
+        emailVerified,
+        isMinorProtected,
+        displayName: learnerName,
+        score,
+        gatesCorrect: correctCount,
+        gatesTotal: Math.max(correctCount, answeredCount),
+        maxStage: Math.min(3, phaseIdx + 1),
+        maxStreak: bestStreak,
+        domainMastery: domainPctMap,
+      }).then((res) => {
+        setSyncNotice(res.synced ? 'Record en ligne mis à jour dans le classement QPUC.' : res.message);
+      });
     };
 
     void finalize();
@@ -239,9 +339,22 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
       const bonus = activePhaseMeta.id === '4_a_la_suite' && nextStreak >= 4 ? 2 : 0;
-      setScore((s) => s + currentPointValue + bonus);
+      const earned = currentPointValue + bonus;
+      setScore((s) => s + earned);
+      setScorePop({
+        id: Date.now(),
+        label: nextStreak >= 2 ? `+${earned} pts · ×${Math.min(8, nextStreak)}` : `+${earned} pt${earned > 1 ? 's' : ''}`,
+        tone: 'good',
+      });
+      if (nextStreak >= 4) {
+        playGateSuccess();
+      } else {
+        playOrbPickup(Math.min(8, nextStreak));
+      }
     } else {
       setStreak(0);
+      setScorePop({ id: Date.now(), label: 'RATÉ', tone: 'bad' });
+      playGateError();
     }
   };
 
@@ -302,54 +415,128 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                 : activePhaseMeta.subtitle}
             </p>
           </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer Questions pour un Champion"
-            className="p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMuted(toggleGameSoundMuted())}
+              aria-label={muted ? 'Activer le son' : 'Couper le son'}
+              className="p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer transition-transform active:scale-95"
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer Questions pour un Champion"
+              className="p-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer transition-transform active:scale-95"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Live Scoreboard */}
-        <div className="grid grid-cols-3 gap-2.5 text-center">
-          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-3">
-            <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Score</div>
-            <div className="text-lg font-extrabold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
-              {score} pts
+        {/* Live Scoreboard + Countdown Bar */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="relative rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-3">
+              <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Score</div>
+              <div className="font-mono text-lg font-extrabold text-[#0F4C81] dark:text-[#38BDF8] tabular-nums">
+                {score} pts
+              </div>
+              {scorePop && (
+                <span
+                  key={scorePop.id}
+                  className={`absolute -top-2 right-2 px-1.5 py-0.5 rounded-md font-mono text-[10px] font-extrabold tabular-nums transition-all duration-150 ${
+                    scorePop.tone === 'good'
+                      ? 'bg-[#10B981] text-[#022C22]'
+                      : 'bg-rose-500 text-white'
+                  }`}
+                >
+                  {scorePop.label}
+                </span>
+              )}
             </div>
-          </div>
-          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-3">
-            <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
-              <span>Série</span>
-            </div>
-            <div className="text-lg font-extrabold text-[#B45309] dark:text-[#F59E0B] tabular-nums">
-              {streak} (max {bestStreak})
-            </div>
-          </div>
-          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-3">
-            <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              <span>Chrono</span>
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-3">
+              <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-amber-500" />
+                <span>Série</span>
+              </div>
+              <div className="font-mono text-lg font-extrabold text-[#B45309] dark:text-[#F59E0B] tabular-nums">
+                ×{Math.min(8, Math.max(1, streak))} <span className="text-xs font-semibold text-[#64748B]">(max {bestStreak})</span>
+              </div>
             </div>
             <div
-              className={`text-lg font-extrabold tabular-nums ${
-                secondsLeft <= 5
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-[#0F172A] dark:text-[#F1F5F9]'
+              className={`rounded-xl border p-3 transition-colors duration-150 ${
+                !finished && secondsLeft <= 5
+                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-500'
+                  : 'bg-[#F8FAFC] dark:bg-[#111D30] border-[#D9E1EC] dark:border-[#243146]'
               }`}
             >
-              {finished ? 'Terminé' : `${secondsLeft}s`}
+              <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center justify-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Chrono</span>
+              </div>
+              <div
+                className={`font-mono text-lg font-extrabold tabular-nums ${
+                  !finished && secondsLeft <= 5
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-[#0F172A] dark:text-[#F1F5F9]'
+                }`}
+              >
+                {finished ? 'Terminé' : `${secondsLeft}s`}
+              </div>
             </div>
           </div>
+          {!finished && (
+            <div className="h-2 rounded-full bg-[#E2E8F0] dark:bg-[#182235] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-200 ${
+                  secondsLeft <= 5
+                    ? 'bg-rose-500'
+                    : secondsLeft <= 10
+                    ? 'bg-[#F59E0B]'
+                    : 'bg-[#0284C7] dark:bg-[#38BDF8]'
+                }`}
+                style={{
+                  width: `${Math.max(0, Math.min(100, Math.round((secondsLeft / Math.max(1, getPhaseDuration(activePhaseMeta.id))) * 100)))}%`,
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Game Body */}
         {!finished && currentQuestion ? (
           <div className="space-y-4">
+            <QuizInteractive3DStage
+              questionKey={`qpuc_${activePhaseMeta.id}_${qIdx}`}
+              options={currentQuestion.options}
+              selectedIndex={selectedIdx !== null && selectedIdx >= 0 ? selectedIdx : null}
+              correctIndex={selectedIdx !== null ? currentQuestion.correctIndex : null}
+              evaluationState={
+                selectedIdx === null
+                  ? 'idle'
+                  : selectedIdx === currentQuestion.correctIndex
+                  ? 'correct'
+                  : 'incorrect'
+              }
+              disabled={
+                selectedIdx !== null ||
+                (activePhaseMeta.id === 'face_a_face' && !buzzed && clueStep < 3)
+              }
+              domainLabel={`${activePhaseMeta.title} · ${currentQuestion.domain}`}
+              onSelectOption={(optIdx) => {
+                if (
+                  selectedIdx !== null ||
+                  (activePhaseMeta.id === 'face_a_face' && !buzzed && clueStep < 3)
+                ) {
+                  return;
+                }
+                handleAnswer(optIdx);
+              }}
+            />
+
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8]">
                 {currentQuestion.domain} · Question {qIdx + 1}/{phaseQuestions.length}
@@ -373,8 +560,16 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setBuzzed(true)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => {
+                        unlockGameAudio();
+                        playBuzzer();
+                        setBuzzerPulse(true);
+                        window.setTimeout(() => setBuzzerPulse(false), 180);
+                        setBuzzed(true);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-transform duration-150 ${
+                        buzzerPulse ? 'scale-95' : 'hover:scale-[1.03]'
+                      }`}
                     >
                       <Zap className="w-4 h-4" />
                       <span>Je buzze ({currentPointValue} pts) !</span>
@@ -425,7 +620,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                       type="button"
                       disabled={locked}
                       onClick={() => handleAnswer(idx)}
-                      className={`p-3 rounded-xl border text-left text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed ${style}`}
+                      className={`p-3 rounded-xl border text-left text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed ${style}`}
                     >
                       <span className="font-mono text-[#0F4C81] dark:text-[#38BDF8] mr-2">
                         {String.fromCharCode(65 + idx)}.
@@ -526,14 +721,81 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                 })}
               </div>
             )}
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono tabular-nums">
+              {isNewBest && (
+                <span className="px-2 py-0.5 rounded-md bg-[#10B981]/20 text-[#047857] dark:text-[#34D399] font-bold">
+                  Nouveau record local
+                </span>
+              )}
+              {bestRecord && (
+                <span className="px-2 py-0.5 rounded-md bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9]">
+                  Meilleur local : {bestRecord.score} pts
+                </span>
+              )}
+            </div>
+            {/* 4 horizontal domain bars with explicit icon + label */}
+            <div className="text-left space-y-2 pt-1">
+              {AEHS_DOMAINS_ORDER.map((d) => {
+                const bucket = domainResults.filter((x) => x.domain === d);
+                const ok = bucket.filter((x) => x.isCorrect).length;
+                const pct = bucket.length > 0 ? Math.round((ok / bucket.length) * 100) : 0;
+                const meta = AEHS_DOMAIN_META[d];
+                const Icon =
+                  d === 'langage'
+                    ? BookOpen
+                    : d === 'logique'
+                    ? Sigma
+                    : d === 'economie'
+                    ? Landmark
+                    : Users;
+                return (
+                  <div key={d} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{COMPETITION_DOMAIN_LABELS[d]}</span>
+                      </span>
+                      <span className="font-mono font-bold tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+                        {ok}/{bucket.length} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{ width: `${pct}%`, backgroundColor: meta.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {syncNotice && (
+              <div className="p-2.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[11px] text-[#334155] dark:text-[#CBD5E1]">
+                {syncNotice}
+              </div>
+            )}
             <div className="flex flex-wrap justify-center gap-2 pt-2">
               {!officialEditionId && (
                 <button
                   type="button"
                   onClick={resetGame}
-                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#0D3F6B] dark:bg-[#38BDF8] dark:text-[#0B111B] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
                 >
-                  Rejouer un entraînement
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Rejouer</span>
+                </button>
+              )}
+              {onOpenLeaderboard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenLeaderboard();
+                  }}
+                  className="px-4 py-2 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-[#F59E0B]" />
+                  <span>Voir le classement</span>
                 </button>
               )}
               <button
@@ -541,7 +803,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
               >
-                Fermer
+                Retour à mon parcours
               </button>
             </div>
           </div>

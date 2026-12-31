@@ -745,6 +745,37 @@
         "updatedAtIso": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "updatedAtIso"]
+    },
+    "ArcadeLeaderboardRecord": {
+      "title": "ArcadeLeaderboardRecord",
+      "description": "Public zero-PII high score record for Odyssée 16 Paliers and Arène QPUC (verified non-minor learners only, no email or phone).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pseudo": { "type": "string", "minLength": 2, "maxLength": 28 },
+        "score": { "type": "integer" },
+        "gatesCorrect": { "type": "integer" },
+        "gatesTotal": { "type": "integer" },
+        "maxStage": { "type": "integer" },
+        "maxStreak": { "type": "integer" },
+        "domainMastery": { "type": "object" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "pseudo",
+        "score",
+        "gatesCorrect",
+        "gatesTotal",
+        "maxStage",
+        "maxStreak",
+        "domainMastery",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -803,6 +834,14 @@
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Real-time progression summaries for opted-in non-minor learners."
+    },
+    "/leaderboard_odyssee/{userId}": {
+      "schema": { "$ref": "#/entities/ArcadeLeaderboardRecord" },
+      "description": "Public zero-PII high scores for Odyssée 16 Paliers (verified non-minor accounts only, score cannot decrease)."
+    },
+    "/leaderboard_qpuc/{userId}": {
+      "schema": { "$ref": "#/entities/ArcadeLeaderboardRecord" },
+      "description": "Public zero-PII high scores for Arène QPUC (verified non-minor accounts only, score cannot decrease)."
     },
     "/liveMilestones/{milestoneId}": {
       "schema": { "$ref": "#/entities/LiveMilestone" },

@@ -14,6 +14,8 @@ import {
   Timer,
   Trophy,
   User as UserIcon,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
 import { sanitizePhotoUrl } from '../firebase';
@@ -37,7 +39,6 @@ interface TopHeaderProps {
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
   onOpenProfileModal: () => void;
-  onOpenSocialMedia?: () => void;
   onOpenAccessibility: () => void;
   onToggleTheme: () => void;
   onLinkGoogle: () => void;
@@ -51,12 +52,15 @@ interface TopHeaderProps {
   onOpenGuidedTour?: () => void;
   onOpenTutorView?: () => void;
   onOpenAboutFeedback?: (tab?: 'about' | 'changelog' | 'feedback') => void;
+  soundMuted?: boolean;
+  onToggleSound?: () => void;
 }
 
 const CENTER_TAB_ICONS: Record<PrimaryTabId, React.ComponentType<{ className?: string }>> = {
   accueil: Home,
   etudier: BookOpen,
   ressources: Library,
+  social: Globe,
   defis: Trophy,
   plus: LayoutGrid,
 };
@@ -74,7 +78,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenSearch,
   onOpenNotifications,
   onOpenProfileModal,
-  onOpenSocialMedia,
   onOpenAccessibility,
   onToggleTheme,
   onLinkGoogle,
@@ -87,6 +90,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenGuidedTour,
   onOpenTutorView,
   onOpenAboutFeedback,
+  soundMuted = false,
+  onToggleSound,
 }) => {
   const { t, language } = useI18n();
   const localizedTabs = getLocalizedPrimaryTabs(language);
@@ -223,15 +228,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </button>
           )}
 
-          {onOpenSocialMedia && (
+          {onToggleSound && (
             <button
               type="button"
-              onClick={onOpenSocialMedia}
-              className="w-9 h-9 rounded-lg bg-[#F7F8FA] dark:bg-[#182235] border border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#0F4C81] dark:text-[#38BDF8] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Ouvrir Social Media AEHS"
-              title="Social Media AEHS"
+              onClick={onToggleSound}
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                soundMuted
+                  ? 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] text-[#94A3B8] hover:text-[#101828] dark:hover:text-[#F1F5F9]'
+                  : 'bg-[#F7F8FA] dark:bg-[#182235] border-[#E2E6EC] dark:border-[#1F2A3C] hover:border-[#0F4C81]/40 text-[#0F4C81] dark:text-[#38BDF8]'
+              }`}
+              aria-label={soundMuted ? 'Activer les effets sonores' : 'Couper les effets sonores'}
+              title={soundMuted ? 'Son désactivé' : 'Son activé'}
             >
-              <Globe className="w-4 h-4" />
+              {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
           )}
 

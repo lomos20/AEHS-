@@ -329,9 +329,9 @@ describe('E2E AEHS Critical User Flows & Roadmap Features', () => {
     assert.match(refPanel, /shareReferralOnWhatsApp/);
 
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
-    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/EnterpriseSimulator'\)/);
-    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/VirtualRepublicHub'\)/);
-    assert.match(appSrc, /React\.lazy\(\(\) => import\('\.\/components\/LiveJuryModal'\)/);
+    assert.match(appSrc, /(?:React\.lazy|lazyWithRetry)\(\(\) => import\('\.\/components\/EnterpriseSimulator'\)/);
+    assert.match(appSrc, /(?:React\.lazy|lazyWithRetry)\(\(\) => import\('\.\/components\/VirtualRepublicHub'\)/);
+    assert.match(appSrc, /(?:React\.lazy|lazyWithRetry)\(\(\) => import\('\.\/components\/LiveJuryModal'\)/);
     assert.match(appSrc, /subscribeServiceWorkerSyncTrigger/);
     assert.match(appSrc, /syncSmartPushReminderToServer/);
 

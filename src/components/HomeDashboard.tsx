@@ -102,6 +102,7 @@ interface HomeDashboardProps {
   founderUnlimited?: boolean;
   activeSubTab?: 'overview' | 'progress';
   onChangeSubTab?: (tab: 'overview' | 'progress') => void;
+  onOpenSocialMedia?: () => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -130,6 +131,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   founderUnlimited = false,
   activeSubTab,
   onChangeSubTab,
+  onOpenSocialMedia,
 }) => {
   const { t } = useI18n();
   const [internalSubTab, setInternalSubTab] = useState<'overview' | 'progress'>('overview');

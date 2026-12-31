@@ -35,6 +35,7 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface StageTransitionExamProps {
   isOpen: boolean;
@@ -1079,6 +1080,45 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                     {secondsLeft}s
                   </span>
                 </div>
+
+                {/* Segmented progress */}
+                <div className="flex items-center gap-1">
+                  {examItems.map((_, eIdx) => (
+                    <div
+                      key={eIdx}
+                      className={`h-1.5 flex-1 rounded-full transition-colors ${
+                        eIdx < currentQIndex
+                          ? 'bg-[#047857] dark:bg-[#10B981]'
+                          : eIdx === currentQIndex
+                          ? 'bg-[#0F4C81] dark:bg-[#38BDF8]'
+                          : 'bg-[#D9E1EC] dark:bg-[#243146]'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <QuizInteractive3DStage
+                  questionKey={`exam_${currentStage.id}_${currentQIndex}`}
+                  options={
+                    currentItem.kind === 'visual_matrix'
+                      ? currentItem.options.map((_, i) => `Option ${String.fromCharCode(65 + i)}`)
+                      : currentItem.kind === 'trapped_audit'
+                      ? currentItem.options
+                      : currentItem.q.options
+                  }
+                  selectedIndex={
+                    typeof userAnswers[currentQIndex] === 'number' ? userAnswers[currentQIndex] : null
+                  }
+                  inputMode={isCurrentManual ? 'manual' : 'qcm'}
+                  domainLabel={
+                    currentItem.kind === 'visual_matrix'
+                      ? 'Matrice visuelle'
+                      : currentItem.kind === 'trapped_audit'
+                      ? 'Audit piégé'
+                      : currentItem.sourceLabel
+                  }
+                  onSelectOption={isCurrentManual ? undefined : handleSelectOption}
+                />
 
                 {currentItem.kind === 'visual_matrix' ? (
                   <VisualMatrixRenderer

@@ -4,15 +4,26 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  Flame,
   HelpCircle,
   RotateCcw,
   Sparkles,
   Target,
   TrendingUp,
+  Volume2,
+  VolumeX,
   XCircle,
 } from 'lucide-react';
 import type { AcademicStage } from '../data/curriculumData';
 import { VoiceMicButton } from './VoiceMicButton';
+import {
+  isGameSoundMuted,
+  playGateError,
+  playGateSuccess,
+  playOrbPickup,
+  playTick,
+  toggleGameSoundMuted,
+} from '../utils/gameSoundEngine';
 import {
   DIFFICULTY_LABELS,
   GAME_MODES,
@@ -113,6 +124,8 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
     Array<{ question: IntelligenceQuestion; graded: GradedGameAnswer }>
   >([]);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [liveStreak, setLiveStreak] = useState(0);
+  const [muted, setMuted] = useState<boolean>(() => isGameSoundMuted());
   const [lastSummary, setLastSummary] = useState<{
     xpEarned: number;
     newlyUnlockedBadges: GameBadge[];
@@ -151,6 +164,7 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
     setAttemptId(`iq_${mode}_${Date.now()}_${Math.floor(Math.random() * 1000)}`);
     setQIdx(0);
     setSessionResults([]);
+    setLiveStreak(0);
     setLastSummary(null);
     resetItemInputs(picked[0], seed);
     setPhase('playing');
@@ -162,7 +176,16 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
       void handleValidateAnswer(true);
       return;
     }
-    const timer = window.setInterval(() => setSecondsLeft((s) => (s !== null ? s - 1 : null)), 1000);
+    const timer = window.setInterval(
+      () =>
+        setSecondsLeft((s) => {
+          if (s === null) return null;
+          const next = s - 1;
+          if (next <= 5 && next > 0) playTick(true);
+          return next;
+        }),
+      1000
+    );
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, feedback, secondsLeft, qIdx]);
@@ -251,6 +274,15 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
     }
 
     setFeedback(graded);
+    if (graded.outcome === 'exact') {
+      const nextStreak = liveStreak + 1;
+      setLiveStreak(nextStreak);
+      if (nextStreak >= 3) playGateSuccess();
+      else playOrbPickup(Math.min(8, nextStreak));
+    } else {
+      setLiveStreak(0);
+      playGateError();
+    }
     setSessionResults((prev) => [...prev, { question: activeQuestion, graded }]);
     setGrading(false);
   };
@@ -452,26 +484,61 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#D9E1EC] dark:border-[#243146]">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-            Question {qIdx + 1} / {questions.length}
-          </span>
-          <span className="px-2 py-0.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] font-semibold">
-            {FORMAT_LABELS[activeQuestion.format]} · {DIFFICULTY_LABELS[activeQuestion.difficulty]}
-          </span>
+      <div className="space-y-2 pb-2 border-b border-[#D9E1EC] dark:border-[#243146]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+              Question {qIdx + 1} / {questions.length}
+            </span>
+            <span className="px-2 py-0.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8] font-semibold">
+              {FORMAT_LABELS[activeQuestion.format]} · {DIFFICULTY_LABELS[activeQuestion.difficulty]}
+            </span>
+            {liveStreak >= 1 && (
+              <span className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/50 text-[#B45309] dark:text-[#F59E0B] font-mono font-bold inline-flex items-center gap-1 tabular-nums">
+                <Flame className="w-3 h-3" /> ×{Math.min(8, liveStreak)}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMuted(toggleGameSoundMuted())}
+              aria-label={muted ? 'Activer le son' : 'Couper le son'}
+              className="p-1.5 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] cursor-pointer"
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+            {secondsLeft !== null && !feedback && (
+              <span
+                className={`px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1 tabular-nums transition-colors duration-150 ${
+                  secondsLeft <= 5
+                    ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+                    : secondsLeft <= 8
+                    ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                    : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                {secondsLeft}s
+              </span>
+            )}
+          </div>
         </div>
-        {secondsLeft !== null && !feedback && (
-          <span
-            className={`px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1 tabular-nums ${
-              secondsLeft <= 8
-                ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
-                : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            {secondsLeft}s
-          </span>
+        {secondsLeft !== null && currentModeMeta.timedSeconds && !feedback && (
+          <div className="h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#182235] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-200 ${
+                secondsLeft <= 5
+                  ? 'bg-rose-500'
+                  : secondsLeft <= 10
+                  ? 'bg-[#F59E0B]'
+                  : 'bg-[#0284C7] dark:bg-[#38BDF8]'
+              }`}
+              style={{
+                width: `${Math.max(0, Math.min(100, Math.round((secondsLeft / Math.max(1, currentModeMeta.timedSeconds)) * 100)))}%`,
+              }}
+            />
+          </div>
         )}
       </div>
 
@@ -489,7 +556,7 @@ export const IntelligenceGamePanel: React.FC<IntelligenceGamePanelProps> = ({
                 type="button"
                 disabled={Boolean(feedback)}
                 onClick={() => setSelectedOpt(idx)}
-                className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 active:scale-[0.99] cursor-pointer ${
                   selectedOpt === idx
                     ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] font-semibold text-[#0F172A] dark:text-[#F1F5F9]'
                     : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'

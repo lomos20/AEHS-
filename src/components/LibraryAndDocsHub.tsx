@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { AuthorshipAndJusticePanel } from './CivicAndFieldLabPanel';
 import { LoadingSkeleton } from './LoadingSkeleton';
+import { SectionErrorBoundary } from './ErrorBoundary';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const AcademicResearchPanel = React.lazy(() =>
+const AcademicResearchPanel = lazyWithRetry(() =>
   import('./AcademicResearchPanel').then((m) => ({ default: m.AcademicResearchPanel }))
 );
 import {
@@ -1593,9 +1595,11 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
       )}
 
       {activeTab === 'research' && researchAccess.allowed && (
-        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du module de recherche..." />}>
-          <AcademicResearchPanel />
-        </React.Suspense>
+        <SectionErrorBoundary sectionLabel="Recherche académique">
+          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du module de recherche..." />}>
+            <AcademicResearchPanel />
+          </React.Suspense>
+        </SectionErrorBoundary>
       )}
 
       <AuthorshipAndJusticePanel

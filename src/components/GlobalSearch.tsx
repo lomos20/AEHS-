@@ -60,11 +60,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
 }) => {
   const [queryText, setQueryText] = useState('');
   const [filterKind, setFilterKind] = useState<'all' | 'members' | 'courses' | 'services' | 'notes'>('all');
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     if (!isOpen) {
       setQueryText('');
       setFilterKind('all');
+      setActiveIndex(0);
     }
   }, [isOpen]);
 
@@ -356,151 +358,199 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
     onClose,
   ]);
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [queryText, filterKind]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === 'ArrowDown' && hits.length > 0) {
+        e.preventDefault();
+        setActiveIndex((i) => Math.min(hits.length - 1, i + 1));
+      } else if (e.key === 'ArrowUp' && hits.length > 0) {
+        e.preventDefault();
+        setActiveIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'Enter' && hits[activeIndex] && !hits[activeIndex].locked) {
+        e.preventDefault();
+        hits[activeIndex].onSelect();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, hits, activeIndex, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 pt-10 sm:pt-16"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-start justify-center px-3 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[8vh] pb-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Recherche globale Académie AEHS"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+        className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-3 sm:p-4 border-b border-[#D9E1EC] dark:border-[#243146] space-y-3">
+        {/* Top Search Input Header */}
+        <div className="p-3.5 sm:p-4 border-b border-[#D9E1EC] dark:border-[#243146] bg-[#F8FAFC] dark:bg-[#0D1522] space-y-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex-1 flex items-center gap-2.5 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl px-3.5 py-2">
-              <Search className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] shrink-0" />
+            <div className="flex-1 flex items-center gap-2.5 bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] focus-within:border-[#0F4C81] dark:focus-within:border-[#38BDF8] rounded-xl px-3.5 h-11 transition-colors">
+              <Search className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
               <input
                 type="text"
                 autoFocus
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
-                placeholder="Rechercher un membre par nom, cours, chapitre, exercice, outil..."
-                className="w-full text-sm bg-transparent text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#475569] dark:placeholder-[#94A3B8] focus:outline-none"
+                placeholder="Rechercher un cours, chapitre, membre ou service..."
+                className="w-full text-sm bg-transparent text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#64748B] dark:placeholder-[#94A3B8] focus:outline-none"
               />
+              {queryText && (
+                <button
+                  type="button"
+                  onClick={() => setQueryText('')}
+                  className="p-1 rounded-md text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] cursor-pointer shrink-0"
+                  aria-label="Effacer le texte"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] hover:bg-[#D9E1EC] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+              className="h-11 px-3 rounded-xl bg-white dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#243146] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
               aria-label="Fermer la recherche"
             >
               <X className="w-4 h-4" />
+              <span className="hidden sm:inline">Fermer</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'all', label: 'Tout' },
-                { id: 'members', label: 'Membres' },
-                { id: 'courses', label: 'Cours & Chapitres' },
-                { id: 'services', label: 'Services & Outils' },
-                { id: 'notes', label: 'Cahier & Docs' },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilterKind(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                  filterKind === f.id
-                    ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#BFD9F2] dark:border-[#264366] text-[#0F4C81] dark:text-[#38BDF8]'
-                    : 'bg-[#EFF3F8] dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#D9E1EC] dark:hover:bg-[#243146]'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'Tout' },
+                  { id: 'members', label: 'Membres' },
+                  { id: 'courses', label: 'Cours & Chapitres' },
+                  { id: 'services', label: 'Services & Outils' },
+                  { id: 'notes', label: 'Cahier & Docs' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilterKind(f.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    filterKind === f.id
+                      ? 'bg-[#0F4C81] border-[#0F4C81] text-white dark:bg-[#38BDF8] dark:border-[#38BDF8] dark:text-[#0B111B]'
+                      : 'bg-white dark:bg-[#182235] border-[#D9E1EC] dark:border-[#243146] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F4C81]/40'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+              {formatFrenchCount(hits.length, 'résultat')}
+            </span>
           </div>
         </div>
 
-        <div className="overflow-y-auto divide-y divide-[#D9E1EC] dark:divide-[#243146]">
+        {/* Scrollable Results List */}
+        <div className="overflow-y-auto divide-y divide-[#EFF3F8] dark:divide-[#1E293B]">
           {hits.length === 0 ? (
-            <div className="p-8 text-center space-y-2">
-              <FileText className="w-8 h-8 text-[#475569] dark:text-[#94A3B8] mx-auto" />
+            <div className="p-10 text-center space-y-2">
+              <FileText className="w-8 h-8 text-[#64748B] dark:text-[#94A3B8] mx-auto" />
               <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Aucun résultat correspondant
               </div>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Essayez un autre mot-clé : Maternelle, Clarisse, Cours, Projet ou Exercices.
+                Essayez un autre mot-clé : Maternelle, SYSCOHADA, Cours, Projet ou Exercices.
               </p>
             </div>
           ) : (
-            hits.map((hit) => (
-              <button
-                key={hit.id}
-                type="button"
-                disabled={hit.locked}
-                aria-disabled={hit.locked}
-                onClick={hit.onSelect}
-                className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
-                  hit.locked
-                    ? 'opacity-65 cursor-not-allowed bg-[#EFF3F8]/70 dark:bg-[#0B111B]/60'
-                    : 'hover:bg-[#EFF3F8] dark:hover:bg-[#182235] cursor-pointer'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={`relative w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      hit.locked
-                        ? 'bg-[#D9E1EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8]'
-                        : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
-                    }`}
-                  >
-                    {hit.locked ? (
-                      <Lock className="w-4 h-4" />
-                    ) : hit.avatarInitials ? (
-                      <>
-                        <span className="text-[11px] font-bold">{hit.avatarInitials}</span>
-                        <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#111927] ${
-                            hit.statusDotOnline ? 'bg-[#047857]' : 'bg-[#94A3B8]'
-                          }`}
-                        />
-                      </>
-                    ) : hit.iconName === 'Users' ? (
-                      <Users className="w-4 h-4" />
-                    ) : hit.iconName === 'BookOpen' ? (
-                      <BookOpen className="w-4 h-4" />
-                    ) : hit.iconName === 'Compass' ? (
-                      <Compass className="w-4 h-4" />
-                    ) : (
-                      <ServiceIcon name={hit.iconName} className="w-4 h-4" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] truncate">
-                      {hit.kindLabel}
-                    </div>
-                    <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
-                      {hit.title}
-                    </div>
-                    <div
-                      className={`text-xs truncate ${
+            hits.map((hit, idx) => {
+              const isHighlighted = idx === activeIndex && !hit.locked;
+              return (
+                <button
+                  key={hit.id}
+                  type="button"
+                  disabled={hit.locked}
+                  aria-disabled={hit.locked}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={hit.onSelect}
+                  className={`w-full px-4 py-3.5 min-h-[56px] flex items-center justify-between gap-3 text-left transition-colors ${
+                    hit.locked
+                      ? 'opacity-65 cursor-not-allowed bg-[#F8FAFC]/80 dark:bg-[#0B111B]/60'
+                      : isHighlighted
+                      ? 'bg-[#EBF3FA]/70 dark:bg-[#162B44]/70 cursor-pointer'
+                      : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182235] cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                         hit.locked
-                          ? 'font-semibold text-amber-700 dark:text-amber-400'
-                          : 'text-[#475569] dark:text-[#94A3B8]'
+                          ? 'bg-[#E2E6EC] dark:bg-[#243146] text-[#475569] dark:text-[#94A3B8]'
+                          : 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F4C81] dark:text-[#38BDF8]'
                       }`}
                     >
-                      {hit.subtitle}
+                      {hit.locked ? (
+                        <Lock className="w-4 h-4" />
+                      ) : hit.avatarInitials ? (
+                        <span className="text-[11px] font-bold">{hit.avatarInitials}</span>
+                      ) : hit.iconName === 'Users' ? (
+                        <Users className="w-4 h-4" />
+                      ) : hit.iconName === 'BookOpen' ? (
+                        <BookOpen className="w-4 h-4" />
+                      ) : hit.iconName === 'Compass' ? (
+                        <Compass className="w-4 h-4" />
+                      ) : (
+                        <ServiceIcon name={hit.iconName} className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] truncate">
+                        {hit.kindLabel}
+                      </div>
+                      <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                        {hit.title}
+                      </div>
+                      <div
+                        className={`text-xs truncate ${
+                          hit.locked
+                            ? 'font-semibold text-amber-700 dark:text-amber-400'
+                            : 'text-[#475569] dark:text-[#94A3B8]'
+                        }`}
+                      >
+                        {hit.subtitle}
+                      </div>
                     </div>
                   </div>
-                </div>
-                {hit.locked ? (
-                  <span className="text-[11px] font-mono font-bold text-amber-700 dark:text-amber-400 shrink-0">
-                    {hit.lockLabel}
-                  </span>
-                ) : (
-                  <ArrowRight className="w-4 h-4 text-[#475569] dark:text-[#94A3B8] shrink-0" />
-                )}
-              </button>
-            ))
+                  {hit.locked ? (
+                    <span className="text-[11px] font-mono font-bold text-amber-700 dark:text-amber-400 shrink-0">
+                      {hit.lockLabel}
+                    </span>
+                  ) : (
+                    <ArrowRight className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
+                  )}
+                </button>
+              );
+            })
           )}
+        </div>
+
+        {/* Footer keyboard hints */}
+        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-[#E2E6EC] dark:border-[#1F2A3C] bg-[#F8FAFC] dark:bg-[#0D1522] text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8]">
+          <span>↑↓ Naviguer · Entrée Ouvrir</span>
+          <span>Échap Fermer</span>
         </div>
       </div>
     </div>

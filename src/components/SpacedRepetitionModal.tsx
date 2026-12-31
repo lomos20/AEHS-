@@ -32,6 +32,7 @@ import {
   BookOpen,
   Volume2,
 } from 'lucide-react';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface SpacedRepetitionModalProps {
   isOpen: boolean;
@@ -611,6 +612,41 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                 </div>
               </div>
 
+              {/* Segmented progress bar */}
+              <div className="flex items-center gap-1">
+                {deck.map((_, sIdx) => (
+                  <div
+                    key={sIdx}
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${
+                      sIdx < currentIdx
+                        ? 'bg-[#047857] dark:bg-[#10B981]'
+                        : sIdx === currentIdx
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8]'
+                        : 'bg-[#D9E1EC] dark:bg-[#243146]'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <QuizInteractive3DStage
+                questionKey={`srs_${currentItem.id}_${currentIdx}`}
+                options={currentItem.options}
+                selectedIndex={selectedOpt}
+                correctIndex={answered ? currentItem.correctIndex : null}
+                evaluationState={
+                  answered
+                    ? selectedOpt === currentItem.correctIndex
+                      ? 'correct'
+                      : 'incorrect'
+                    : 'idle'
+                }
+                disabled={answered}
+                domainLabel={currentItem.courseName}
+                onSelectOption={(oIdx) => {
+                  if (!answered) setSelectedOpt(oIdx);
+                }}
+              />
+
               <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-[#0F4C81] dark:text-[#38BDF8]">
@@ -643,7 +679,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                         cls =
                           'bg-red-50 dark:bg-red-950/60 border-red-400 text-red-900 dark:text-red-200';
                     } else if (isSelected) {
-                      cls = 'bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] border-[#0F4C81] dark:border-[#38BDF8]';
+                      cls = 'bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F172A] dark:text-white border-[#0F4C81] dark:border-[#38BDF8] ring-1 ring-[#0F4C81] dark:ring-[#38BDF8]';
                     }
 
                     return (
@@ -652,9 +688,18 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                         type="button"
                         disabled={answered}
                         onClick={() => setSelectedOpt(idx)}
-                        className={`w-full text-left p-3.5 rounded-xl border text-xs transition-colors cursor-pointer ${cls}`}
+                        className={`w-full text-left p-3.5 rounded-xl border text-xs transition-all active:scale-[0.99] cursor-pointer flex items-center gap-3 ${cls}`}
                       >
-                        {opt}
+                        <span
+                          className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-mono font-bold shrink-0 ${
+                            isSelected
+                              ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+                              : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+                        <span>{opt}</span>
                       </button>
                     );
                   })}

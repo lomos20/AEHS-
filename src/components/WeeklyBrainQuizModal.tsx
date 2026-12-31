@@ -27,6 +27,7 @@ import {
   ShieldAlert,
   Play,
 } from 'lucide-react';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface WeeklyBrainQuizModalProps {
   isOpen: boolean;
@@ -428,6 +429,42 @@ export const WeeklyBrainQuizModal: React.FC<WeeklyBrainQuizModalProps> = ({
                   </span>
                 </div>
               </div>
+
+              <div className="flex items-center gap-1">
+                {quizItems.map((_, wIdx) => (
+                  <div
+                    key={wIdx}
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${
+                      wIdx < currentIdx
+                        ? 'bg-[#047857] dark:bg-[#10B981]'
+                        : wIdx === currentIdx
+                        ? 'bg-[#0F4C81] dark:bg-[#38BDF8]'
+                        : 'bg-[#D9E1EC] dark:bg-[#243146]'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <QuizInteractive3DStage
+                questionKey={`weekly_${currentIdx}_${currentItem.kind}`}
+                options={
+                  currentItem.kind === 'visual_matrix'
+                    ? currentItem.options.map((_, i) => `Option ${String.fromCharCode(65 + i)}`)
+                    : currentItem.kind === 'trapped_audit'
+                    ? currentItem.options
+                    : currentItem.q.options
+                }
+                selectedIndex={typeof answers[currentIdx] === 'number' ? answers[currentIdx] : null}
+                inputMode={currentItem.kind === 'standard' && manualSlotIndices.has(currentIdx) ? 'manual' : 'qcm'}
+                domainLabel={
+                  currentItem.kind === 'standard' ? currentItem.sourceStage : 'Raisonnement'
+                }
+                onSelectOption={
+                  currentItem.kind === 'standard' && manualSlotIndices.has(currentIdx)
+                    ? undefined
+                    : (optIdx) => setAnswers((prev) => ({ ...prev, [currentIdx]: optIdx }))
+                }
+              />
 
               {currentItem.kind === 'visual_matrix' ? (
                 <VisualMatrixRenderer

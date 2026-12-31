@@ -74,6 +74,9 @@ interface ChallengesHubProps {
     skillDeltas: Partial<Record<CompetitionSkillDomain, number>>;
     reason: string;
   }) => void;
+  onOpenArcadeLeaderboard?: (tab: 'qpuc') => void;
+  userId?: string | null;
+  emailVerified?: boolean;
 }
 
 export const ChallengesHub: React.FC<ChallengesHubProps> = ({
@@ -105,6 +108,9 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
   entitlements = DEFAULT_ORDINARY_ENTITLEMENTS,
   onRequestIdToken,
   onApplyCompetitionImpact,
+  onOpenArcadeLeaderboard,
+  userId = null,
+  emailVerified = false,
 }) => {
   const { t } = useI18n();
   const [showBlitz, setShowBlitz] = useState(false);
@@ -1335,6 +1341,12 @@ export const ChallengesHub: React.FC<ChallengesHubProps> = ({
           setQpucOpen(false);
           setActiveQpucEdition(null);
         }}
+        isMinorProtected={Boolean(life.isMinorProtected)}
+        userId={userId}
+        emailVerified={emailVerified}
+        onOpenLeaderboard={
+          onOpenArcadeLeaderboard ? () => onOpenArcadeLeaderboard('qpuc') : undefined
+        }
       />
 
       {activeArenaEdition && (

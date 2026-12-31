@@ -26,6 +26,7 @@ import {
   StagePenaltyRecord,
   WeeklyAutoReportEntry,
   StageIntuitionRecord,
+  ProgressionRecordsMeta,
 } from './types/virtualLife';
 import {
   auth,
@@ -68,9 +69,11 @@ import {
   evaluateDailyXpDecay,
 } from './engine/xpPenaltyEngine';
 import { createEnterpriseFromTemplate } from './data/enterpriseTemplates';
-const LandingPage = React.lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
-const OnboardingScreen = React.lazy(() => import('./components/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
-const ClassroomStudio = React.lazy(() => import('./components/ClassroomStudio').then((m) => ({ default: m.ClassroomStudio })));
+import { lazyWithRetry } from './utils/lazyWithRetry';
+import { SectionErrorBoundary } from './components/ErrorBoundary';
+const LandingPage = lazyWithRetry(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
+const OnboardingScreen = lazyWithRetry(() => import('./components/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
+const ClassroomStudio = lazyWithRetry(() => import('./components/ClassroomStudio').then((m) => ({ default: m.ClassroomStudio })));
 import type { LiveJuryLaunchConfig } from './components/InternshipsHub';
 import { SecurityShield } from './components/SecurityShield';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
@@ -103,15 +106,15 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import type { ProfessionalToolTab } from './components/ProfessionalToolsHub';
 import type { CareerTab } from './components/CareerAndJobsHub';
 import type { LabTab } from './components/LabsAndGroupHub';
-const AccessibilityDrawer = React.lazy(() => import('./components/AccessibilityDrawer').then((m) => ({ default: m.AccessibilityDrawer })));
-const TopHeader = React.lazy(() => import('./components/TopHeader').then((m) => ({ default: m.TopHeader })));
+const AccessibilityDrawer = lazyWithRetry(() => import('./components/AccessibilityDrawer').then((m) => ({ default: m.AccessibilityDrawer })));
+const TopHeader = lazyWithRetry(() => import('./components/TopHeader').then((m) => ({ default: m.TopHeader })));
 import { BrandLogo } from './components/BrandLogo';
-const MobileNavigation = React.lazy(() => import('./components/MobileNavigation').then((m) => ({ default: m.MobileNavigation })));
-const PrivacyConsentBanner = React.lazy(() => import('./components/PrivacyConsentBanner').then((m) => ({ default: m.PrivacyConsentBanner })));
-const LearningFeedbackPrompt = React.lazy(() => import('./components/LearningFeedbackPrompt').then((m) => ({ default: m.LearningFeedbackPrompt })));
-const DesktopSidebar = React.lazy(() => import('./components/DesktopSidebar').then((m) => ({ default: m.DesktopSidebar })));
-const GlobalSearch = React.lazy(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })));
-const NotificationCenter = React.lazy(() => import('./components/NotificationCenter').then((m) => ({ default: m.NotificationCenter })));
+const MobileNavigation = lazyWithRetry(() => import('./components/MobileNavigation').then((m) => ({ default: m.MobileNavigation })));
+const PrivacyConsentBanner = lazyWithRetry(() => import('./components/PrivacyConsentBanner').then((m) => ({ default: m.PrivacyConsentBanner })));
+const LearningFeedbackPrompt = lazyWithRetry(() => import('./components/LearningFeedbackPrompt').then((m) => ({ default: m.LearningFeedbackPrompt })));
+const DesktopSidebar = lazyWithRetry(() => import('./components/DesktopSidebar').then((m) => ({ default: m.DesktopSidebar })));
+const GlobalSearch = lazyWithRetry(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })));
+const NotificationCenter = lazyWithRetry(() => import('./components/NotificationCenter').then((m) => ({ default: m.NotificationCenter })));
 import type { AcademicNotificationItem } from './components/NotificationCenter';
 import {
   loadNotificationState,
@@ -120,38 +123,44 @@ import {
   type PersistedNotificationState,
   type StoredInboxEvent,
 } from './utils/notificationInbox';
-const HomeDashboard = React.lazy(() => import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
-const StudyHubView = React.lazy(() => import('./components/StudyHubView').then((m) => ({ default: m.StudyHubView })));
-const ChallengesHub = React.lazy(() => import('./components/ChallengesHub').then((m) => ({ default: m.ChallengesHub })));
-const ExploreServicesHub = React.lazy(() => import('./components/ExploreServicesHub').then((m) => ({ default: m.ExploreServicesHub })));
-const AiCoachTab = React.lazy(() => import('./components/AiCoachTab').then((m) => ({ default: m.AiCoachTab })));
+const HomeDashboard = lazyWithRetry(() => import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
+const StudyHubView = lazyWithRetry(() => import('./components/StudyHubView').then((m) => ({ default: m.StudyHubView })));
+const ChallengesHub = lazyWithRetry(() => import('./components/ChallengesHub').then((m) => ({ default: m.ChallengesHub })));
+const ExploreServicesHub = lazyWithRetry(() => import('./components/ExploreServicesHub').then((m) => ({ default: m.ExploreServicesHub })));
+const AiCoachTab = lazyWithRetry(() => import('./components/AiCoachTab').then((m) => ({ default: m.AiCoachTab })));
 
-const StageTransitionExam = React.lazy(() => import('./components/StageTransitionExam').then((m) => ({ default: m.StageTransitionExam })));
-const InternshipsHub = React.lazy(() => import('./components/InternshipsHub').then((m) => ({ default: m.InternshipsHub })));
-const ProfileModal = React.lazy(() => import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })));
-const SocialMediaHub = React.lazy(() => import('./components/SocialMediaHub').then((m) => ({ default: m.SocialMediaHub })));
-const LiveJuryModal = React.lazy(() => import('./components/LiveJuryModal').then((m) => ({ default: m.LiveJuryModal })));
-const SpacedRepetitionModal = React.lazy(() => import('./components/SpacedRepetitionModal').then((m) => ({ default: m.SpacedRepetitionModal })));
-const EnterpriseSimulator = React.lazy(() => import('./components/EnterpriseSimulator').then((m) => ({ default: m.EnterpriseSimulator })));
-const EloquenceArenaModal = React.lazy(() => import('./components/EloquenceArenaModal').then((m) => ({ default: m.EloquenceArenaModal })));
-const HonorsAndVerifyModal = React.lazy(() => import('./components/HonorsAndVerifyModal').then((m) => ({ default: m.HonorsAndVerifyModal })));
-const MembersDirectoryModal = React.lazy(() => import('./components/MembersDirectoryModal').then((m) => ({ default: m.MembersDirectoryModal })));
-const WeeklyBrainQuizModal = React.lazy(() => import('./components/WeeklyBrainQuizModal').then((m) => ({ default: m.WeeklyBrainQuizModal })));
-const CurriculumAuditModal = React.lazy(() => import('./components/CurriculumAuditModal').then((m) => ({ default: m.CurriculumAuditModal })));
-const ProfessionalToolsHub = React.lazy(() => import('./components/ProfessionalToolsHub').then((m) => ({ default: m.ProfessionalToolsHub })));
-const LibraryAndDocsHub = React.lazy(() => import('./components/LibraryAndDocsHub').then((m) => ({ default: m.LibraryAndDocsHub })));
-const CareerAndJobsHub = React.lazy(() => import('./components/CareerAndJobsHub').then((m) => ({ default: m.CareerAndJobsHub })));
-const VirtualRepublicHub = React.lazy(() => import('./components/VirtualRepublicHub').then((m) => ({ default: m.VirtualRepublicHub })));
-const LabsAndGroupHub = React.lazy(() => import('./components/LabsAndGroupHub').then((m) => ({ default: m.LabsAndGroupHub })));
-const DirectorAndAnalyticsModal = React.lazy(() => import('./components/DirectorAndAnalyticsModal').then((m) => ({ default: m.DirectorAndAnalyticsModal })));
-const InitialDiagnosticModal = React.lazy(() => import('./components/InitialDiagnosticModal').then((m) => ({ default: m.InitialDiagnosticModal })));
-const AdminEconomyDashboard = React.lazy(() => import('./components/AdminEconomyDashboard').then((m) => ({ default: m.AdminEconomyDashboard })));
-const AdminCentralPortal = React.lazy(() => import('./components/AdminCentralPortal').then((m) => ({ default: m.AdminCentralPortal })));
-const AiVisionUploadModal = React.lazy(() => import('./components/AiVisionUploadModal').then((m) => ({ default: m.AiVisionUploadModal })));
-const VirtualStudyCoworkingModal = React.lazy(() => import('./components/VirtualStudyCoworkingModal').then((m) => ({ default: m.VirtualStudyCoworkingModal })));
-const InteractiveTourModal = React.lazy(() => import('./components/InteractiveTourModal').then((m) => ({ default: m.InteractiveTourModal })));
-const AboutAndFeedbackModal = React.lazy(() => import('./components/AboutAndFeedbackModal').then((m) => ({ default: m.AboutAndFeedbackModal })));
-const IntegratedLearningPassportHub = React.lazy(() => import('./components/IntegratedLearningPassportHub').then((m) => ({ default: m.IntegratedLearningPassportHub })));
+const StageTransitionExam = lazyWithRetry(() => import('./components/StageTransitionExam').then((m) => ({ default: m.StageTransitionExam })));
+const InternshipsHub = lazyWithRetry(() => import('./components/InternshipsHub').then((m) => ({ default: m.InternshipsHub })));
+const ProfileModal = lazyWithRetry(() => import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })));
+const SocialMediaHub = lazyWithRetry(() => import('./components/SocialMediaHub').then((m) => ({ default: m.SocialMediaHub })));
+import { SpatialModeProvider } from './contexts/SpatialModeContext';
+import {
+  isGameSoundMuted,
+  toggleGameSoundMuted,
+} from './utils/gameSoundEngine';
+const ArcadeLeaderboardModal = lazyWithRetry(() => import('./components/arcade/ArcadeLeaderboardModal').then((m) => ({ default: m.ArcadeLeaderboardModal })));
+const LiveJuryModal = lazyWithRetry(() => import('./components/LiveJuryModal').then((m) => ({ default: m.LiveJuryModal })));
+const SpacedRepetitionModal = lazyWithRetry(() => import('./components/SpacedRepetitionModal').then((m) => ({ default: m.SpacedRepetitionModal })));
+const EnterpriseSimulator = lazyWithRetry(() => import('./components/EnterpriseSimulator').then((m) => ({ default: m.EnterpriseSimulator })));
+const EloquenceArenaModal = lazyWithRetry(() => import('./components/EloquenceArenaModal').then((m) => ({ default: m.EloquenceArenaModal })));
+const HonorsAndVerifyModal = lazyWithRetry(() => import('./components/HonorsAndVerifyModal').then((m) => ({ default: m.HonorsAndVerifyModal })));
+const MembersDirectoryModal = lazyWithRetry(() => import('./components/MembersDirectoryModal').then((m) => ({ default: m.MembersDirectoryModal })));
+const WeeklyBrainQuizModal = lazyWithRetry(() => import('./components/WeeklyBrainQuizModal').then((m) => ({ default: m.WeeklyBrainQuizModal })));
+const CurriculumAuditModal = lazyWithRetry(() => import('./components/CurriculumAuditModal').then((m) => ({ default: m.CurriculumAuditModal })));
+const ProfessionalToolsHub = lazyWithRetry(() => import('./components/ProfessionalToolsHub').then((m) => ({ default: m.ProfessionalToolsHub })));
+const LibraryAndDocsHub = lazyWithRetry(() => import('./components/LibraryAndDocsHub').then((m) => ({ default: m.LibraryAndDocsHub })));
+const CareerAndJobsHub = lazyWithRetry(() => import('./components/CareerAndJobsHub').then((m) => ({ default: m.CareerAndJobsHub })));
+const VirtualRepublicHub = lazyWithRetry(() => import('./components/VirtualRepublicHub').then((m) => ({ default: m.VirtualRepublicHub })));
+const LabsAndGroupHub = lazyWithRetry(() => import('./components/LabsAndGroupHub').then((m) => ({ default: m.LabsAndGroupHub })));
+const DirectorAndAnalyticsModal = lazyWithRetry(() => import('./components/DirectorAndAnalyticsModal').then((m) => ({ default: m.DirectorAndAnalyticsModal })));
+const InitialDiagnosticModal = lazyWithRetry(() => import('./components/InitialDiagnosticModal').then((m) => ({ default: m.InitialDiagnosticModal })));
+const AdminEconomyDashboard = lazyWithRetry(() => import('./components/AdminEconomyDashboard').then((m) => ({ default: m.AdminEconomyDashboard })));
+const AdminCentralPortal = lazyWithRetry(() => import('./components/AdminCentralPortal').then((m) => ({ default: m.AdminCentralPortal })));
+const AiVisionUploadModal = lazyWithRetry(() => import('./components/AiVisionUploadModal').then((m) => ({ default: m.AiVisionUploadModal })));
+const VirtualStudyCoworkingModal = lazyWithRetry(() => import('./components/VirtualStudyCoworkingModal').then((m) => ({ default: m.VirtualStudyCoworkingModal })));
+const InteractiveTourModal = lazyWithRetry(() => import('./components/InteractiveTourModal').then((m) => ({ default: m.InteractiveTourModal })));
+const AboutAndFeedbackModal = lazyWithRetry(() => import('./components/AboutAndFeedbackModal').then((m) => ({ default: m.AboutAndFeedbackModal })));
+const IntegratedLearningPassportHub = lazyWithRetry(() => import('./components/IntegratedLearningPassportHub').then((m) => ({ default: m.IntegratedLearningPassportHub })));
 import {
   PrimaryTabId,
   StudySubView,
@@ -490,6 +499,23 @@ export default function App() {
   };
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSocialMediaOpen, setIsSocialMediaOpen] = useState(false);
+  const [arcadeLeaderboard, setArcadeLeaderboard] = useState<{ open: boolean }>({ open: false });
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => isGameSoundMuted());
+  const [systemPrefersReducedMotion, setSystemPrefersReducedMotion] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (ev: MediaQueryListEvent) => setSystemPrefersReducedMotion(ev.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  const handleToggleSound = () => {
+    const nextMuted = toggleGameSoundMuted();
+    setSoundMuted(nextMuted);
+  };
   const [isExamOpen, setIsExamOpen] = useState(false);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const [isWeeklyQuizOpen, setIsWeeklyQuizOpen] = useState(false);
@@ -1726,28 +1752,35 @@ export default function App() {
 
   if (viewState === 'landing') {
     return (
-      <>
+      <SpatialModeProvider
+        value={{
+          darkTheme: theme === 'dark',
+          reducedMotion: systemPrefersReducedMotion,
+        }}
+      >
         <SecurityShield />
         <OfflineIndicator />
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’accueil AEHS..." />}>
-          <LandingPage
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onLogin={() => handleOpenAuthPage('login')}
-            onRegister={() => handleOpenAuthPage('register')}
-            onOpenVerifyCert={() =>
-              setHonorsModal({
-                open: true,
-                tab: 'verify',
-                certCode: honorsModal.certCode,
-                portfolioUsername: '',
-              })
-            }
-            onOpenAboutModal={(tab) => setAboutModal({ open: true, tab })}
-            authLoading={authLoading}
-            authError={authError}
-          />
-        </React.Suspense>
+        <div key="landing" className="aehs-view-enter">
+          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’accueil AEHS..." />}>
+            <LandingPage
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onLogin={() => handleOpenAuthPage('login')}
+              onRegister={() => handleOpenAuthPage('register')}
+              onOpenVerifyCert={() =>
+                setHonorsModal({
+                  open: true,
+                  tab: 'verify',
+                  certCode: honorsModal.certCode,
+                  portfolioUsername: '',
+                })
+              }
+              onOpenAboutModal={(tab) => setAboutModal({ open: true, tab })}
+              authLoading={authLoading}
+              authError={authError}
+            />
+          </React.Suspense>
+        </div>
         {honorsModal.open && (
           <React.Suspense fallback={<LoadingSkeleton />}>
             <HonorsAndVerifyModal
@@ -1769,44 +1802,51 @@ export default function App() {
             />
           </React.Suspense>
         )}
-      </>
+      </SpatialModeProvider>
     );
   }
 
   if (viewState === 'onboarding' || !life || !firebaseUser) {
     return (
-      <>
+      <SpatialModeProvider
+        value={{
+          darkTheme: theme === 'dark',
+          reducedMotion: systemPrefersReducedMotion,
+        }}
+      >
         <SecurityShield />
         <OfflineIndicator />
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’inscription..." />}>
-          <OnboardingScreen
-            key={firebaseUser?.uid || 'auth_onboarding'}
-            initialName={firebaseUser?.displayName || ''}
-            userEmail={firebaseUser?.email || null}
-            authIntent={authIntent}
-            isGoogleAuthenticated={Boolean(firebaseUser)}
-            onStartLife={handleStartLife}
-            onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
-            onEmailAuth={handleEmailAuth}
-            onPasswordReset={handlePasswordReset}
-            onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
-            onBackToLanding={() => {
-              setAuthIntent(null);
-              authIntentRef.current = null;
-              setAuthError(null);
-              if (!life && firebaseUser) {
-                signOutUser().catch(() => {});
-                setFirebaseUser(null);
-              }
-              setViewState('landing');
-            }}
-            authLoading={authLoading}
-            authError={authError}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-          />
-        </React.Suspense>
-      </>
+        <div key="onboarding" className="aehs-view-enter">
+          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’inscription..." />}>
+            <OnboardingScreen
+              key={firebaseUser?.uid || 'auth_onboarding'}
+              initialName={firebaseUser?.displayName || ''}
+              userEmail={firebaseUser?.email || null}
+              authIntent={authIntent}
+              isGoogleAuthenticated={Boolean(firebaseUser)}
+              onStartLife={handleStartLife}
+              onGoogleLogin={(intent) => handleGoogleSignIn(intent || 'register')}
+              onEmailAuth={handleEmailAuth}
+              onPasswordReset={handlePasswordReset}
+              onSwitchGoogleAccount={() => handleGoogleSignIn(authIntent || 'login')}
+              onBackToLanding={() => {
+                setAuthIntent(null);
+                authIntentRef.current = null;
+                setAuthError(null);
+                if (!life && firebaseUser) {
+                  signOutUser().catch(() => {});
+                  setFirebaseUser(null);
+                }
+                setViewState('landing');
+              }}
+              authLoading={authLoading}
+              authError={authError}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+            />
+          </React.Suspense>
+        </div>
+      </SpatialModeProvider>
     );
   }
 
@@ -3709,12 +3749,17 @@ export default function App() {
         currentStage.id,
       ])
     ).slice(0, 20);
-    const nextMeta = {
-      ...(life.progressionRecords || {}),
-      pendingEntryDiagnosticStageId:
-        life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
-          ? undefined
-          : life.progressionRecords?.pendingEntryDiagnosticStageId,
+    const { pendingEntryDiagnosticStageId: existingPendingDiag, ...restProgression } =
+      life.progressionRecords || {};
+    const shouldKeepOtherPending =
+      typeof existingPendingDiag === 'string' &&
+      existingPendingDiag.length > 0 &&
+      existingPendingDiag !== currentStage.id;
+    const nextMeta: ProgressionRecordsMeta = {
+      ...restProgression,
+      ...(shouldKeepOtherPending
+        ? { pendingEntryDiagnosticStageId: existingPendingDiag }
+        : {}),
       completedEntryDiagnosticStageIds: completedEntries,
       entryDiagnosticScores: {
         ...(life.progressionRecords?.entryDiagnosticScores || {}),
@@ -4413,8 +4458,18 @@ export default function App() {
     }
   };
 
+  const isSpatialReducedMotion =
+    systemPrefersReducedMotion || Boolean(life.accessibilityPrefs?.lowDataMode);
+
   return (
+    <SpatialModeProvider
+      value={{
+        darkTheme: theme === 'dark',
+        reducedMotion: isSpatialReducedMotion,
+      }}
+    >
     <div className="min-h-dvh bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
+      <div className="flex flex-col flex-1 min-w-0">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F4C81] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
@@ -4455,7 +4510,6 @@ export default function App() {
           onOpenSearch={() => setIsGlobalSearchOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onOpenProfileModal={() => setIsProfileOpen(true)}
-          onOpenSocialMedia={() => setIsSocialMediaOpen(true)}
           onOpenAccessibility={() => setIsAccessibilityOpen(true)}
           onToggleTheme={handleToggleTheme}
           onLinkGoogle={() => handleGoogleSignIn('register')}
@@ -4486,6 +4540,8 @@ export default function App() {
             setIsDirectorModalOpen(true);
           }}
           onOpenAboutFeedback={(tab = 'feedback') => setAboutModal({ open: true, tab })}
+          soundMuted={soundMuted}
+          onToggleSound={handleToggleSound}
         />
       </React.Suspense>
 
@@ -4628,7 +4684,9 @@ export default function App() {
             </div>
           )}
 
+          <SectionErrorBoundary sectionLabel="Espace d’apprentissage">
           <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’espace d’apprentissage..." />}>
+          <div key={`${primaryTab}_${activeCourse?.id || ''}_${plusService}`} className="aehs-view-enter">
           {activeCourse ? (
             <ClassroomStudio
               stage={viewingStage}
@@ -4748,6 +4806,7 @@ export default function App() {
               founderUnlimited={founderUnlimited}
               activeSubTab={homeSubTab}
               onChangeSubTab={setHomeSubTab}
+              onOpenSocialMedia={() => handleSelectPrimaryTab('social')}
             />
           ) : primaryTab === 'etudier' ? (
             <StudyHubView
@@ -4787,20 +4846,33 @@ export default function App() {
               onRequestIdToken={requestFreshIdToken}
             />
           ) : primaryTab === 'ressources' ? (
-            <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la bibliothèque..." />}>
-              <LibraryAndDocsHub
+            <SectionErrorBoundary sectionLabel="Bibliothèque & Ressources">
+              <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la bibliothèque..." />}>
+                <LibraryAndDocsHub
+                  life={life}
+                  currentStage={currentStage}
+                  uid={firebaseUser?.uid || 'guest'}
+                  initialTab={resourceSubTab}
+                  founderUnlimited={founderUnlimited}
+                  onAddEnrichment={handleAddEnrichment}
+                  onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
+                  onSaveNotes={handleSaveNotes}
+                  onManualSyncOffline={performOfflineSync}
+                  onRequestIdToken={requestFreshIdToken}
+                />
+              </React.Suspense>
+            </SectionErrorBoundary>
+          ) : primaryTab === 'social' ? (
+            <SectionErrorBoundary sectionLabel="Social Media AEHS">
+              <SocialMediaHub
+                mode="page"
+                isOpen={true}
+                onClose={() => handleSelectPrimaryTab('accueil')}
                 life={life}
-                currentStage={currentStage}
-                uid={firebaseUser?.uid || 'guest'}
-                initialTab={resourceSubTab}
-                founderUnlimited={founderUnlimited}
-                onAddEnrichment={handleAddEnrichment}
-                onUpdateEnrichmentStatus={handleUpdateEnrichmentStatus}
-                onSaveNotes={handleSaveNotes}
-                onManualSyncOffline={performOfflineSync}
-                onRequestIdToken={requestFreshIdToken}
+                currentStageTitle={currentStage.title}
+                onOpenChallenges={() => handleSelectPrimaryTab('defis')}
               />
-            </React.Suspense>
+            </SectionErrorBoundary>
           ) : primaryTab === 'defis' ? (
             <ChallengesHub
               life={life}
@@ -4881,6 +4953,9 @@ export default function App() {
                 });
                 setSyncNotice(`${reason} — +${Math.max(0, Math.round(xp || 0))} XP et compétences mises à jour (0 AC gelés).`);
               }}
+              onOpenArcadeLeaderboard={() => setArcadeLeaderboard({ open: true })}
+              userId={firebaseUser?.uid || null}
+              emailVerified={Boolean(firebaseUser?.emailVerified)}
             />
           ) : (
             <ExploreServicesHub
@@ -4894,8 +4969,11 @@ export default function App() {
               canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
             />
           )}
+          </div>
           </React.Suspense>
+          </SectionErrorBoundary>
         </main>
+      </div>
       </div>
 
       {/* Fixed 5-Tab Bottom Navigation on Mobile */}
@@ -4976,7 +5054,10 @@ export default function App() {
             userEmail={firebaseUser?.email}
             onSignOut={handleSignOut}
             onGoogleLogin={() => handleGoogleSignIn('register')}
-            onOpenSocialMedia={() => setIsSocialMediaOpen(true)}
+            onOpenSocialMedia={() => {
+              setIsProfileOpen(false);
+              handleSelectPrimaryTab('social');
+            }}
             onUpdateProfile={handleUpdateProfile}
             onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
             onUpdateStudyCadence={handleUpdateStudyCadence}
@@ -4985,15 +5066,19 @@ export default function App() {
         </React.Suspense>
       )}
 
-      {/* Read-only AEHS Social Media Hub (AI/System feed, 8 rankings x 5 periods, contests & XP loss rules) */}
+      {/* Read-only AEHS Social Media Hub (optional modal fallback) */}
       {isSocialMediaOpen && (
         <React.Suspense fallback={<LoadingSkeleton label="Chargement de Social Media AEHS..." />}>
           <SocialMediaHub
+            mode="modal"
             isOpen={isSocialMediaOpen}
             onClose={() => setIsSocialMediaOpen(false)}
             life={life}
             currentStageTitle={currentStage.title}
-            onOpenChallenges={() => handleSelectPrimaryTab('defis')}
+            onOpenChallenges={() => {
+              setIsSocialMediaOpen(false);
+              handleSelectPrimaryTab('defis');
+            }}
           />
         </React.Suspense>
       )}
@@ -5212,6 +5297,18 @@ export default function App() {
         </React.Suspense>
       )}
 
+      {/* Arcade Leaderboard Modal (Arène QPUC) */}
+      {arcadeLeaderboard.open && (
+        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des classements…" />}>
+          <ArcadeLeaderboardModal
+            isOpen={arcadeLeaderboard.open}
+            isMinorProtected={Boolean(life.isMinorProtected)}
+            currentUserId={firebaseUser?.uid || null}
+            onClose={() => setArcadeLeaderboard({ open: false })}
+          />
+        </React.Suspense>
+      )}
+
       {/* Live Spoken AI Jury Modal (mandatory for ALL stages + read-only archive after pass) */}
       {liveJuryConfig && (
         <React.Suspense fallback={<LoadingSkeleton label="Chargement du jury oral..." />}>
@@ -5360,6 +5457,7 @@ export default function App() {
         </React.Suspense>
       )}
     </div>
+    </SpatialModeProvider>
   );
 }
 

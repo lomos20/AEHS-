@@ -188,3 +188,32 @@ export function generateUsernameSuggestions(
     (c) => /^[a-z0-9_]{3,30}$/.test(c)
   );
 }
+
+/**
+ * Recursively strips `undefined` properties from plain objects and `undefined`
+ * elements from arrays while preserving non-plain instances (Firestore FieldValue,
+ * Timestamp, Date, etc.) untouched.
+ */
+export function stripUndefinedDeep<T>(value: T): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const cleaned = value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item));
+    return cleaned as unknown as T;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+  const result: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (v !== undefined) {
+      result[k] = stripUndefinedDeep(v);
+    }
+  }
+  return result as T;
+}
+

@@ -5,6 +5,7 @@ import {
   Briefcase,
   Calendar,
   Coins,
+  Globe,
   GraduationCap,
   Home,
   LayoutGrid,
@@ -53,6 +54,7 @@ const TAB_ICONS: Record<PrimaryTabId, { Icon: React.ComponentType<{ className?: 
   accueil: { Icon: Home },
   etudier: { Icon: BookOpen },
   ressources: { Icon: Library },
+  social: { Icon: Globe },
   defis: { Icon: Trophy },
   plus: { Icon: LayoutGrid },
 };

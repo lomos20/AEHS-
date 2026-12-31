@@ -4,6 +4,7 @@ import { AcademicStage } from '../data/curriculumData';
 import { CognitiveProfile, LearningTrack } from '../types/virtualLife';
 import { savePsychometricAttempt } from '../utils/learnerRecordSync';
 import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface DiagnosticQuestion {
   id: string;
@@ -280,6 +281,14 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
               />
             </div>
 
+            <QuizInteractive3DStage
+              questionKey={`diag_${currentStage.id}_${mode}_${q.id}_${idx}`}
+              options={q.options}
+              selectedIndex={typeof answers[idx] === 'number' ? answers[idx] : null}
+              domainLabel={q.axisLabel}
+              onSelectOption={(oIdx) => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
+            />
+
             <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
               {q.prompt}
             </div>
@@ -292,13 +301,19 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                     key={oIdx}
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
-                    className={`p-3.5 rounded-xl border text-left text-xs font-medium transition-colors cursor-pointer flex items-center gap-3 ${
+                    className={`p-3.5 rounded-xl border text-left text-xs font-medium transition-all active:scale-[0.99] cursor-pointer flex items-center gap-3 ${
                       selected
                         ? 'bg-[#EBF3FA] dark:bg-[#162B44] border-[#0F4C81] dark:border-[#38BDF8] text-[#0F172A] dark:text-white ring-1 ring-[#0F4C81] dark:ring-[#38BDF8]'
                         : 'bg-white dark:bg-[#111927] border-[#D9E1EC] dark:border-[#243146] text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#EFF3F8] dark:hover:bg-[#182235]'
                     }`}
                   >
-                    <span className="w-6 h-6 rounded-lg bg-[#EFF3F8] dark:bg-[#182235] flex items-center justify-center text-[11px] font-bold shrink-0">
+                    <span
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-mono font-bold shrink-0 ${
+                        selected
+                          ? 'bg-[#0F4C81] text-white dark:bg-[#38BDF8] dark:text-[#0B111B]'
+                          : 'bg-[#EFF3F8] dark:bg-[#182235] text-[#475569] dark:text-[#94A3B8]'
+                      }`}
+                    >
                       {String.fromCharCode(65 + oIdx)}
                     </span>
                     <span>{opt}</span>

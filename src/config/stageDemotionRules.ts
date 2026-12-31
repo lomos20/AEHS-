@@ -285,7 +285,7 @@ export function applyDemotionToLifeState(
     triggeredCriteria: params.triggeredCriteria.slice(0, 6),
     reason: params.reason.slice(0, 320),
     triggeredBy: params.triggeredBy,
-    actorEmail: params.actorEmail,
+    ...(params.actorEmail ? { actorEmail: params.actorEmail } : {}),
     createdAtIso: nowIso,
   };
 
@@ -315,6 +315,9 @@ export function applyDemotionToLifeState(
     createdAtIso: nowIso,
   };
 
+  const { pendingEntryDiagnosticStageId: _clearedPendingDiag, ...restProgression } =
+    life.progressionRecords || {};
+
   const nextLife: VirtualLifeState = {
     ...life,
     age: nextAge,
@@ -323,10 +326,9 @@ export function applyDemotionToLifeState(
     unlockedStageIds: trimmedUnlocked.length > 0 ? trimmedUnlocked : ['stage_m1'],
     dailyEnergy: Math.max(30, life.dailyEnergy - 15),
     progressionRecords: {
-      ...(life.progressionRecords || {}),
+      ...restProgression,
       inefficiencyPoints: residualPoints,
       consecutiveFailures: 0,
-      pendingEntryDiagnosticStageId: undefined,
       historicalValidatedStageIds: Array.from(historicalSet).slice(0, 20),
       demotionHistory: [
         demotionEvent,

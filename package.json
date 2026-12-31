@@ -20,10 +20,12 @@
   "dependencies": {
     "@capacitor/push-notifications": "^8.0.0",
     "@google/genai": "^2.4.0",
+    "@types/three": "^0.188.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "mammoth": "^1.13.1",
     "mathjs": "^15.3.0",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

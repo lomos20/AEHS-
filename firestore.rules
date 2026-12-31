@@ -984,5 +984,108 @@ service cloud.firestore {
     match /courseVersions/{versionId} {
       allow read, write: if false;
     }
+
+    function isEmailVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isValidArcadePseudo(pseudo) {
+      return pseudo is string
+        && pseudo.size() >= 2
+        && pseudo.size() <= 28
+        && !pseudo.matches('.*@.*');
+    }
+
+    function isValidArcadeDomainMastery(m) {
+      return m is map
+        && m.keys().hasAll(['langage', 'logique', 'economie', 'social'])
+        && m.keys().hasOnly(['langage', 'logique', 'economie', 'social'])
+        && m.langage is int && m.langage >= 0 && m.langage <= 100
+        && m.logique is int && m.logique >= 0 && m.logique <= 100
+        && m.economie is int && m.economie >= 0 && m.economie <= 100
+        && m.social is int && m.social >= 0 && m.social <= 100;
+    }
+
+    function isValidArcadeLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'pseudo', 'score', 'gatesCorrect', 'gatesTotal',
+          'maxStage', 'maxStreak', 'domainMastery', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'pseudo', 'score', 'gatesCorrect', 'gatesTotal',
+          'maxStage', 'maxStreak', 'domainMastery', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidArcadePseudo(data.pseudo)
+        && data.score is int && data.score >= 0 && data.score <= 5000000
+        && data.gatesCorrect is int && data.gatesCorrect >= 0 && data.gatesCorrect <= 10000
+        && data.gatesTotal is int && data.gatesTotal >= data.gatesCorrect && data.gatesTotal <= 10000
+        && data.maxStage is int && data.maxStage >= 1 && data.maxStage <= 16
+        && data.maxStreak is int && data.maxStreak >= 0 && data.maxStreak <= 10000
+        && isValidArcadeDomainMastery(data.domainMastery)
+        && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leaderboard_odyssee/{userId} {
+      allow get: if isValidId(userId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true
+        && request.query.limit != null
+        && request.query.limit <= 50;
+
+      allow create: if isValidId(userId)
+        && isEmailVerifiedOwner(userId)
+        && isValidArcadeLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isEmailVerifiedOwner(userId)
+        && isValidArcadeLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().score >= existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pseudo', 'score', 'gatesCorrect', 'gatesTotal',
+          'maxStage', 'maxStreak', 'domainMastery', 'isPublic', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isEmailVerifiedOwner(userId);
+    }
+
+    match /leaderboard_qpuc/{userId} {
+      allow get: if isValidId(userId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true
+        && request.query.limit != null
+        && request.query.limit <= 50;
+
+      allow create: if isValidId(userId)
+        && isEmailVerifiedOwner(userId)
+        && isValidArcadeLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isEmailVerifiedOwner(userId)
+        && isValidArcadeLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().score >= existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pseudo', 'score', 'gatesCorrect', 'gatesTotal',
+          'maxStage', 'maxStreak', 'domainMastery', 'isPublic', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isEmailVerifiedOwner(userId);
+    }
   }
 }

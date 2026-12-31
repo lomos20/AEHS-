@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "lastMigratedAtIso": "2026-12-28T17:45:01.166Z",
-  "lastSavedAtIso": "2026-12-28T19:25:02.117Z",
+  "lastSavedAtIso": "2026-12-31T12:44:39.358Z",
   "economyLedger": [],
   "economySeenKeys": [],
   "adminGovernance": {
@@ -1104,5 +1104,135 @@
       "detail": "Isolation stricte des fichiers en quarantaine hors indexation."
     }
   ],
-  "backups": []
+  "backups": [],
+  "integratedLearning": {
+    "formationProgressByUid": {},
+    "agentCandidates": [],
+    "constitutionAmendments": [],
+    "deletionRequestsByUid": {},
+    "birthDateChangeRequests": [],
+    "certificateRegistry": {},
+    "serverPedagogicalProofs": {},
+    "learningSessions": {},
+    "questionExposureLog": [],
+    "questionIntegrityProfiles": {},
+    "modelReleases": {},
+    "decisionAuditTrail": [],
+    "dailyAgentProposalLog": {},
+    "auditNotes": [
+      {
+        "id": "note_init_integrated",
+        "summary": "Activation de la couche serveur AEHS Integrated Learning : synchronisation monotone vérifiée, preuves pédagogiques serveur, continuité de sessions, intégrité des questions, compatibilité IA multi-fournisseurs et protection publique.",
+        "createdAtIso": "2026-12-31T12:37:16.248Z"
+      }
+    ]
+  },
+  "socialHub": {
+    "usernameEmailMap": {},
+    "snapshotsByKey": {
+      "8ae50d0d3763b1167f7c": {
+        "key": "8ae50d0d3763b1167f7c",
+        "displayName": "Mister Joïs",
+        "username": "mister_jo_s",
+        "photoUrl": "",
+        "coverTheme": "cobalt",
+        "stageOrder": 1,
+        "stageTitle": "1re Année Maternelle (Petite Section)",
+        "registrationAgeYears": 22,
+        "xpTotal": 0,
+        "studySecondsTotal": 0,
+        "bestIqScore": 130,
+        "referralCount": 0,
+        "masteryScore": 5,
+        "memoryScore": 2,
+        "applyScore": 2,
+        "perfectScore": 2,
+        "completedCoursesCount": 0,
+        "completedSessionsCount": 0,
+        "passedJuriesCount": 0,
+        "leaderboardOptIn": true,
+        "periodMetrics": {
+          "12h": {
+            "xpDelta": 0,
+            "studySecondsDelta": 0,
+            "iqScore": 130,
+            "referralCount": 0,
+            "masteryScore": 5,
+            "memoryScore": 2,
+            "applyScore": 2,
+            "perfectScore": 2
+          },
+          "24h": {
+            "xpDelta": 0,
+            "studySecondsDelta": 0,
+            "iqScore": 130,
+            "referralCount": 0,
+            "masteryScore": 5,
+            "memoryScore": 2,
+            "applyScore": 2,
+            "perfectScore": 2
+          },
+          "week": {
+            "xpDelta": 0,
+            "studySecondsDelta": 0,
+            "iqScore": 130,
+            "referralCount": 0,
+            "masteryScore": 5,
+            "memoryScore": 2,
+            "applyScore": 2,
+            "perfectScore": 2
+          },
+          "month": {
+            "xpDelta": 0,
+            "studySecondsDelta": 0,
+            "iqScore": 130,
+            "referralCount": 0,
+            "masteryScore": 5,
+            "memoryScore": 2,
+            "applyScore": 2,
+            "perfectScore": 2
+          },
+          "year": {
+            "xpDelta": 0,
+            "studySecondsDelta": 0,
+            "iqScore": 130,
+            "referralCount": 0,
+            "masteryScore": 5,
+            "memoryScore": 2,
+            "applyScore": 2,
+            "perfectScore": 2
+          }
+        },
+        "baselineByBucket": {
+          "12h": {
+            "bucket": "2026-12-31-H2",
+            "xp": 0,
+            "studySeconds": 0
+          },
+          "24h": {
+            "bucket": "2026-12-31",
+            "xp": 0,
+            "studySeconds": 0
+          },
+          "week": {
+            "bucket": "2026-W53",
+            "xp": 0,
+            "studySeconds": 0
+          },
+          "month": {
+            "bucket": "2026-12",
+            "xp": 0,
+            "studySeconds": 0
+          },
+          "year": {
+            "bucket": "2026",
+            "xp": 0,
+            "studySeconds": 0
+          }
+        },
+        "updatedAtIso": "2026-12-31T12:44:39.358Z"
+      }
+    },
+    "feedHighlights": []
+  }
 }

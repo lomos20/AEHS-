@@ -404,11 +404,11 @@ describe('Simulateur Multi-Entreprises & Score de Performance', () => {
   });
 });
 
-describe('Architecture Navigation Mobile 5 Onglets & Catégories Plus', () => {
-  it('définit exactement les 5 onglets principaux exigés', () => {
+describe('Architecture Navigation Mobile 6 Onglets & Catégories Plus', () => {
+  it('définit exactement les 6 onglets principaux avec Social Media entre Ressources et Défis', () => {
     assert.deepEqual(
       PRIMARY_TABS.map((t) => t.id),
-      ['accueil', 'etudier', 'ressources', 'defis', 'plus']
+      ['accueil', 'etudier', 'ressources', 'social', 'defis', 'plus']
     );
   });
 

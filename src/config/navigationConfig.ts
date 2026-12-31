@@ -1,7 +1,7 @@
 import { AcademicStage, Course } from '../data/curriculumData';
 import { VirtualLifeState } from '../types/virtualLife';
 
-export type PrimaryTabId = 'accueil' | 'etudier' | 'ressources' | 'defis' | 'plus';
+export type PrimaryTabId = 'accueil' | 'etudier' | 'ressources' | 'social' | 'defis' | 'plus';
 
 export type StudySubView = 'classe' | 'paliers' | 'coach' | 'tutoriel' | 'archives';
 
@@ -65,6 +65,12 @@ export const PRIMARY_TABS: PrimaryTabConfig[] = [
     label: 'Ressources',
     shortLabel: 'Ressources',
     description: 'Bibliothèque SYSCOHADA, PDF/DOCX et cahier personnel',
+  },
+  {
+    id: 'social',
+    label: 'Social Media',
+    shortLabel: 'Social',
+    description: 'Fil officiel AEHS, classements réels et concours en direct',
   },
   {
     id: 'defis',
@@ -1035,6 +1041,7 @@ export function sanitizeTabFromUrl(search?: string): PrimaryTabId | null {
     t === 'accueil' ||
     t === 'etudier' ||
     t === 'ressources' ||
+    t === 'social' ||
     t === 'defis' ||
     t === 'plus'
   ) {

@@ -102,6 +102,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { shareCourseProgressOnWhatsApp } from '../utils/whatsappShare';
+import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 import {
   ConfidenceLevel,
@@ -3226,8 +3227,41 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                     )
                   ).slice(0, 6);
 
+                  const balancedDrillOptions =
+                    exMode === 'manual'
+                      ? []
+                      : buildBalancedOptions(currentEx.options, `${course.id}_${currentEx.question}`);
+                  const selectedDisplayIdx = balancedDrillOptions.findIndex(
+                    (o) => o.originalIndex === drillAnswers[activeDrillIdx]
+                  );
+                  const correctDisplayIdx = balancedDrillOptions.findIndex(
+                    (o) => o.originalIndex === currentEx.correctIndex
+                  );
+
                   return (
-                    <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-6 space-y-5">
+                    <div className="bg-[#F7F8FA] dark:bg-[#0B111B] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-5 sm:p-6 space-y-5">
+                      {/* Segmented Duolingo-inspired Mastery Progress */}
+                      <div className="flex items-center gap-1.5" aria-label="Progression de la série d’exercices">
+                        {drillExercises.map((_, pIdx) => {
+                          const pDone = Boolean(drillSubmitted[pIdx]);
+                          const pOk = isDrillCorrect(pIdx);
+                          const pActive = pIdx === activeDrillIdx;
+                          return (
+                            <div
+                              key={pIdx}
+                              className={`h-2 flex-1 rounded-full transition-all duration-200 ${
+                                pDone
+                                  ? pOk
+                                    ? 'bg-[#047857] dark:bg-[#10B981]'
+                                    : 'bg-rose-500 dark:bg-rose-500'
+                                  : pActive
+                                  ? 'bg-[#0F4C81] dark:bg-[#38BDF8]'
+                                  : 'bg-[#E2E6EC] dark:bg-[#1F2A3C]'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C]">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-mono font-bold text-[#0F4C81] dark:text-[#38BDF8] uppercase tracking-wider">
@@ -3281,6 +3315,26 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           </button>
                         )}
                       </div>
+
+                      <QuizInteractive3DStage
+                        questionKey={`drill_${course.id}_${activeSession.id}_${activeDrillIdx}_${practiceRoundSeed}`}
+                        options={balancedDrillOptions.map((o) => o.label)}
+                        selectedIndex={selectedDisplayIdx >= 0 ? selectedDisplayIdx : null}
+                        correctIndex={isSubmitted && correctDisplayIdx >= 0 ? correctDisplayIdx : null}
+                        evaluationState={isSubmitted ? (isCorrect ? 'correct' : 'incorrect') : 'idle'}
+                        inputMode={exMode === 'manual' ? 'manual' : 'qcm'}
+                        disabled={isExerciseLocked}
+                        domainLabel={currentEx.typeLabel}
+                        onSelectOption={(dispIdx) => {
+                          if (isExerciseLocked) return;
+                          const picked = balancedDrillOptions[dispIdx];
+                          if (!picked) return;
+                          setDrillAnswers((prev) => ({
+                            ...prev,
+                            [activeDrillIdx]: picked.originalIndex,
+                          }));
+                        }}
+                      />
 
                       {exMode === 'manual' ? (
                         <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">

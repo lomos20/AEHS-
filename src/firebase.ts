@@ -71,8 +71,9 @@ import {
   computeEnterprisePerformanceScore,
   buildSafePublicPortfolioData,
   generateUsernameSuggestions,
+  stripUndefinedDeep,
 } from './utils/safetyGuards';
-export { sanitizeUsername, computeAgeFromBirthDate, generateUsernameSuggestions };
+export { sanitizeUsername, computeAgeFromBirthDate, generateUsernameSuggestions, stripUndefinedDeep };
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -596,35 +597,38 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
 
     if (needsBackfill) {
       try {
-        await updateDoc(doc(db, 'users', uid), {
-          bio: typeof data.bio === 'string' ? data.bio.slice(0, 400) : '',
-          photoUrl: sanitizePhotoUrl(data.photoUrl),
-          headline: cleanHeadline,
-          location: cleanLocation,
-          linkedinUrl: cleanLinkedin,
-          themePreference: cleanTheme,
-          chosenOption: typeof data.chosenOption === 'string' ? data.chosenOption.slice(0, 80) : '',
-          careerTrack: sanitizeCareerTrack(data.careerTrack),
-          completedPracticeIds: Array.isArray(data.completedPracticeIds)
-            ? data.completedPracticeIds.slice(0, 400)
-            : [],
-          passedJuryStageIds: Array.isArray(data.passedJuryStageIds)
-            ? data.passedJuryStageIds.slice(0, 20)
-            : [],
-          completedTutorialStepIds: cleanTutorialSteps,
-          completedPrepTrainingIds: cleanPrepTrainingIds,
-          wealthMilestonesCompleted: cleanWealthMilestones,
-          memoryReviews: cleanMemory,
-          enterprise: cleanEnterprise,
-          activeEnterpriseId: cleanActiveEntId,
-          enterprisePortfolio: cleanPortfolio,
-          leaderboardOptIn: cleanIsMinor ? false : cleanOptIn,
-          eloquencePassedModes: cleanEloquence,
-          lastWeeklyQuizAt: cleanLastWeekly,
-          weeklyQuizzesCompleted: cleanWeeklyCount,
-          weeklyQuizHistory: cleanWeeklyHistory,
-          updatedAt: serverTimestamp(),
-        });
+        await updateDoc(
+          doc(db, 'users', uid),
+          stripUndefinedDeep({
+            bio: typeof data.bio === 'string' ? data.bio.slice(0, 400) : '',
+            photoUrl: sanitizePhotoUrl(data.photoUrl),
+            headline: cleanHeadline,
+            location: cleanLocation,
+            linkedinUrl: cleanLinkedin,
+            themePreference: cleanTheme,
+            chosenOption: typeof data.chosenOption === 'string' ? data.chosenOption.slice(0, 80) : '',
+            careerTrack: sanitizeCareerTrack(data.careerTrack),
+            completedPracticeIds: Array.isArray(data.completedPracticeIds)
+              ? data.completedPracticeIds.slice(0, 400)
+              : [],
+            passedJuryStageIds: Array.isArray(data.passedJuryStageIds)
+              ? data.passedJuryStageIds.slice(0, 20)
+              : [],
+            completedTutorialStepIds: cleanTutorialSteps,
+            completedPrepTrainingIds: cleanPrepTrainingIds,
+            wealthMilestonesCompleted: cleanWealthMilestones,
+            memoryReviews: cleanMemory,
+            enterprise: cleanEnterprise,
+            activeEnterpriseId: cleanActiveEntId,
+            enterprisePortfolio: cleanPortfolio,
+            leaderboardOptIn: cleanIsMinor ? false : cleanOptIn,
+            eloquencePassedModes: cleanEloquence,
+            lastWeeklyQuizAt: cleanLastWeekly,
+            weeklyQuizzesCompleted: cleanWeeklyCount,
+            weeklyQuizHistory: cleanWeeklyHistory,
+            updatedAt: serverTimestamp(),
+          })
+        );
       } catch (bfErr) {
         console.warn('Backfill profile warning (non-blocking):', bfErr);
       }
@@ -787,77 +791,80 @@ export async function createCloudLife(
     const isMinor = Boolean(life.isMinorProtected);
     const cleanUsername = isMinor ? '' : sanitizeUsername(life.username);
 
-    await setDoc(doc(db, 'users', uid), {
-      uid,
-      scratchVersion: AEHS_SCRATCH_VERSION,
-      learnerName: sanitizeName(life.learnerName),
-      username: cleanUsername,
-      birthDate: (life.birthDate || '').slice(0, 16),
-      realAgeYears: clampInt(life.realAgeYears ?? life.age, 2, 100),
-      isMinorProtected: isMinor,
-      bio: (life.bio || '').trim().slice(0, 400),
-      photoUrl: sanitizePhotoUrl(life.photoUrl),
-      headline: (life.headline || '').trim().slice(0, 120),
-      location: (life.location || '').trim().slice(0, 80),
-      linkedinUrl: sanitizeLinkedinUrl(life.linkedinUrl),
-      themePreference: sanitizeTheme(life.themePreference),
-      startingAge: life.startingAge === 3 ? 3 : 2,
-      age: clampInt(life.age, 2, 65),
-      schoolYear: clampInt(life.schoolYear, 1, 40),
-      virtualDay: clampInt(life.virtualDay, 1, 10000),
-      dailyEnergy: clampInt(life.dailyEnergy, 0, 100),
-      timeZone: (life.timeZone || '').slice(0, 64),
-      lastRealDateKey: (life.lastRealDateKey || '').slice(0, 16),
-      currentStageId: life.currentStageId.slice(0, 40),
-      chosenOption: (life.chosenOption || '').trim().slice(0, 80),
-      careerTrack: sanitizeCareerTrack(life.careerTrack),
-      learningTrack: life.learningTrack || 'standard',
-      initialDiagnosticDone: Boolean(life.initialDiagnosticDone),
-      initialDiagnosticScore: clampInt(life.initialDiagnosticScore ?? 0, 0, 100),
-      portfolioOptIn: isMinor ? false : Boolean(life.portfolioOptIn),
-      xpPoints: clampInt(life.xpPoints ?? 0, 0, 1000000),
-      ...(life.studyCadence ? { studyCadence: life.studyCadence } : {}),
-      ...(life.justifiedPause ? { justifiedPause: life.justifiedPause } : {}),
-      ...(life.progressionRecords ? { progressionRecords: life.progressionRecords } : {}),
-      aehsCoins: resolvePolicyCoinBalance(life.aehsCoins),
-      reputationIndices: life.reputationIndices || defaultReputationIndices(),
-      cognitiveProfile: life.cognitiveProfile || defaultCognitiveProfile(),
-      masteryByCourse: life.masteryByCourse || {},
-      accessibilityPrefs: life.accessibilityPrefs || defaultAccessibilityPrefs(),
-      notebookNotes: (life.notebookNotes || []).slice(0, 60),
-      curriculumEnrichments: (life.curriculumEnrichments || []).slice(0, 40),
-      unlockedStageIds: life.unlockedStageIds.slice(0, 20),
-      completedSessionIds: life.completedSessionIds.slice(0, 1000),
-      completedCourseIds: life.completedCourseIds.slice(0, 400),
-      completedPracticeIds: life.completedPracticeIds.slice(0, 400),
-      completedWorkshopIds: life.completedWorkshopIds.slice(0, 40),
-      passedJuryStageIds: life.passedJuryStageIds.slice(0, 20),
-      completedTutorialStepIds: sanitizeCompletedTutorialSteps(life.completedTutorialStepIds),
-      completedPrepTrainingIds: sanitizeIdList(life.completedPrepTrainingIds, 60, 100),
-      wealthMilestonesCompleted: sanitizeIdList(life.wealthMilestonesCompleted, 60, 100),
-      skills: {
-        langage: clampInt(life.skills.langage, 0, 100),
-        logique: clampInt(life.skills.logique, 0, 100),
-        economie: clampInt(life.skills.economie, 0, 100),
-        social: clampInt(life.skills.social, 0, 100),
-      },
-      memoryReviews: sanitizeMemoryReviews(life.memoryReviews),
-      enterprise: sanitizeEnterprise(life.enterprise, life.learnerName),
-      activeEnterpriseId: sanitizeActiveEnterpriseId(life.activeEnterpriseId),
-      enterprisePortfolio: sanitizeEnterprisePortfolio(
-        life.enterprisePortfolio,
-        sanitizeActiveEnterpriseId(life.activeEnterpriseId),
-        sanitizeEnterprise(life.enterprise, life.learnerName),
-        life.learnerName
-      ),
-      leaderboardOptIn: isMinor ? false : Boolean(life.leaderboardOptIn),
-      eloquencePassedModes: (life.eloquencePassedModes || []).slice(0, 10),
-      lastWeeklyQuizAt: clampInt(life.lastWeeklyQuizAt || Date.now(), 0, 9999999999999),
-      weeklyQuizzesCompleted: clampInt(life.weeklyQuizzesCompleted || 0, 0, 1000),
-      weeklyQuizHistory: sanitizeWeeklyHistory(life.weeklyQuizHistory),
-      createdAt: serverTimestamp() as Timestamp,
-      updatedAt: serverTimestamp() as Timestamp,
-    });
+    await setDoc(
+      doc(db, 'users', uid),
+      stripUndefinedDeep({
+        uid,
+        scratchVersion: AEHS_SCRATCH_VERSION,
+        learnerName: sanitizeName(life.learnerName),
+        username: cleanUsername,
+        birthDate: (life.birthDate || '').slice(0, 16),
+        realAgeYears: clampInt(life.realAgeYears ?? life.age, 2, 100),
+        isMinorProtected: isMinor,
+        bio: (life.bio || '').trim().slice(0, 400),
+        photoUrl: sanitizePhotoUrl(life.photoUrl),
+        headline: (life.headline || '').trim().slice(0, 120),
+        location: (life.location || '').trim().slice(0, 80),
+        linkedinUrl: sanitizeLinkedinUrl(life.linkedinUrl),
+        themePreference: sanitizeTheme(life.themePreference),
+        startingAge: life.startingAge === 3 ? 3 : 2,
+        age: clampInt(life.age, 2, 65),
+        schoolYear: clampInt(life.schoolYear, 1, 40),
+        virtualDay: clampInt(life.virtualDay, 1, 10000),
+        dailyEnergy: clampInt(life.dailyEnergy, 0, 100),
+        timeZone: (life.timeZone || '').slice(0, 64),
+        lastRealDateKey: (life.lastRealDateKey || '').slice(0, 16),
+        currentStageId: life.currentStageId.slice(0, 40),
+        chosenOption: (life.chosenOption || '').trim().slice(0, 80),
+        careerTrack: sanitizeCareerTrack(life.careerTrack),
+        learningTrack: life.learningTrack || 'standard',
+        initialDiagnosticDone: Boolean(life.initialDiagnosticDone),
+        initialDiagnosticScore: clampInt(life.initialDiagnosticScore ?? 0, 0, 100),
+        portfolioOptIn: isMinor ? false : Boolean(life.portfolioOptIn),
+        xpPoints: clampInt(life.xpPoints ?? 0, 0, 1000000),
+        ...(life.studyCadence ? { studyCadence: life.studyCadence } : {}),
+        ...(life.justifiedPause ? { justifiedPause: life.justifiedPause } : {}),
+        ...(life.progressionRecords ? { progressionRecords: life.progressionRecords } : {}),
+        aehsCoins: resolvePolicyCoinBalance(life.aehsCoins),
+        reputationIndices: life.reputationIndices || defaultReputationIndices(),
+        cognitiveProfile: life.cognitiveProfile || defaultCognitiveProfile(),
+        masteryByCourse: life.masteryByCourse || {},
+        accessibilityPrefs: life.accessibilityPrefs || defaultAccessibilityPrefs(),
+        notebookNotes: (life.notebookNotes || []).slice(0, 60),
+        curriculumEnrichments: (life.curriculumEnrichments || []).slice(0, 40),
+        unlockedStageIds: life.unlockedStageIds.slice(0, 20),
+        completedSessionIds: life.completedSessionIds.slice(0, 1000),
+        completedCourseIds: life.completedCourseIds.slice(0, 400),
+        completedPracticeIds: life.completedPracticeIds.slice(0, 400),
+        completedWorkshopIds: life.completedWorkshopIds.slice(0, 40),
+        passedJuryStageIds: life.passedJuryStageIds.slice(0, 20),
+        completedTutorialStepIds: sanitizeCompletedTutorialSteps(life.completedTutorialStepIds),
+        completedPrepTrainingIds: sanitizeIdList(life.completedPrepTrainingIds, 60, 100),
+        wealthMilestonesCompleted: sanitizeIdList(life.wealthMilestonesCompleted, 60, 100),
+        skills: {
+          langage: clampInt(life.skills.langage, 0, 100),
+          logique: clampInt(life.skills.logique, 0, 100),
+          economie: clampInt(life.skills.economie, 0, 100),
+          social: clampInt(life.skills.social, 0, 100),
+        },
+        memoryReviews: sanitizeMemoryReviews(life.memoryReviews),
+        enterprise: sanitizeEnterprise(life.enterprise, life.learnerName),
+        activeEnterpriseId: sanitizeActiveEnterpriseId(life.activeEnterpriseId),
+        enterprisePortfolio: sanitizeEnterprisePortfolio(
+          life.enterprisePortfolio,
+          sanitizeActiveEnterpriseId(life.activeEnterpriseId),
+          sanitizeEnterprise(life.enterprise, life.learnerName),
+          life.learnerName
+        ),
+        leaderboardOptIn: isMinor ? false : Boolean(life.leaderboardOptIn),
+        eloquencePassedModes: (life.eloquencePassedModes || []).slice(0, 10),
+        lastWeeklyQuizAt: clampInt(life.lastWeeklyQuizAt || Date.now(), 0, 9999999999999),
+        weeklyQuizzesCompleted: clampInt(life.weeklyQuizzesCompleted || 0, 0, 1000),
+        weeklyQuizHistory: sanitizeWeeklyHistory(life.weeklyQuizHistory),
+        createdAt: serverTimestamp() as Timestamp,
+        updatedAt: serverTimestamp() as Timestamp,
+      })
+    );
     if (life.journal.length > 0) {
       try {
         await addCloudJournalEntry(uid, life.journal[0]);
@@ -877,8 +884,9 @@ export async function updateCloudLifeFields(
 ): Promise<void> {
   const profilePath = `users/${uid}`;
   try {
+    const cleanFields = stripUndefinedDeep(fields) as Record<string, unknown>;
     await updateDoc(doc(db, 'users', uid), {
-      ...fields,
+      ...cleanFields,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

@@ -39,12 +39,13 @@ import { ScratchpadCalculator } from './ScratchpadCalculator';
 import { exportSyscohadaPdf } from '../utils/syscohadaPdf';
 import { RdcTaxAndZlecafSimulator } from './RdcTaxAndZlecafSimulator';
 import { LoadingSkeleton } from './LoadingSkeleton';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const BusinessAcademyHub = React.lazy(() =>
+const BusinessAcademyHub = lazyWithRetry(() =>
   import('./BusinessAcademyHub').then((m) => ({ default: m.BusinessAcademyHub }))
 );
 
-const TrainingCenterHub = React.lazy(() =>
+const TrainingCenterHub = lazyWithRetry(() =>
   import('./TrainingCenterHub').then((m) => ({ default: m.TrainingCenterHub }))
 );
 

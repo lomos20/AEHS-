@@ -26,6 +26,8 @@ export interface TranslationCatalog {
   navEtudierShort: string;
   navRessources: string;
   navRessourcesShort: string;
+  navSocial: string;
+  navSocialShort: string;
   navDefis: string;
   navDefisShort: string;
   navPlus: string;
@@ -260,6 +262,8 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     navEtudierShort: 'Étudier',
     navRessources: 'Ressources',
     navRessourcesShort: 'Ressources',
+    navSocial: 'Social Media',
+    navSocialShort: 'Social',
     navDefis: 'Défis',
     navDefisShort: 'Défis',
     navPlus: 'Plus',
@@ -483,6 +487,8 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     navEtudierShort: 'Study',
     navRessources: 'Resources',
     navRessourcesShort: 'Resources',
+    navSocial: 'Social Media',
+    navSocialShort: 'Social',
     navDefis: 'Challenges',
     navDefisShort: 'Challenges',
     navPlus: 'More',
@@ -706,6 +712,8 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     navEtudierShort: 'Koyekola',
     navRessources: 'Mikanda',
     navRessourcesShort: 'Mikanda',
+    navSocial: 'Basango',
+    navSocialShort: 'Social',
     navDefis: 'Mimekano',
     navDefisShort: 'Mimekano',
     navPlus: 'Mosusu',
@@ -929,6 +937,8 @@ const CATALOG: Record<SupportedLanguage, TranslationCatalog> = {
     navEtudierShort: 'Kusoma',
     navRessources: 'Vyanzo',
     navRessourcesShort: 'Vyanzo',
+    navSocial: 'Jamii AEHS',
+    navSocialShort: 'Jamii',
     navDefis: 'Mitihani',
     navDefisShort: 'Mitihani',
     navPlus: 'Zaidi',
@@ -1193,6 +1203,7 @@ export function getLocalizedPrimaryTabs(lang?: SupportedLanguage): Array<{
     { id: 'accueil', label: t.navAccueil, shortLabel: t.navAccueilShort },
     { id: 'etudier', label: t.navEtudier, shortLabel: t.navEtudierShort },
     { id: 'ressources', label: t.navRessources, shortLabel: t.navRessourcesShort },
+    { id: 'social', label: t.navSocial, shortLabel: t.navSocialShort },
     { id: 'defis', label: t.navDefis, shortLabel: t.navDefisShort },
     { id: 'plus', label: t.navPlus, shortLabel: t.navPlusShort },
   ];

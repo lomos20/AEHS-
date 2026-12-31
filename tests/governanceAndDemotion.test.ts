@@ -31,6 +31,8 @@ import { DurableStoreManager } from '../server/persistentStore.ts';
 import { createMasterRouter, type VerifiedClaimsShape } from '../server/masterRoutes.ts';
 import { createAiLearningRouter } from '../server/routes/aiLearningRoutes.ts';
 import type { VirtualLifeState } from '../src/types/virtualLife.ts';
+import { stripUndefinedDeep } from '../src/utils/safetyGuards.ts';
+import { isChunkLoadError } from '../src/utils/lazyWithRetry.tsx';
 
 const tempDirs: string[] = [];
 
@@ -629,5 +631,61 @@ describe('Rétrogradation multi-niveaux, Bureau, Recrutement 4 étapes, Paie éq
     } finally {
       server.close();
     }
+  });
+
+  it('7. stripUndefinedDeep élimine toute clé undefined imbriquée et la détection de chunk Vite fonctionne', () => {
+    class FakeFieldValue {
+      _methodName = 'serverTimestamp';
+    }
+    const sentinel = new FakeFieldValue();
+    const cleaned = stripUndefinedDeep({
+      xpPoints: 120,
+      lastXpPenaltyDayKey: undefined,
+      updatedAt: sentinel,
+      progressionRecords: {
+        pendingEntryDiagnosticStageId: undefined,
+        inefficiencyPoints: 2,
+        demotionHistory: [
+          {
+            id: 'DEM-1',
+            actorEmail: undefined,
+            reason: 'Test',
+          },
+          undefined,
+        ],
+      },
+    });
+    assert.equal('lastXpPenaltyDayKey' in cleaned, false);
+    assert.equal(cleaned.updatedAt, sentinel);
+    assert.equal('pendingEntryDiagnosticStageId' in cleaned.progressionRecords, false);
+    assert.equal(cleaned.progressionRecords.inefficiencyPoints, 2);
+    assert.equal(cleaned.progressionRecords.demotionHistory.length, 1);
+    assert.equal('actorEmail' in (cleaned.progressionRecords.demotionHistory[0] as object), false);
+
+    // applyDemotionToLifeState ne laisse aucune clé undefined dans progressionRecords ni demotionEvent
+    const base = makeLearner({
+      currentStageId: 'stage_m2',
+      unlockedStageIds: ['stage_m1', 'stage_m2'],
+      progressionRecords: {
+        pendingEntryDiagnosticStageId: 'stage_m2',
+        inefficiencyPoints: 4,
+      },
+    });
+    const { nextLife, demotionEvent } = applyDemotionToLifeState(base, {
+      targetStageId: 'stage_m1',
+      tier: 'standard',
+      reason: 'Test de rétrogradation propre',
+      triggeredCriteria: ['Test'],
+      inefficiencyPointsAtDemotion: 4,
+      triggeredBy: 'system_rules',
+    });
+    assert.equal('actorEmail' in demotionEvent, false);
+    assert.equal('pendingEntryDiagnosticStageId' in (nextLife.progressionRecords || {}), false);
+
+    assert.equal(
+      isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://example.com/src/components/LibraryAndDocsHub.tsx')),
+      true
+    );
+    assert.equal(isChunkLoadError(new Error('Validation error')), false);
   });
 });

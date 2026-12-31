@@ -24,8 +24,9 @@ import {
 } from '../data/labsAndCyberData';
 import { ActiveExerciseWorkbench } from './ActiveExerciseWorkbench';
 import { LoadingSkeleton } from './LoadingSkeleton';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const ScientificMathWorkbench = React.lazy(() =>
+const ScientificMathWorkbench = lazyWithRetry(() =>
   import('./ScientificMathWorkbench').then((m) => ({ default: m.ScientificMathWorkbench }))
 );
 
