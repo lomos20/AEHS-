@@ -6,6 +6,7 @@ interface SafeLazyBoundaryProps {
   label?: string;
   compact?: boolean;
   onDismiss?: () => void;
+  fallback?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -17,11 +18,20 @@ export const SafeLazyBoundary: React.FC<SafeLazyBoundaryProps> = ({
   label,
   compact = false,
   onDismiss,
+  fallback,
   children,
 }) => (
   <SectionErrorBoundary sectionLabel={label} onReset={onDismiss}>
     <React.Suspense
-      fallback={<LoadingSkeleton compact={compact} label={label} onDismiss={onDismiss} />}
+      fallback={
+        fallback ? (
+          <div role="status" aria-live="polite" aria-busy="true" aria-label={label}>
+            {fallback}
+          </div>
+        ) : (
+          <LoadingSkeleton compact={compact} label={label} onDismiss={onDismiss} />
+        )
+      }
     >
       {children}
     </React.Suspense>

@@ -4628,7 +4628,23 @@ export default function App() {
 
       <div className="flex-1 flex min-w-0">
         {/* Atelier Campus Sidebar Rail */}
-        <React.Suspense fallback={null}>
+        <SafeLazyBoundary
+          compact
+          label="Chargement de la navigation latérale..."
+          fallback={
+            <aside
+              aria-hidden="true"
+              className="hidden md:flex md:flex-col md:w-20 lg:w-[264px] shrink-0 bg-white dark:bg-[#111927] border-r border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-15 h-[calc(100vh-3.75rem)] p-3.5"
+            >
+              <div className="space-y-4 motion-safe:animate-pulse">
+                <div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+              </div>
+            </aside>
+          }
+        >
           <DesktopSidebar
             activeTab={primaryTab}
             onSelectTab={handleSelectPrimaryTab}
@@ -4654,7 +4670,7 @@ export default function App() {
             onOpenMembers={() => executeServiceAction({ kind: 'modal', modal: 'members' })}
             isFounder={founderUnlimited}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
 
         {/* Responsive Main Workspace (bottom safe spacing for 5-tab mobile nav) */}
         <main
@@ -5058,17 +5074,38 @@ export default function App() {
       </div>
 
       {/* Fixed 5-Tab Bottom Navigation on Mobile */}
-      <React.Suspense fallback={null}>
+      <SafeLazyBoundary
+        compact
+        label="Chargement de la navigation mobile..."
+        fallback={
+          <div
+            aria-hidden="true"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe no-print"
+          >
+            <div className="grid grid-cols-6 min-h-16">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="flex flex-col items-center justify-center gap-2">
+                  <div className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 motion-safe:animate-pulse" />
+                  <div className="w-8 h-2 rounded bg-slate-100 dark:bg-slate-800 motion-safe:animate-pulse" />
+                </div>
+              ))}
+            </div>
+          </div>
+        }
+      >
         <MobileNavigation
           activeTab={primaryTab}
           onSelectTab={handleSelectPrimaryTab}
           challengesBadgeCount={challengesBadgeCount}
         />
-      </React.Suspense>
+      </SafeLazyBoundary>
 
       {/* Global Search Modal (Ctrl/Cmd+K or TopHeader icon) */}
       {isGlobalSearchOpen && (
-        <React.Suspense fallback={null}>
+        <SafeLazyBoundary
+          label="Ouverture de la recherche..."
+          onDismiss={() => setIsGlobalSearchOpen(false)}
+        >
           <GlobalSearch
             isOpen={isGlobalSearchOpen}
             onClose={() => setIsGlobalSearchOpen(false)}
@@ -5101,12 +5138,15 @@ export default function App() {
             }}
             canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Academic Notifications Drawer */}
       {isNotificationsOpen && (
-        <React.Suspense fallback={null}>
+        <SafeLazyBoundary
+          label="Ouverture des notifications..."
+          onDismiss={() => setIsNotificationsOpen(false)}
+        >
           <NotificationCenter
             isOpen={isNotificationsOpen}
             onClose={() => setIsNotificationsOpen(false)}
@@ -5119,7 +5159,7 @@ export default function App() {
             onDismiss={handleDismissNotif}
             onRefreshInbox={handleRefreshNotifInbox}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Profile, CV, LinkedIn, Referrals & Printable AEHS Certificates Modal */}
@@ -5331,7 +5371,10 @@ export default function App() {
 
       {/* Accessibility & Inclusion Drawer */}
       {isAccessibilityOpen && (
-        <React.Suspense fallback={null}>
+        <SafeLazyBoundary
+          label="Ouverture des réglages d’accessibilité..."
+          onDismiss={() => setIsAccessibilityOpen(false)}
+        >
           <AccessibilityDrawer
             isOpen={isAccessibilityOpen}
             onClose={() => setIsAccessibilityOpen(false)}
@@ -5342,7 +5385,7 @@ export default function App() {
             onToggleTheme={handleToggleTheme}
             onManualSyncOffline={performOfflineSync}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Adaptive IQ & Merit Stage Promotion Exam Modal */}
