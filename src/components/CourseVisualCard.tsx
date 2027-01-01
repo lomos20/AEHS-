@@ -14,10 +14,10 @@ import {
 import { AcademicStage, Course } from '../data/curriculumData';
 import { speakFrench, stopSpeech, isSpeechSupported } from '../utils/speech';
 
-import imgAtelierHero from '../assets/images/hero_atelier_academy_1798222998412.jpg';
-import imgAtelierEarly from '../assets/images/stage_atelier_early_1798222998605.jpg';
-import imgAtelierCommerce from '../assets/images/stage_atelier_commerce_1798223000104.jpg';
-import imgAtelierExecutive from '../assets/images/stage_atelier_executive_1798223001911.jpg';
+import imgAtelierHero from '../assets/images/hero_atelier_academy_1798222998412.webp';
+import imgAtelierEarly from '../assets/images/stage_atelier_early_1798222998605.webp';
+import imgAtelierCommerce from '../assets/images/stage_atelier_commerce_1798223000104.webp';
+import imgAtelierExecutive from '../assets/images/stage_atelier_executive_1798223001911.webp';
 
 interface CourseVisualCardProps {
   stage: AcademicStage;

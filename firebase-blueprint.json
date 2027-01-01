@@ -776,6 +776,135 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "BookSkillRecord": {
+      "title": "BookSkillRecord",
+      "description": "Compact book-to-skill metadata, summary, key concepts, glossary, chapters, and deterministic quiz (zero raw full text or base64; admin/creator only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "author": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "sourceName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "chapterCount": { "type": "integer" },
+        "charCount": { "type": "integer" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "keyConcepts": { "type": "array", "maxItems": 15 },
+        "glossary": { "type": "array", "maxItems": 15 },
+        "chapters": { "type": "array", "maxItems": 15 },
+        "quiz": { "type": "array", "maxItems": 10 },
+        "rulesVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "modeUsed": { "type": "string", "enum": ["local", "ai_enriched"] },
+        "securityFlagged": { "type": "boolean" },
+        "securityPatterns": { "type": "array", "maxItems": 10 },
+        "status": { "type": "string", "enum": ["brouillon", "valide", "archive"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "author",
+        "sourceName",
+        "chapterCount",
+        "charCount",
+        "summary",
+        "keyConcepts",
+        "glossary",
+        "chapters",
+        "quiz",
+        "rulesVersion",
+        "modeUsed",
+        "securityFlagged",
+        "securityPatterns",
+        "status",
+        "createdBy",
+        "ownerUid",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalysisReportRecord": {
+      "title": "AnalysisReportRecord",
+      "description": "Bounded performance, page inventory, code review, or rules compliance report (admin/creator only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["performance", "pages", "code_review", "rules"] },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "findings": { "type": "array", "maxItems": 30 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "author", "ownerUid", "createdAtIso", "summary", "findings", "createdAt"]
+    },
+    "AgentTraceRecord": {
+      "title": "AgentTraceRecord",
+      "description": "Transparent multi-agent orchestration execution trace with rule checks and cited sources (admin/creator only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskType": { "type": "string", "enum": ["course_audit", "ohada_check", "quiz_design", "summary_check"] },
+        "taskTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rulesChecked": { "type": "array", "maxItems": 15 },
+        "steps": { "type": "array", "maxItems": 6 },
+        "finalOutput": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "modeUsed": { "type": "string", "enum": ["local", "ai_enriched"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "taskType",
+        "taskTitle",
+        "rulesChecked",
+        "steps",
+        "finalOutput",
+        "createdAtIso",
+        "author",
+        "ownerUid",
+        "modeUsed",
+        "createdAt"
+      ]
+    },
+    "PublishedSkillRecord": {
+      "title": "PublishedSkillRecord",
+      "description": "Zero-PII validated book skill published for learners inside the Library (no emails, no ownerUid, no internal security flags).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "author": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "chapterCount": { "type": "integer" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "keyConcepts": { "type": "array", "maxItems": 15 },
+        "glossary": { "type": "array", "maxItems": 15 },
+        "chapters": { "type": "array", "maxItems": 15 },
+        "quiz": { "type": "array", "maxItems": 10 },
+        "publishedAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "author",
+        "chapterCount",
+        "summary",
+        "keyConcepts",
+        "glossary",
+        "chapters",
+        "quiz",
+        "publishedAtIso",
+        "publishedAt"
+      ]
     }
   },
   "firestore": {
@@ -922,6 +1051,22 @@
     "/courseVersions/{versionId}": {
       "schema": { "$ref": "#/entities/ServerAuthoritativeRecord" },
       "description": "Server-only Permanent University course versions (no client write)."
+    },
+    "/bookSkills/{skillId}": {
+      "schema": { "$ref": "#/entities/BookSkillRecord" },
+      "description": "Compact converted book-to-skill records (admin/creator verified access only, limit <= 25)."
+    },
+    "/analysisReports/{reportId}": {
+      "schema": { "$ref": "#/entities/AnalysisReportRecord" },
+      "description": "Bounded performance, page inventory, and code review reports (admin/creator verified access only, limit <= 25)."
+    },
+    "/agentTraces/{traceId}": {
+      "schema": { "$ref": "#/entities/AgentTraceRecord" },
+      "description": "Bounded transparent multi-agent orchestration traces (admin/creator verified access only, limit <= 25)."
+    },
+    "/publishedSkills/{skillId}": {
+      "schema": { "$ref": "#/entities/PublishedSkillRecord" },
+      "description": "Zero-PII validated book skills published to learners inside LibraryAndDocsHub (signed-in read limit <= 25, admin/creator write only)."
     }
   }
 }

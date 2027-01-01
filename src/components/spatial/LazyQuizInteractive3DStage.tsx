@@ -1,7 +1,9 @@
 import React from 'react';
 import type { QuizInteractive3DStageProps } from './QuizInteractive3DStage';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { SafeLazyBoundary } from '../SafeLazyBoundary';
 
-const LazyStageImpl = React.lazy(() =>
+const LazyStageImpl = lazyWithRetry(() =>
   import('./QuizInteractive3DStage').then((m) => ({ default: m.QuizInteractive3DStage }))
 );
 
@@ -35,7 +37,9 @@ export const LazyQuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> =
   const heightClass = props.heightClass || 'h-36 sm:h-44';
   return (
     <Stage3DErrorBoundary>
-      <React.Suspense
+      <SafeLazyBoundary
+        compact
+        label={props.domainLabel || 'Aperçu interactif'}
         fallback={
           <div
             aria-hidden="true"
@@ -46,7 +50,7 @@ export const LazyQuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> =
         }
       >
         <LazyStageImpl {...props} />
-      </React.Suspense>
+      </SafeLazyBoundary>
     </Stage3DErrorBoundary>
   );
 };

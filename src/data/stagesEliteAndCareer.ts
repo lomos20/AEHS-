@@ -1,6 +1,6 @@
 import type { AcademicStage, BeyondMission } from './curriculumTypes.ts';
 
-const IMG_EXECUTIVE = '/src/assets/images/stage_atelier_executive_1798223001911.jpg';
+const IMG_EXECUTIVE = '/src/assets/images/stage_atelier_executive_1798223001911.webp';
 
 export const STAGES_ELITE_AND_CAREER: AcademicStage[] = [
   {

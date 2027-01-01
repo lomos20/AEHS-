@@ -6,10 +6,10 @@ import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
 import { AEHS_MONETIZATION_PLANS } from '../config/aehsEconomy';
 import { useI18n } from '../contexts/I18nContext';
-import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.jpg';
-import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.jpg';
-import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.jpg';
-import executiveAtelierImg from '../assets/images/stage_atelier_executive_1798223001911.jpg';
+import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.webp';
+import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.webp';
+import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.webp';
+import executiveAtelierImg from '../assets/images/stage_atelier_executive_1798223001911.webp';
 import {
   ArrowRight,
   Award,

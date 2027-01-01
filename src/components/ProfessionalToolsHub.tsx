@@ -38,7 +38,7 @@ import { SoftwareSupplyChainPanel } from './SoftwareSupplyChainPanel';
 import { ScratchpadCalculator } from './ScratchpadCalculator';
 import { exportSyscohadaPdf } from '../utils/syscohadaPdf';
 import { RdcTaxAndZlecafSimulator } from './RdcTaxAndZlecafSimulator';
-import { LoadingSkeleton } from './LoadingSkeleton';
+import { SafeLazyBoundary } from './SafeLazyBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 const BusinessAcademyHub = lazyWithRetry(() =>
@@ -1197,9 +1197,9 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       )}
 
       {activeToolTab === 'training_center' && (
-        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du Centre de Formation A→Z..." />}>
+        <SafeLazyBoundary compact label="Chargement du Centre de Formation A→Z...">
           <TrainingCenterHub life={life} founderUnlimited={founderUnlimited} />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {activeToolTab === 'fiscalite_rdc' && (
@@ -1207,9 +1207,9 @@ export const ProfessionalToolsHub: React.FC<ProfessionalToolsHubProps> = ({
       )}
 
       {activeToolTab === 'business_academy' && (
-        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la Business Academy..." />}>
+        <SafeLazyBoundary compact label="Chargement de la Business Academy...">
           <BusinessAcademyHub />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {activeToolTab === 'suite_office_en' && (

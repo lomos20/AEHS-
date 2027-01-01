@@ -1087,5 +1087,205 @@ service cloud.firestore {
 
       allow delete: if isValidId(userId) && isEmailVerifiedOwner(userId);
     }
+
+    // --- Studio Governance, Book-to-Skill, Analysis Reports & Agent Traces (Admin & Creators only) ---
+    function isStudioAuthorized() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && (
+          isSuperAdminEmail()
+          || request.auth.token.email.lower() == 'joshmanlom@gmail.com'
+          || request.auth.token.email.lower() == 'misterjois6@gmail.com'
+          || request.auth.token.email.lower() == 'josephlomoyo33@gmail.com'
+          || request.auth.token.email.lower() == 'j62894600@gmail.com'
+        );
+    }
+
+    function isValidBookSkill(data, skillId) {
+      return data.keys().hasAll([
+          'id', 'title', 'author', 'sourceName', 'chapterCount', 'charCount',
+          'summary', 'keyConcepts', 'glossary', 'chapters', 'quiz',
+          'rulesVersion', 'modeUsed', 'securityFlagged', 'securityPatterns',
+          'status', 'createdBy', 'ownerUid', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'author', 'sourceName', 'chapterCount', 'charCount',
+          'summary', 'keyConcepts', 'glossary', 'chapters', 'quiz',
+          'rulesVersion', 'modeUsed', 'securityFlagged', 'securityPatterns',
+          'status', 'createdBy', 'ownerUid', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == skillId && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.author is string && data.author.size() <= 80
+        && data.sourceName is string && data.sourceName.size() <= 100
+        && data.chapterCount is int && data.chapterCount >= 1 && data.chapterCount <= 200
+        && data.charCount is int && data.charCount >= 0 && data.charCount <= 5000000
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200
+        && data.keyConcepts is list && data.keyConcepts.size() <= 15
+        && data.glossary is list && data.glossary.size() <= 15
+        && data.chapters is list && data.chapters.size() <= 15
+        && data.quiz is list && data.quiz.size() <= 10
+        && data.rulesVersion is string && data.rulesVersion.size() >= 1 && data.rulesVersion.size() <= 40
+        && data.modeUsed is string && (data.modeUsed == 'local' || data.modeUsed == 'ai_enriched')
+        && data.securityFlagged is bool
+        && data.securityPatterns is list && data.securityPatterns.size() <= 10
+        && data.status is string && (data.status == 'brouillon' || data.status == 'valide' || data.status == 'archive')
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 80
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.updatedAtIso is string && data.updatedAtIso.size() >= 1 && data.updatedAtIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'kind', 'author', 'ownerUid', 'createdAtIso', 'summary', 'findings', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'kind', 'author', 'ownerUid', 'createdAtIso', 'summary', 'findings', 'createdAt'
+        ])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.kind is string && (
+          data.kind == 'performance'
+          || data.kind == 'pages'
+          || data.kind == 'code_review'
+          || data.kind == 'rules'
+        )
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 40
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.findings is list && data.findings.size() <= 30
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAgentTrace(data, traceId) {
+      return data.keys().hasAll([
+          'id', 'taskType', 'taskTitle', 'rulesChecked', 'steps',
+          'finalOutput', 'createdAtIso', 'author', 'ownerUid', 'modeUsed', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'taskType', 'taskTitle', 'rulesChecked', 'steps',
+          'finalOutput', 'createdAtIso', 'author', 'ownerUid', 'modeUsed', 'createdAt'
+        ])
+        && data.id is string && data.id == traceId && isValidId(data.id)
+        && data.taskType is string && (
+          data.taskType == 'course_audit'
+          || data.taskType == 'ohada_check'
+          || data.taskType == 'quiz_design'
+          || data.taskType == 'summary_check'
+        )
+        && data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 120
+        && data.rulesChecked is list && data.rulesChecked.size() <= 15
+        && data.steps is list && data.steps.size() <= 6
+        && data.finalOutput is string && data.finalOutput.size() >= 1 && data.finalOutput.size() <= 2000
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 40
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.modeUsed is string && (data.modeUsed == 'local' || data.modeUsed == 'ai_enriched')
+        && data.createdAt is timestamp;
+    }
+
+    match /bookSkills/{skillId} {
+      allow get: if isValidId(skillId) && isStudioAuthorized();
+      allow list: if isStudioAuthorized()
+        && request.query.limit != null
+        && request.query.limit <= 25;
+
+      allow create: if isValidId(skillId)
+        && isStudioAuthorized()
+        && incoming().ownerUid == request.auth.uid
+        && isValidBookSkill(incoming(), skillId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(skillId)
+        && isStudioAuthorized()
+        && isValidBookSkill(incoming(), skillId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(skillId) && isStudioAuthorized();
+    }
+
+    match /analysisReports/{reportId} {
+      allow get: if isValidId(reportId) && isStudioAuthorized();
+      allow list: if isStudioAuthorized()
+        && request.query.limit != null
+        && request.query.limit <= 25;
+
+      allow create: if isValidId(reportId)
+        && isStudioAuthorized()
+        && incoming().ownerUid == request.auth.uid
+        && isValidAnalysisReport(incoming(), reportId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isStudioAuthorized();
+    }
+
+    match /agentTraces/{traceId} {
+      allow get: if isValidId(traceId) && isStudioAuthorized();
+      allow list: if isStudioAuthorized()
+        && request.query.limit != null
+        && request.query.limit <= 25;
+
+      allow create: if isValidId(traceId)
+        && isStudioAuthorized()
+        && incoming().ownerUid == request.auth.uid
+        && isValidAgentTrace(incoming(), traceId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(traceId) && isStudioAuthorized();
+    }
+
+    // Zero-PII validated skills published for learners inside the Library
+    function isValidPublishedSkill(data, skillId) {
+      return data.keys().hasAll([
+          'id', 'title', 'author', 'chapterCount', 'summary',
+          'keyConcepts', 'glossary', 'chapters', 'quiz',
+          'publishedAtIso', 'publishedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'author', 'chapterCount', 'summary',
+          'keyConcepts', 'glossary', 'chapters', 'quiz',
+          'publishedAtIso', 'publishedAt'
+        ])
+        && data.id is string && data.id == skillId && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.author is string && data.author.size() <= 80
+        && data.chapterCount is int && data.chapterCount >= 1 && data.chapterCount <= 200
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200
+        && data.keyConcepts is list && data.keyConcepts.size() <= 15
+        && data.glossary is list && data.glossary.size() <= 15
+        && data.chapters is list && data.chapters.size() <= 15
+        && data.quiz is list && data.quiz.size() <= 10
+        && data.publishedAtIso is string && data.publishedAtIso.size() >= 1 && data.publishedAtIso.size() <= 40
+        && data.publishedAt is timestamp;
+    }
+
+    match /publishedSkills/{skillId} {
+      allow get: if isValidId(skillId) && isSignedIn();
+      allow list: if isSignedIn()
+        && request.query.limit != null
+        && request.query.limit <= 25;
+
+      allow create: if isValidId(skillId)
+        && isStudioAuthorized()
+        && isValidPublishedSkill(incoming(), skillId)
+        && incoming().publishedAt == request.time;
+
+      allow update: if isValidId(skillId)
+        && isStudioAuthorized()
+        && isValidPublishedSkill(incoming(), skillId)
+        && incoming().id == existing().id
+        && incoming().publishedAt == request.time;
+
+      allow delete: if isValidId(skillId) && isStudioAuthorized();
+    }
   }
 }

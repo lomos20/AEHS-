@@ -71,10 +71,50 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('aehs_theme_v1') || localStorage.getItem('aehs_theme') || localStorage.getItem('theme');
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      #aehs-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F7F8FA;color:#0F172A;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}
+      html.dark #aehs-boot{background:#0B111B;color:#F1F5F9}
+      .aehs-boot-mark{font-weight:800;font-size:20px;letter-spacing:.08em;color:#0F4C81}
+      html.dark .aehs-boot-mark{color:#38BDF8}
+      .aehs-boot-bar{width:140px;height:3px;border-radius:99px;background:rgba(15,76,129,.16);overflow:hidden;position:relative}
+      html.dark .aehs-boot-bar{background:rgba(56,189,248,.18)}
+      .aehs-boot-bar::after{content:"";position:absolute;inset:0;width:45%;border-radius:99px;background:#0F4C81;animation:aehsBoot 1s ease-in-out infinite}
+      html.dark .aehs-boot-bar::after{background:#38BDF8}
+      @keyframes aehsBoot{0%{transform:translateX(-110%)}100%{transform:translateX(230%)}}
+    </style>
   </head>
   <body class="bg-[#F7F8FA] text-[#0F172A] antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div id="aehs-boot" role="status" aria-live="polite" aria-label="Ouverture de l’Académie AEHS">
+        <div class="aehs-boot-mark">AEHS</div>
+        <div class="aehs-boot-bar"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

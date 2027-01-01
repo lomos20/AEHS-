@@ -227,6 +227,9 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
   evalStateRef.current = evaluationState;
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
+  const contestantsRef = useRef(activeContestants);
+  contestantsRef.current = activeContestants;
+  const updateScreensRef = useRef<(() => void) | null>(null);
 
   // Score key ensures screen textures refresh only when actual scores/names/evalState change
   const screenSignature = activeContestants
@@ -415,12 +418,15 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
       baseY: number;
       buzzerMat: THREE.MeshStandardMaterial;
       trimMat: THREE.MeshStandardMaterial;
+      screenMat: THREE.MeshBasicMaterial;
+      screenTex: THREE.CanvasTexture;
     }
     const podiumNodes: PodiumNode[] = [];
-    const count = activeContestants.length;
+    const sceneContestants = contestantsRef.current;
+    const count = sceneContestants.length;
     const spread = isFinale ? 2.6 : 5.1;
 
-    activeContestants.forEach((cand, idx) => {
+    sceneContestants.forEach((cand, idx) => {
       const t = count === 1 ? 0 : idx / (count - 1) - 0.5;
       const x = t * spread;
       // Gentle studio semicircle arc facing the viewer
@@ -625,8 +631,45 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
         baseY: 0,
         buzzerMat,
         trimMat,
+        screenMat,
+        screenTex,
       });
     });
+
+    // Lightweight in-place updater for scores & answer evaluation without recreating the WebGL context
+    updateScreensRef.current = () => {
+      const latestContestants = contestantsRef.current;
+      const evalNow = evalStateRef.current;
+      for (let i = 0; i < podiumNodes.length; i++) {
+        const node = podiumNodes[i];
+        const cand = latestContestants[i];
+        if (!cand) continue;
+        const nextTone: 'neutral' | 'correct' | 'incorrect' | 'active' = cand.isPlayer
+          ? evalNow === 'correct'
+            ? 'correct'
+            : evalNow === 'incorrect'
+            ? 'incorrect'
+            : 'active'
+          : 'neutral';
+        const nextTex = createDeskScreenTexture(cand.name, cand.score, cand.isPlayer, maxAniso, nextTone);
+        const oldTex = node.screenTex;
+        node.screenTex = nextTex;
+        node.screenMat.map = nextTex;
+        node.screenMat.needsUpdate = true;
+        oldTex.dispose();
+
+        const nextTrimColor =
+          cand.isPlayer && evalNow === 'correct'
+            ? 0x10b981
+            : cand.isPlayer && evalNow === 'incorrect'
+            ? 0xf43f5e
+            : cand.isPlayer
+            ? 0xfbbf24
+            : 0x38bdf8;
+        node.trimMat.color.setHex(nextTrimColor);
+        node.trimMat.emissive.setHex(nextTrimColor);
+      }
+    };
 
     if (!isSoft) {
       renderer.compile(scene, camera);
@@ -739,7 +782,9 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
       envTarget.dispose();
       for (const g of geometries) g.dispose();
       for (const m of materials) m.dispose();
+      for (const n of podiumNodes) n.screenTex.dispose();
       for (const t of textures) t.dispose();
+      updateScreensRef.current = null;
       renderer.dispose();
       controlsRef.current = null;
       cameraRef.current = null;
@@ -747,7 +792,12 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [questionKey, screenSignature, evaluationState, isFinale, darkTheme, reducedMotion, webglUnavailable]);
+  }, [isFinale, reducedMotion, webglUnavailable]);
+
+  // Refresh only LED desk screens & trim glow when question/scores/evaluation change
+  useEffect(() => {
+    updateScreensRef.current?.();
+  }, [questionKey, screenSignature, evaluationState, darkTheme]);
 
   if (reducedMotion || webglUnavailable) {
     return (

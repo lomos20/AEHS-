@@ -23,7 +23,7 @@ import {
   VIRTUAL_WORLD_ROLES,
 } from '../data/labsAndCyberData';
 import { ActiveExerciseWorkbench } from './ActiveExerciseWorkbench';
-import { LoadingSkeleton } from './LoadingSkeleton';
+import { SafeLazyBoundary } from './SafeLazyBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 const ScientificMathWorkbench = lazyWithRetry(() =>
@@ -997,9 +997,9 @@ export const LabsAndGroupHub: React.FC<LabsAndGroupHubProps> = ({
           )}
           {activeTab === 'sciences' && (
             <div className="pt-4 border-t border-[#D9E1EC] dark:border-[#243146]">
-              <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du laboratoire mathématique..." />}>
+              <SafeLazyBoundary compact label="Chargement du laboratoire mathématique...">
                 <ScientificMathWorkbench />
-              </React.Suspense>
+              </SafeLazyBoundary>
             </div>
           )}
         </div>

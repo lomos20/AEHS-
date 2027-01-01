@@ -31,6 +31,7 @@ import { createIntegrationsRouter } from './server/integrationsRoutes.ts';
 import { createBusinessAcademyRouter } from './server/businessAcademyRoutes.ts';
 import { createIntegratedLearningRouter } from './server/routes/integratedLearningRoutes.ts';
 import { createSocialRouter } from './server/routes/socialRoutes.ts';
+import { createStudioGovernanceRouter } from './server/routes/studioGovernanceRoutes.ts';
 
 dotenv.config({ override: false });
 void envValidationReport;
@@ -63,6 +64,7 @@ app.use(createEconomyAdminRouter());
 app.use(createExamsAndOpsRouter());
 app.use(createIntegratedLearningRouter());
 app.use(createSocialRouter());
+app.use(createStudioGovernanceRouter());
 
 app.use(
   createMasterRouter({

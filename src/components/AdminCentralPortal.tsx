@@ -44,6 +44,12 @@ import { AdminHrLabPanel } from './AdminHrLabPanel';
 import { AdminGovernanceVotesPanel } from './AdminGovernanceVotesPanel';
 import { AdminGovernanceExtendedPanel } from './AdminGovernanceExtendedPanel';
 import { ADMIN_ORG_POSITIONS } from '../config/adminGovernancePositions';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { SafeLazyBoundary } from './SafeLazyBoundary';
+
+const LazyAdminStudioPanel = lazyWithRetry(
+  () => import('./AdminStudioPanel').then((m) => ({ default: m.AdminStudioPanel }))
+);
 
 interface AdminCentralPortalProps {
   isAuthenticated: boolean;
@@ -72,7 +78,8 @@ type PortalTab =
   | 'careers_partners'
   | 'hr_lab'
   | 'audit_ops'
-  | 'ai_diagnostics';
+  | 'ai_diagnostics'
+  | 'studio_governance';
 
 const REVERSIBLE_STATUSES: ReversibleCareerStatus[] = [
   'Actif',
@@ -740,6 +747,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                   { id: 'org_bureau_recruitment', label: 'Bureau, Postes, Recrutement & Contrôle', Icon: ShieldCheck },
                   { id: 'votes_novel', label: 'Votes & Concours IA', Icon: Sparkles },
                   { id: 'ai_diagnostics', label: 'Diagnostic IA (3 moteurs)', Icon: Cpu },
+                  { id: 'studio_governance', label: 'Studio Gouvernance & Perf', Icon: SlidersHorizontal },
                   { id: 'approvals', label: 'Double Validation', Icon: ShieldCheck },
                   { id: 'discipline', label: 'Discipline & Recours', Icon: Gavel },
                   { id: 'evolution', label: 'Évolution Cours & Knowledge', Icon: BookOpen },
@@ -1611,6 +1619,13 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             {/* TAB 7: AI PROVIDER DIAGNOSTICS */}
             {tab === 'ai_diagnostics' && (
               <AiDiagnosticsPanel authHeaders={authHeaders} />
+            )}
+
+            {/* TAB 7b: STUDIO GOVERNANCE, QUOTAS, BOOKS->SKILLS, ORCHESTRATION, REVIEW & PERF */}
+            {tab === 'studio_governance' && (
+              <SafeLazyBoundary label="Chargement du Studio Gouvernance & Perf…">
+                <LazyAdminStudioPanel authHeaders={authHeaders} userEmail={userEmail} />
+              </SafeLazyBoundary>
             )}
 
             {/* TAB 8: ADMIN HR LABORATORY (81) */}

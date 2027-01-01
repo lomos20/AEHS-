@@ -133,17 +133,8 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  try {
-    await withReadTimeout(getDocFromServer(doc(db, 'test', 'connection')), 4000, 'test_connection');
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-testConnection();
+// Eager module-level testConnection() removed to save 1 Firestore read per app load
+// and prevent dangling gRPC streams during automated tests.
 
 export function isRunningInIframe(): boolean {
   try {

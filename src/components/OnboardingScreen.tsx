@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { ThemePreference } from '../types/virtualLife';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
-import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.jpg';
+import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.webp';
 import {
   ArrowRight,
   ArrowLeft,

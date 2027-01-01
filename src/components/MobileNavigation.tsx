@@ -30,7 +30,7 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
   return (
     <nav
       aria-label={t.navMobileAria}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe no-print"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe pl-safe pr-safe no-print"
     >
       <div className="grid grid-cols-6 min-h-16">
         {localizedTabs.map((tab) => {

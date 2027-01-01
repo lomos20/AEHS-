@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthorshipAndJusticePanel } from './CivicAndFieldLabPanel';
-import { LoadingSkeleton } from './LoadingSkeleton';
-import { SectionErrorBoundary } from './ErrorBoundary';
+import { PublishedSkillsShelf } from './PublishedSkillsShelf';
+import { SafeLazyBoundary } from './SafeLazyBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 const AcademicResearchPanel = lazyWithRetry(() =>
@@ -684,6 +684,7 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
 
       {activeTab === 'library' && libraryAccess.allowed && (
         <div className="space-y-5">
+          <PublishedSkillsShelf />
           <div className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
               <span className="font-mono tabular-nums">
@@ -1595,11 +1596,9 @@ export const LibraryAndDocsHub: React.FC<LibraryAndDocsHubProps> = ({
       )}
 
       {activeTab === 'research' && researchAccess.allowed && (
-        <SectionErrorBoundary sectionLabel="Recherche académique">
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du module de recherche..." />}>
-            <AcademicResearchPanel />
-          </React.Suspense>
-        </SectionErrorBoundary>
+        <SafeLazyBoundary compact label="Chargement du module de recherche...">
+          <AcademicResearchPanel />
+        </SafeLazyBoundary>
       )}
 
       <AuthorshipAndJusticePanel

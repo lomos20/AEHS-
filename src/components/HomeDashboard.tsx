@@ -63,9 +63,9 @@ import {
 } from '../utils/authorshipAndLoadEngines';
 import { getAgeAwarePolicy } from '../utils/ageAwarePolicy';
 import { sanitizePhotoUrl } from '../firebase';
-import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.jpg';
-import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.jpg';
-import executiveAtelierImg from '../assets/images/stage_atelier_executive_1798223001911.jpg';
+import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.webp';
+import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.webp';
+import executiveAtelierImg from '../assets/images/stage_atelier_executive_1798223001911.webp';
 
 interface MissingSessionEntry {
   stageId: string;

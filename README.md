@@ -11,7 +11,7 @@ Plateforme éducative souveraine couvrant **de la 1re Maternelle au Doctorat et 
 
 | Accueil & Atelier | Éveil & Maternelle | Commerce & SYSCOHADA | Direction & Exécutif |
 | :---: | :---: | :---: | :---: |
-| ![Atelier AEHS](src/assets/images/hero_atelier_academy_1798222998412.jpg) | ![Maternelle AEHS](public/images/stage_maternelle_blocks_1796920858752.jpg) | ![Atelier Commerce SYSCOHADA](src/assets/images/stage_atelier_commerce_1798223000104.jpg) | ![Atelier Exécutif](src/assets/images/stage_atelier_executive_1798223001911.jpg) |
+| ![Atelier AEHS](src/assets/images/hero_atelier_academy_1798222998412.webp) | ![Maternelle AEHS](public/images/stage_maternelle_blocks_1796920858752.jpg) | ![Atelier Commerce SYSCOHADA](src/assets/images/stage_atelier_commerce_1798223000104.webp) | ![Atelier Exécutif](src/assets/images/stage_atelier_executive_1798223001911.webp) |
 
 ---
 

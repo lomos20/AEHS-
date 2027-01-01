@@ -1,6 +1,6 @@
 import type { AcademicStage } from './curriculumTypes.ts';
 
-const IMG_MATERNELLE = '/src/assets/images/stage_atelier_early_1798222998605.jpg';
+const IMG_MATERNELLE = '/src/assets/images/stage_atelier_early_1798222998605.webp';
 
 export const STAGES_MATERNELLE: AcademicStage[] = [
   {

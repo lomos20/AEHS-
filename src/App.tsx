@@ -1768,9 +1768,9 @@ export default function App() {
       <>
         <SecurityShield />
         <OfflineIndicator />
-        <React.Suspense fallback={null}>
+        <SafeLazyBoundary compact fallback={<span />}>
           <PrivacyConsentBanner />
-        </React.Suspense>
+        </SafeLazyBoundary>
         <SafeLazyBoundary label="Chargement du portail d’administration...">
           <AdminCentralPortal
             isAuthenticated={Boolean(firebaseUser)}
@@ -4568,12 +4568,13 @@ export default function App() {
         watermarkIdentity={`${life.learnerName} · ${firebaseUser?.email ? maskEmailForDisplay(firebaseUser.email) : 'Académie AEHS'}`}
       />
       <OfflineIndicator />
-      <React.Suspense fallback={null}>
+      <SafeLazyBoundary compact fallback={<span />}>
         <LearningFeedbackPrompt />
-      </React.Suspense>
+      </SafeLazyBoundary>
 
       {/* Atelier 3-Zone Top Header */}
-      <React.Suspense
+      <SafeLazyBoundary
+        compact
         fallback={
           <div className="h-15 bg-white/95 dark:bg-[#111927]/95 border-b border-[#E2E6EC] dark:border-[#1F2A3C]" />
         }
@@ -4624,7 +4625,7 @@ export default function App() {
           soundMuted={soundMuted}
           onToggleSound={handleToggleSound}
         />
-      </React.Suspense>
+      </SafeLazyBoundary>
 
       <div className="flex-1 flex min-w-0">
         {/* Atelier Campus Sidebar Rail */}

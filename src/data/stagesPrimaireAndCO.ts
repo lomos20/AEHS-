@@ -1,7 +1,7 @@
 import type { AcademicStage } from './curriculumTypes.ts';
 
-const IMG_EARLY = '/src/assets/images/stage_atelier_early_1798222998605.jpg';
-const IMG_COMMERCE = '/src/assets/images/stage_atelier_commerce_1798223000104.jpg';
+const IMG_EARLY = '/src/assets/images/stage_atelier_early_1798222998605.webp';
+const IMG_COMMERCE = '/src/assets/images/stage_atelier_commerce_1798223000104.webp';
 
 export const STAGES_PRIMAIRE_AND_CO: AcademicStage[] = [
   {
