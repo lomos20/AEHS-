@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "lastMigratedAtIso": "2026-12-28T17:45:01.166Z",
-  "lastSavedAtIso": "2026-12-31T12:44:39.358Z",
+  "lastSavedAtIso": "2026-12-31T16:46:46.884Z",
   "economyLedger": [],
   "economySeenKeys": [],
   "adminGovernance": {
@@ -1230,7 +1230,7 @@
             "studySeconds": 0
           }
         },
-        "updatedAtIso": "2026-12-31T12:44:39.358Z"
+        "updatedAtIso": "2026-12-31T16:46:46.884Z"
       }
     },
     "feedHighlights": []

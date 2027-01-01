@@ -211,7 +211,8 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
   ).length;
 
   const isStageAccessible = (stage: AcademicStage) =>
-    founderUnlimited || stage.order <= currentStage.order;
+    stage.order <= currentStage.order &&
+    ((life.unlockedStageIds || []).includes(stage.id) || stage.id === currentStage.id);
 
   const isReviewingPreviousStage = viewingStage.order < currentStage.order;
 
@@ -659,18 +660,15 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                   viewingStage,
                   course.id,
                   life.completedSessionIds,
-                  life.completedCourseIds,
-                  founderUnlimited
+                  life.completedCourseIds
                 );
                 const stageIntuitionDone = Boolean(
                   life.stageIntuitionResults?.[viewingStage.id]?.unlocked
                 );
                 const isEntryDiagnosticPending =
-                  !founderUnlimited &&
                   !isReviewingPreviousStage &&
                   life.progressionRecords?.pendingEntryDiagnosticStageId === viewingStage.id;
                 const isIntuitionGateBlocked =
-                  !founderUnlimited &&
                   !isReviewingPreviousStage &&
                   !stageIntuitionDone &&
                   !isCourseDone &&
@@ -678,7 +676,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                 const isCourseLocked =
                   isEntryDiagnosticPending ||
                   isIntuitionGateBlocked ||
-                  (!founderUnlimited && !isReviewingPreviousStage && !seqAccess.allowed && !isCourseDone);
+                  (!isReviewingPreviousStage && !seqAccess.allowed && !isCourseDone);
 
                 return (
                   <div
@@ -766,7 +764,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                                 firstUnfinishedIdx === -1
                                   ? Math.max(0, course.sessions.length - 1)
                                   : firstUnfinishedIdx;
-                              const isSessionLocked = !founderUnlimited && !isReviewingPreviousStage && sIdx > maxUnlockedIdx && !done;
+                              const isSessionLocked = !isReviewingPreviousStage && sIdx > maxUnlockedIdx && !done;
 
                               return (
                                 <button

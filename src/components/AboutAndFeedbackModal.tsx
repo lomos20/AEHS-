@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   FileText,
   History,
   Info,
@@ -221,6 +222,39 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
                   <p className="text-[#475569] dark:text-[#94A3B8]">
                     Tous les cours, exercices, jurys IA et simulateurs SYSCOHADA/DGI fonctionnent avec 0 AEHS Coin et sans aucun paywall caché.
                   </p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-sky-500/10 to-indigo-500/10 border border-amber-300 dark:border-amber-700/40 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+                    <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    <span>Guide de Déploiement &amp; Commandes Terminal (PDF)</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+                    Réplication 100%
+                  </span>
+                </div>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Téléchargez le dossier technique officiel complet (4 pages détaillées) contenant l'ensemble des commandes Bash, configurations Firebase/PostgreSQL, scripts Capacitor Android, variables d'environnement et procédures de test pour recréer l'application à l'identique.
+                </p>
+                <div className="pt-1 flex flex-wrap gap-2">
+                  <a
+                    href="/AEHS_Guide_Deploiement_Complet.pdf"
+                    download="AEHS_Guide_Deploiement_Complet.pdf"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] font-semibold text-xs hover:opacity-90 transition-opacity cursor-pointer shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Télécharger le Guide PDF (52 Ko)</span>
+                  </a>
+                  <a
+                    href="/AEHS_Guide_Deploiement_Complet.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] text-[#0F172A] dark:text-[#F1F5F9] font-semibold text-xs hover:bg-[#EFF3F8] dark:hover:bg-[#182235] transition-colors cursor-pointer"
+                  >
+                    <span>Ouvrir dans le navigateur</span>
+                  </a>
                 </div>
               </div>
             </div>

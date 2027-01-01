@@ -286,13 +286,10 @@ export function checkStageThresholdAccess(
   featureLabel: string,
   life: VirtualLifeState,
   currentStage?: AcademicStage,
-  founderUnlimited?: boolean
+  _founderUnlimited?: boolean
 ): ServiceAccessResult {
   const effectiveOrder = getEffectiveStageOrder(life, currentStage);
   const requiredStageTitle = getStageLabelByOrder(requiredStageOrder);
-  if (founderUnlimited) {
-    return { allowed: true, requiredStageOrder, requiredStageTitle };
-  }
   if (effectiveOrder < requiredStageOrder) {
     return {
       allowed: false,
@@ -312,14 +309,11 @@ export function checkResourceSubTabAccess(
   tab: ResourceSubTab,
   life: VirtualLifeState,
   currentStage?: AcademicStage,
-  founderUnlimited?: boolean
+  _founderUnlimited?: boolean
 ): ServiceAccessResult {
   const effectiveOrder = getEffectiveStageOrder(life, currentStage);
   const requiredStageOrder = getRequiredStageOrderForResourceTab(tab);
   const requiredStageTitle = getStageLabelByOrder(requiredStageOrder);
-  if (founderUnlimited) {
-    return { allowed: true, requiredStageOrder, requiredStageTitle };
-  }
   if (effectiveOrder < requiredStageOrder) {
     const labelMap: Record<ResourceSubTab, string> = {
       notebook: 'Cahier Personnel',
@@ -465,10 +459,6 @@ export function checkServiceAccess(
     return { allowed: true, requiredStageOrder, requiredStageTitle };
   }
 
-  if (options?.founderUnlimited) {
-    return { allowed: true, requiredStageOrder, requiredStageTitle };
-  }
-
   const minAge =
     options?.minAge ??
     (action.kind === 'modal' && action.modal === 'portfolio' ? 13 : undefined);
@@ -596,10 +586,10 @@ export function checkCourseSequentialAccess(
   courseId: string,
   completedSessionIds: string[],
   completedCourseIds: string[] = [],
-  founderUnlimited?: boolean
+  _founderUnlimited?: boolean
 ): CourseSequentialAccessResult {
   const courseIndex = stage.courses.findIndex((c) => c.id === courseId);
-  if (founderUnlimited || courseIndex <= 0) {
+  if (courseIndex <= 0) {
     return { allowed: true, courseIndex };
   }
   const targetCourse = stage.courses[courseIndex];

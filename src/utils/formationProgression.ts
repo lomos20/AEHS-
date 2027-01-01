@@ -274,17 +274,6 @@ export function getTierAccessStatus(
     };
   }
 
-  if (founderUnlimited) {
-    return {
-      status: 'unlocked',
-      allowed: true,
-      isCompleted: false,
-      remainingCooldownMs: 0,
-      remainingStudySeconds: 0,
-      requiredStageOrder: tier.minStageOrder,
-      message: 'Accès ouvert (prévisualisation complète activée).',
-    };
-  }
 
   // 1. Vérification du prérequis de classe AEHS
   if (effectiveStageOrder < tier.minStageOrder) {

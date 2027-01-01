@@ -240,7 +240,7 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
                     {audit.missingCoursesAndSessions.map(({ course, missingSessions }) => {
                       const isPastStage = audit.stage.order < currentStageOrder;
                       const seqAccess =
-                        founderUnlimited || isPastStage
+                        isPastStage
                           ? { allowed: true, courseIndex: 0, blockingCourse: undefined, reason: undefined }
                           : checkCourseSequentialAccess(
                               audit.stage,

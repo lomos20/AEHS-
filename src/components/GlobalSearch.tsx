@@ -154,7 +154,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
 
     // 2. Courses, Chapters & Exercises across current & previous stages (never future stages)
     if (filterKind === 'all' || filterKind === 'courses') {
-      const isStageOpen = (s: AcademicStage) => founderUnlimited || s.order <= currentStage.order;
+      const isStageOpen = (s: AcademicStage) =>
+        s.order <= currentStage.order &&
+        ((life.unlockedStageIds || []).includes(s.id) || s.id === currentStage.id);
       const openStages = ACADEMIC_STAGES.filter((s) => isStageOpen(s)).sort(
         (a, b) => b.order - a.order
       );
@@ -162,7 +164,6 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
       for (const stage of openStages) {
         const isPastStage = stage.order < currentStage.order;
         const isEntryDiagnosticPending =
-          !founderUnlimited &&
           !isPastStage &&
           life.progressionRecords?.pendingEntryDiagnosticStageId === stage.id;
         const stageIntuitionDone = Boolean(life.stageIntuitionResults?.[stage.id]?.unlocked);
@@ -176,21 +177,19 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             life.completedSessionIds.includes(s.id)
           );
           const isIntuitionGateBlocked =
-            !founderUnlimited &&
             !isPastStage &&
             !stageIntuitionDone &&
             !isCourseDone &&
             !hasStartedCourse;
 
           const seqAccess =
-            founderUnlimited || isPastStage || isCourseDone
+            isPastStage || isCourseDone
               ? { allowed: true, courseIndex: 0, blockingCourse: undefined, reason: undefined }
               : checkCourseSequentialAccess(
                   stage,
                   course.id,
                   life.completedSessionIds,
-                  life.completedCourseIds,
-                  founderUnlimited
+                  life.completedCourseIds
                 );
 
           const isCourseGateLocked =

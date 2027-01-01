@@ -42,6 +42,18 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '10mb' }));
 applySecurityHeaders(app);
+app.use(express.static(path.resolve(__dirname, 'public')));
+
+app.get(['/AEHS_Guide_Deploiement_Complet.pdf', '/api/download-guide-pdf'], (_req, res) => {
+  const pdfPath = path.resolve(__dirname, 'public', 'AEHS_Guide_Deploiement_Complet.pdf');
+  if (fs.existsSync(pdfPath)) {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="AEHS_Guide_Deploiement_Complet.pdf"');
+    return res.sendFile(pdfPath);
+  }
+  return res.status(404).json({ success: false, error: 'Fichier PDF non trouvé sur le serveur.' });
+});
+
 app.use('/api', apiObservabilityMiddleware);
 
 app.use(createHealthRouter());

@@ -3112,7 +3112,8 @@ export default function App() {
     const curStageObj =
       ACADEMIC_STAGES.find((s) => s.id === life?.currentStageId) || ACADEMIC_STAGES[0];
     const isStageAccessible =
-      founderUnlimited || targetStage.order <= curStageObj.order;
+      targetStage.order <= curStageObj.order &&
+      ((life?.unlockedStageIds || []).includes(targetStage.id) || targetStage.id === curStageObj.id);
 
     if (!isStageAccessible) {
       setSyncNotice(
@@ -3868,7 +3869,8 @@ export default function App() {
     const targetStage = ACADEMIC_STAGES.find((s) => s.id === stageId);
     if (!targetStage) return;
     const isStageAccessible =
-      founderUnlimited || targetStage.order <= currentStage.order;
+      targetStage.order <= currentStage.order &&
+      ((life.unlockedStageIds || []).includes(targetStage.id) || targetStage.id === currentStage.id);
     if (!isStageAccessible) {
       setSyncNotice(
         "Vous ne pouvez pas ouvrir une classe supérieure tant que votre classe actuelle n'est pas encore validée."
@@ -3895,7 +3897,6 @@ export default function App() {
     );
 
     if (
-      !founderUnlimited &&
       !isReviewingPreviousStage &&
       !isTargetCourseDone &&
       !hasStartedTargetCourse &&
@@ -3910,13 +3911,12 @@ export default function App() {
       return;
     }
 
-    if (!founderUnlimited && !isReviewingPreviousStage && !isTargetCourseDone) {
+    if (!isReviewingPreviousStage && !isTargetCourseDone) {
       const seqCheck = checkCourseSequentialAccess(
         targetStage,
         course.id,
         life.completedSessionIds,
-        life.completedCourseIds,
-        founderUnlimited
+        life.completedCourseIds
       );
       if (!seqCheck.allowed) {
         setSyncNotice(
@@ -3928,7 +3928,7 @@ export default function App() {
     }
 
     let safeSessionIdx = sessionIdx;
-    if (!founderUnlimited && !isReviewingPreviousStage && !isTargetCourseDone && sessionIdx !== undefined) {
+    if (!isReviewingPreviousStage && !isTargetCourseDone && sessionIdx !== undefined) {
       const firstUnfinishedIdx = course.sessions.findIndex(
         (s) => !life.completedSessionIds.includes(s.id)
       );
