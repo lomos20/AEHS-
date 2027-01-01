@@ -35,7 +35,6 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface StageTransitionExamProps {
   isOpen: boolean;
@@ -1125,29 +1124,6 @@ export const StageTransitionExam: React.FC<StageTransitionExamProps> = ({
                     />
                   ))}
                 </div>
-
-                <QuizInteractive3DStage
-                  questionKey={`exam_${currentStage.id}_${currentQIndex}`}
-                  options={
-                    currentItem.kind === 'visual_matrix'
-                      ? currentItem.options.map((_, i) => `Option ${String.fromCharCode(65 + i)}`)
-                      : currentItem.kind === 'trapped_audit'
-                      ? currentItem.options
-                      : currentItem.q.options
-                  }
-                  selectedIndex={
-                    typeof userAnswers[currentQIndex] === 'number' ? userAnswers[currentQIndex] : null
-                  }
-                  inputMode={isCurrentManual ? 'manual' : 'qcm'}
-                  domainLabel={
-                    currentItem.kind === 'visual_matrix'
-                      ? 'Matrice visuelle'
-                      : currentItem.kind === 'trapped_audit'
-                      ? 'Audit piégé'
-                      : currentItem.sourceLabel
-                  }
-                  onSelectOption={isCurrentManual ? undefined : handleSelectOption}
-                />
 
                 {currentItem.kind === 'visual_matrix' ? (
                   <VisualMatrixRenderer

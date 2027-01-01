@@ -1,8 +1,8 @@
 import { UserPresenceRecord } from '../types/virtualLife';
 import { formatFrenchCount } from './frenchGrammar';
 
-/** Heartbeat runs every 60s; allow 2.5 minutes before treating an unclosed session as offline. */
-export const ONLINE_STALE_MS = 150_000;
+/** Heartbeat runs every 5 min; allow 7 minutes before treating an unclosed session as offline. */
+export const ONLINE_STALE_MS = 420_000;
 
 export type PresenceFilterMode = 'all' | 'online' | 'offline';
 

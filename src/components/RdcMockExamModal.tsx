@@ -15,7 +15,6 @@ import {
 } from '../data/rdcMockExams';
 import { exportRdcMockExamPdf } from '../utils/rdcMockExamPdf';
 import { useI18n } from '../contexts/I18nContext';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 export interface RdcMockExamModalProps {
   exam: RdcMockExamDefinition;
@@ -237,21 +236,6 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
                       </button>
                     </div>
                   </div>
-                  <QuizInteractive3DStage
-                    questionKey={`rdc_${exam.code}_${exam.questions[focusedQIdx].id}`}
-                    options={exam.questions[focusedQIdx].options}
-                    selectedIndex={
-                      typeof answers[exam.questions[focusedQIdx].id] === 'number'
-                        ? answers[exam.questions[focusedQIdx].id]
-                        : null
-                    }
-                    domainLabel={`${exam.code} · ${exam.questions[focusedQIdx].subject}`}
-                    onSelectOption={(optIdx) => {
-                      const activeQ = exam.questions[focusedQIdx];
-                      if (!activeQ) return;
-                      setAnswers((prev) => ({ ...prev, [activeQ.id]: optIdx }));
-                    }}
-                  />
                 </div>
               )}
 

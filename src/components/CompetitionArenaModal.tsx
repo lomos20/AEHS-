@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Award, CheckCircle2, Clock, RefreshCw, ShieldCheck, Trophy, X, XCircle } from 'lucide-react';
 import type { CompetitionSkillDomain } from '../config/aehsEconomy';
 import { COMPETITION_DOMAIN_LABELS } from '../data/competitionQuestionBank';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 export interface ArenaQuestion {
   id: string;
@@ -336,16 +335,6 @@ export const CompetitionArenaModal: React.FC<CompetitionArenaModalProps> = ({
                 style={{ width: `${Math.round(((idx + 1) / Math.max(1, questions.length)) * 100)}%` }}
               />
             </div>
-
-            <QuizInteractive3DStage
-              questionKey={`comp_${currentQuestion.id}_${idx}`}
-              options={currentQuestion.options}
-              selectedIndex={
-                typeof answers[currentQuestion.id] === 'number' ? answers[currentQuestion.id] : null
-              }
-              domainLabel={currentQuestion.domainLabel}
-              onSelectOption={handleChoose}
-            />
 
             <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#111D30] border border-[#D9E1EC] dark:border-[#243146] p-4 sm:p-5 space-y-4">
               <p className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">

@@ -70,6 +70,7 @@ export class ErrorBoundary extends React.Component<
 
 interface SectionErrorBoundaryProps {
   sectionLabel?: string;
+  onReset?: () => void;
   children: React.ReactNode;
 }
 
@@ -135,6 +136,18 @@ export class SectionErrorBoundary extends React.Component<
             >
               Réessayer le module
             </button>
+            {this.props.onReset && (
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, isChunkError: false });
+                  this.props.onReset?.();
+                }}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Continuer vers l’accueil
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.location.reload()}

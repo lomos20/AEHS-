@@ -102,7 +102,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { shareCourseProgressOnWhatsApp } from '../utils/whatsappShare';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 import {
   ConfidenceLevel,
@@ -3315,26 +3314,6 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           </button>
                         )}
                       </div>
-
-                      <QuizInteractive3DStage
-                        questionKey={`drill_${course.id}_${activeSession.id}_${activeDrillIdx}_${practiceRoundSeed}`}
-                        options={balancedDrillOptions.map((o) => o.label)}
-                        selectedIndex={selectedDisplayIdx >= 0 ? selectedDisplayIdx : null}
-                        correctIndex={isSubmitted && correctDisplayIdx >= 0 ? correctDisplayIdx : null}
-                        evaluationState={isSubmitted ? (isCorrect ? 'correct' : 'incorrect') : 'idle'}
-                        inputMode={exMode === 'manual' ? 'manual' : 'qcm'}
-                        disabled={isExerciseLocked}
-                        domainLabel={currentEx.typeLabel}
-                        onSelectOption={(dispIdx) => {
-                          if (isExerciseLocked) return;
-                          const picked = balancedDrillOptions[dispIdx];
-                          if (!picked) return;
-                          setDrillAnswers((prev) => ({
-                            ...prev,
-                            [activeDrillIdx]: picked.originalIndex,
-                          }));
-                        }}
-                      />
 
                       {exMode === 'manual' ? (
                         <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl p-4 space-y-3">

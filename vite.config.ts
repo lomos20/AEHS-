@@ -53,11 +53,12 @@ export default defineConfig(() => {
         },
         workbox: {
           importScripts: ['/sw-sync-push.js'],
-          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff2}'],
+          // Precache only the tiny app shell so mobile/LTE users never download 15+ MB up front
+          globPatterns: ['index.html', 'manifest.webmanifest', 'favicon-*.png', 'apple-touch-icon.png', 'pwa-*.png'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
@@ -68,12 +69,20 @@ export default defineConfig(() => {
           ],
           runtimeCaching: [
             {
-              urlPattern: /\.(?:png|jpe?g|webp|svg|ico)$/i,
-              handler: 'NetworkFirst',
+              urlPattern: /\/assets\/.*\.(?:js|css)$/i,
+              handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'aehs-local-images-v2',
-                networkTimeoutSeconds: 4,
-                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 7 },
+                cacheName: 'aehs-app-chunks-v1',
+                expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 14 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              urlPattern: /\.(?:png|jpe?g|webp|svg|ico)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'aehs-local-images-v3',
+                expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 14 },
                 cacheableResponse: { statuses: [200] },
               },
             },

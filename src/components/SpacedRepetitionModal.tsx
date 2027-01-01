@@ -32,7 +32,6 @@ import {
   BookOpen,
   Volume2,
 } from 'lucide-react';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface SpacedRepetitionModalProps {
   isOpen: boolean;
@@ -657,25 +656,6 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                   />
                 ))}
               </div>
-
-              <QuizInteractive3DStage
-                questionKey={`srs_${currentItem.id}_${currentIdx}`}
-                options={currentItem.options}
-                selectedIndex={selectedOpt}
-                correctIndex={answered ? currentItem.correctIndex : null}
-                evaluationState={
-                  answered
-                    ? selectedOpt === currentItem.correctIndex
-                      ? 'correct'
-                      : 'incorrect'
-                    : 'idle'
-                }
-                disabled={answered}
-                domainLabel={currentItem.courseName}
-                onSelectOption={(oIdx) => {
-                  if (!answered) setSelectedOpt(oIdx);
-                }}
-              />
 
               <div className="bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">

@@ -4,7 +4,6 @@ import { AcademicStage } from '../data/curriculumData';
 import { CognitiveProfile, LearningTrack } from '../types/virtualLife';
 import { savePsychometricAttempt } from '../utils/learnerRecordSync';
 import { PositionBag, hashSeed, placeCorrect } from '../engine/seededRandom';
-import { QuizInteractive3DStage } from './spatial/QuizInteractive3DStage';
 
 interface DiagnosticQuestion {
   id: string;
@@ -253,16 +252,15 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                 : `Niveau : ${currentStage.title} · Définit automatiquement votre parcours (Renforcé, Standard ou Accéléré) et votre profil adaptatif.`}
             </p>
           </div>
-          {!isMandatory && (
-            <button
-              type="button"
-              onClick={onSkip}
-              className="text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <X className="w-4 h-4" />
-              <span>Plus tard</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onSkip}
+            className="text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] flex items-center gap-1 cursor-pointer shrink-0 py-1 px-2.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] hover:bg-[#EFF3F8] dark:hover:bg-[#182235] transition-colors"
+            title={isMandatory ? 'Passer pour l’instant (Parcours Standard par défaut)' : 'Faire le test plus tard'}
+          >
+            <X className="w-4 h-4" />
+            <span>{isMandatory ? 'Passer pour l’instant' : 'Plus tard'}</span>
+          </button>
         </div>
 
         {!finished ? (
@@ -280,14 +278,6 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                 style={{ width: `${Math.round(((idx + 1) / questions.length) * 100)}%` }}
               />
             </div>
-
-            <QuizInteractive3DStage
-              questionKey={`diag_${currentStage.id}_${mode}_${q.id}_${idx}`}
-              options={q.options}
-              selectedIndex={typeof answers[idx] === 'number' ? answers[idx] : null}
-              domainLabel={q.axisLabel}
-              onSelectOption={(oIdx) => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
-            />
 
             <div className="p-4 rounded-xl bg-[#EFF3F8] dark:bg-[#0B111B] border border-[#D9E1EC] dark:border-[#243146] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
               {q.prompt}
@@ -332,26 +322,35 @@ export const InitialDiagnosticModal: React.FC<InitialDiagnosticModalProps> = ({
                 Précédent
               </button>
 
-              {idx < questions.length - 1 ? (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={answers[idx] === undefined}
-                  onClick={() => setIdx((i) => i + 1)}
-                  className="px-5 py-2 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-40 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
+                  onClick={onSkip}
+                  className="px-3 py-2 text-xs text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white cursor-pointer"
                 >
-                  Suivant →
+                  Passer ce test
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={answers[idx] === undefined}
-                  onClick={() => setFinished(true)}
-                  className="px-5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Calculer mon profil & Parcours</span>
-                </button>
-              )}
+                {idx < questions.length - 1 ? (
+                  <button
+                    type="button"
+                    disabled={answers[idx] === undefined}
+                    onClick={() => setIdx((i) => i + 1)}
+                    className="px-5 py-2 rounded-xl bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:hover:bg-[#0EA5E9] disabled:opacity-40 text-white dark:text-[#0B111B] text-xs font-semibold cursor-pointer"
+                  >
+                    Suivant →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={answers[idx] === undefined}
+                    onClick={() => setFinished(true)}
+                    className="px-5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Calculer mon profil & Parcours</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ) : summary ? (

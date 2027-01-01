@@ -6,10 +6,22 @@ import { RotateCcw } from 'lucide-react';
 import { useSpatialMode } from '../../contexts/SpatialModeContext';
 import { playOrbPickup, unlockGameAudio } from '../../utils/gameSoundEngine';
 
+export interface QpucStageContestant {
+  id: string;
+  name: string;
+  score: number;
+  isPlayer: boolean;
+  eliminated?: boolean;
+  jacketColor: number;
+  skinColor: number;
+}
+
 export interface QuizInteractive3DStageProps {
-  /** Identifiant unique de la question courante pour réinitialiser l'état visuel */
+  /** Identifiant unique de la question/manche courante pour réinitialiser l'état visuel */
   questionKey: string;
-  /** Options QCM (2 à 5). Si vide ou mode 'manual', affiche un prisme conceptuel focalisé */
+  /** Candidats affichés derrière les bancs/pupitres du plateau (Demi-finale = 4, Finale = 2) */
+  contestants?: QpucStageContestant[];
+  /** Options QCM (A/B/C/D) associées visuellement si sélection directe */
   options?: string[];
   /** Index de l'option sélectionnée par l'apprenant */
   selectedIndex?: number | null;
@@ -19,14 +31,16 @@ export interface QuizInteractive3DStageProps {
   evaluationState?: 'idle' | 'correct' | 'incorrect';
   /** Mode question ouverte / saisie manuelle */
   inputMode?: 'qcm' | 'manual';
-  /** Désactive le clic 3D sur les options (ex: question déjà verrouillée) */
+  /** Désactive le clic 3D sur les pupitres */
   disabled?: boolean;
-  /** Libellé compact de domaine ou contexte affiché discrètement */
+  /** Libellé compact de manche/stade */
   domainLabel?: string;
-  /** Callback quand l'apprenant clique sur un socle 3D A/B/C/D */
+  /** Callback quand l'apprenant clique sur un pupitre/option */
   onSelectOption?: (idx: number) => void;
   /** Hauteur Tailwind optionnelle */
   heightClass?: string;
+  /** Étape du tournoi affichée sur le décor du plateau */
+  tournamentStage?: 'demi_finale' | 'finale';
 }
 
 function detectSoftwareGl(): boolean {
@@ -45,71 +59,179 @@ function detectSoftwareGl(): boolean {
   }
 }
 
-function createLetterBadgeTexture(letter: string, darkTheme: boolean): THREE.CanvasTexture {
+/**
+ * Generates a crisp, opaque LED nameplate texture (eliminates Android WebGL alpha black-square artifacts).
+ */
+function createDeskScreenTexture(
+  name: string,
+  score: number,
+  isPlayer: boolean,
+  maxAnisotropy: number,
+  tone: 'neutral' | 'correct' | 'incorrect' | 'active'
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.clearRect(0, 0, 128, 128);
-    ctx.beginPath();
-    ctx.arc(64, 64, 54, 0, Math.PI * 2);
-    ctx.fillStyle = darkTheme ? '#182235' : '#FFFFFF';
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = darkTheme ? '#38BDF8' : '#0F4C81';
-    ctx.stroke();
+    // Opaque deep broadcast background so WebGL alpha blending can never produce black squares
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, 256);
+    if (tone === 'correct') {
+      bgGrad.addColorStop(0, '#065F46');
+      bgGrad.addColorStop(1, '#022C22');
+    } else if (tone === 'incorrect') {
+      bgGrad.addColorStop(0, '#881337');
+      bgGrad.addColorStop(1, '#4C0519');
+    } else if (isPlayer || tone === 'active') {
+      bgGrad.addColorStop(0, '#0C4A6E');
+      bgGrad.addColorStop(1, '#082F49');
+    } else {
+      bgGrad.addColorStop(0, '#1E293B');
+      bgGrad.addColorStop(1, '#0F172A');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 512, 256);
 
-    ctx.fillStyle = darkTheme ? '#F1F5F9' : '#0F172A';
-    ctx.font = 'bold 54px Inter, system-ui, sans-serif';
+    // Bright inner LED frame
+    const frameColor =
+      tone === 'correct'
+        ? '#34D399'
+        : tone === 'incorrect'
+        ? '#FB7185'
+        : isPlayer
+        ? '#FBBF24'
+        : '#38BDF8';
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = isPlayer ? 14 : 9;
+    ctx.strokeRect(10, 10, 492, 236);
+
+    // Top player tag strip
+    if (isPlayer) {
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillRect(140, 22, 232, 42);
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 26px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VOUS · CANDIDAT', 256, 44);
+    } else {
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = 'bold 22px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FINALISTE', 256, 44);
+    }
+
+    // Score readout (giant LED numbers)
+    ctx.fillStyle = isPlayer ? '#FEF08A' : '#F8FAFC';
+    ctx.font = 'bold 88px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(letter, 64, 67);
+    ctx.fillText(`${score}`, 256, 128);
+
+    // Nameplate footer
+    ctx.fillStyle = '#0B121E';
+    ctx.fillRect(24, 184, 464, 52);
+    ctx.fillStyle = isPlayer ? '#FBBF24' : '#E2E8F0';
+    ctx.font = 'bold 30px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const cleanName = name.length > 16 ? `${name.slice(0, 15)}…` : name;
+    ctx.fillText(cleanName.toUpperCase(), 256, 211);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, maxAnisotropy);
   tex.needsUpdate = true;
   return tex;
 }
 
+/**
+ * Generates the glowing curved TV studio banner behind the podiums.
+ */
+function createStudioBannerTexture(label: string, isFinale: boolean, maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#071020');
+    grad.addColorStop(0.5, isFinale ? '#78350F' : '#0C4A6E');
+    grad.addColorStop(1, '#071020');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 192);
+
+    ctx.strokeStyle = isFinale ? '#FBBF24' : '#38BDF8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(12, 12, 1000, 168);
+
+    ctx.fillStyle = isFinale ? '#FDE68A' : '#BAE6FD';
+    ctx.font = 'bold 40px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label.toUpperCase(), 512, 78);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '600 24px "IBM Plex Mono", monospace';
+    ctx.fillText(
+      isFinale ? 'DUEL FINAL · FACE-À-FACE SUR LE PLATEAU' : 'PLATEAU 3D · 4 CANDIDATS EN DEMI-FINALE',
+      512,
+      132
+    );
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, maxAnisotropy);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const DEFAULT_SEMI_CONTESTANTS: QpucStageContestant[] = [
+  { id: 'r1', name: 'Amina K.', score: 4, isPlayer: false, jacketColor: 0x334155, skinColor: 0x8d5524 },
+  { id: 'you', name: 'Vous', score: 0, isPlayer: true, jacketColor: 0x0f4c81, skinColor: 0xa1623b },
+  { id: 'r2', name: 'Jérémie M.', score: 3, isPlayer: false, jacketColor: 0x475569, skinColor: 0x6b3e26 },
+  { id: 'r3', name: 'Célestine N.', score: 3, isPlayer: false, jacketColor: 0x1e293b, skinColor: 0xc68642 },
+];
+
 export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
   questionKey,
-  options = [],
-  selectedIndex = null,
-  correctIndex = null,
+  contestants,
   evaluationState = 'idle',
-  inputMode = 'qcm',
   disabled = false,
   domainLabel,
-  onSelectOption,
-  heightClass = 'h-36 sm:h-44',
+  heightClass = 'h-48 sm:h-56',
+  tournamentStage = 'demi_finale',
 }) => {
   const { darkTheme, reducedMotion } = useSpatialMode();
   const mountRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const onSelectRef = useRef(onSelectOption);
-  onSelectRef.current = onSelectOption;
+  const activeContestants =
+    contestants && contestants.length >= 2
+      ? contestants
+      : tournamentStage === 'finale'
+      ? DEFAULT_SEMI_CONTESTANTS.slice(0, 2)
+      : DEFAULT_SEMI_CONTESTANTS;
 
-  const stateRef = useRef({
-    selectedIndex,
-    correctIndex,
-    evaluationState,
-    disabled,
-    inputMode,
-  });
-  stateRef.current = {
-    selectedIndex,
-    correctIndex,
-    evaluationState,
-    disabled,
-    inputMode,
-  };
+  const isFinale = tournamentStage === 'finale' || activeContestants.length === 2;
+  const evalStateRef = useRef(evaluationState);
+  evalStateRef.current = evaluationState;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
 
-  const optionCount = inputMode === 'manual' || options.length === 0 ? 0 : Math.min(5, options.length);
+  // Score key ensures screen textures refresh only when actual scores/names/evalState change
+  const screenSignature = activeContestants
+    .map((c) => `${c.id}:${c.name}:${c.score}:${c.isPlayer ? 1 : 0}`)
+    .join('|');
 
   useEffect(() => {
     if (reducedMotion || webglUnavailable) return;
@@ -117,7 +239,7 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
     if (!container) return;
 
     const width = Math.max(260, container.clientWidth);
-    const height = Math.max(130, container.clientHeight);
+    const height = Math.max(170, container.clientHeight);
     const isSoft = detectSoftwareGl();
 
     let renderer: THREE.WebGLRenderer;
@@ -132,11 +254,13 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isSoft ? 1 : 1.75);
+    const dpr = isSoft ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = darkTheme ? 1.05 : 1.0;
+    renderer.toneMappingExposure = 1.08;
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -145,9 +269,9 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
     renderer.domElement.style.height = '100%';
 
     const scene = new THREE.Scene();
-    const bgHex = darkTheme ? 0x0b121e : 0xf1f5f9;
+    const bgHex = 0x071020;
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, 0.042);
+    scene.fog = new THREE.FogExp2(bgHex, 0.045);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
@@ -155,263 +279,363 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 60);
-    const camDist = optionCount > 3 ? 6.2 : optionCount > 0 ? 5.3 : 4.2;
-    camera.position.set(0, 2.35, camDist);
+    const camZ = isFinale ? 5.6 : 6.9;
+    camera.position.set(0, 2.35, camZ);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
+    controls.enableDamping = !isSoft;
+    controls.dampingFactor = 0.08;
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.minPolarAngle = Math.PI / 5;
-    controls.maxPolarAngle = Math.PI / 2.2;
-    controls.target.set(0, 0.65, 0);
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minAzimuthAngle = -Math.PI / 4;
+    controls.maxAzimuthAngle = Math.PI / 4;
+    controls.target.set(0, 0.95, -0.2);
     controls.update();
     controlsRef.current = controls;
 
-    // Three-point studio lighting
-    const hemiLight = new THREE.HemisphereLight(
-      darkTheme ? 0xbae6fd : 0xffffff,
-      darkTheme ? 0x1e293b : 0xcbd5e1,
-      0.85
-    );
+    // Warm/cool TV studio 3-point lighting rig
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    keyLight.position.set(3.5, 6, 4.5);
+    const keyLight = new THREE.DirectionalLight(0xfff3d6, 1.65);
+    keyLight.position.set(3.2, 7.2, 5.4);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(darkTheme ? 0x38bdf8 : 0x0f4c81, 0.7);
-    rimLight.position.set(-4, 3.2, -3.5);
+    const rimLight = new THREE.DirectionalLight(isFinale ? 0xfbbf24 : 0x38bdf8, 1.05);
+    rimLight.position.set(-4.5, 4.0, -4.0);
     scene.add(rimLight);
 
-    const segments = isSoft ? 16 : 30;
-    const geometriesToDispose: THREE.BufferGeometry[] = [];
-    const materialsToDispose: THREE.Material[] = [];
-    const texturesToDispose: THREE.Texture[] = [];
+    const segments = isSoft ? 20 : 36;
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
+    const textures: THREE.Texture[] = [];
 
-    // Subtle desk plate
-    const plateGeo = new THREE.CylinderGeometry(3.8, 3.9, 0.08, segments * 2);
-    const plateMat = new THREE.MeshStandardMaterial({
-      color: darkTheme ? 0x141e2e : 0xe2e8f0,
-      roughness: 0.75,
-      metalness: 0.12,
+    // Elevated circular TV stage floor
+    const floorGeo = new THREE.CylinderGeometry(4.9, 5.2, 0.18, segments * 2);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0f1a2d,
+      roughness: 0.42,
+      metalness: 0.35,
     });
-    const plateMesh = new THREE.Mesh(plateGeo, plateMat);
-    plateMesh.position.y = -0.04;
-    scene.add(plateMesh);
-    geometriesToDispose.push(plateGeo);
-    materialsToDispose.push(plateMat);
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.position.y = -0.09;
+    scene.add(floor);
+    geometries.push(floorGeo);
+    materials.push(floorMat);
 
-    const gridHelper = new THREE.GridHelper(
-      8,
-      16,
-      darkTheme ? 0x1e293b : 0xcbd5e1,
-      darkTheme ? 0x152030 : 0xdce3ec
+    // Glowing floor perimeter ring
+    const ringGeo = new THREE.TorusGeometry(4.78, 0.045, 10, segments * 2);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: isFinale ? 0xfbbf24 : 0x38bdf8,
+      emissive: isFinale ? 0xfbbf24 : 0x38bdf8,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+      metalness: 0.6,
+    });
+    const stageRing = new THREE.Mesh(ringGeo, ringMat);
+    stageRing.rotation.x = Math.PI / 2;
+    stageRing.position.y = 0.015;
+    scene.add(stageRing);
+    geometries.push(ringGeo);
+    materials.push(ringMat);
+
+    // Secondary inner ring around the desks
+    const innerRingGeo = new THREE.TorusGeometry(3.25, 0.025, 8, segments * 2);
+    const innerRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.55,
+      roughness: 0.3,
+      metalness: 0.5,
+    });
+    const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
+    innerRing.rotation.x = Math.PI / 2;
+    innerRing.position.y = 0.018;
+    scene.add(innerRing);
+    geometries.push(innerRingGeo);
+    materials.push(innerRingMat);
+
+    // Curved TV Studio backdrop wall + vertical light ribs
+    const backdropGeo = new THREE.CylinderGeometry(5.3, 5.3, 3.6, segments, 1, true, Math.PI * 0.65, Math.PI * 0.7);
+    const backdropMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1629,
+      roughness: 0.75,
+      metalness: 0.2,
+      side: THREE.BackSide,
+    });
+    const backdrop = new THREE.Mesh(backdropGeo, backdropMat);
+    backdrop.position.set(0, 1.7, 0);
+    scene.add(backdrop);
+    geometries.push(backdropGeo);
+    materials.push(backdropMat);
+
+    const pillarGeo = new THREE.BoxGeometry(0.11, 3.1, 0.14);
+    const pillarMat = new THREE.MeshStandardMaterial({
+      color: isFinale ? 0xf59e0b : 0x0284c7,
+      emissive: isFinale ? 0xf59e0b : 0x38bdf8,
+      emissiveIntensity: 0.5,
+      roughness: 0.25,
+      metalness: 0.55,
+    });
+    geometries.push(pillarGeo);
+    materials.push(pillarMat);
+
+    const ribCount = 7;
+    for (let i = 0; i < ribCount; i++) {
+      const rib = new THREE.Mesh(pillarGeo, pillarMat);
+      // Position ribs neatly behind the desks in a semicircle
+      const angle = -0.95 + (i / (ribCount - 1)) * 1.9;
+      rib.position.set(Math.sin(angle) * 4.5, 1.55, -Math.cos(angle) * 2.5 - 0.6);
+      rib.rotation.y = -angle;
+      scene.add(rib);
+    }
+
+    // Overhead glowing TV studio banner behind the contestants
+    const bannerTex = createStudioBannerTexture(
+      isFinale ? 'FINALE · QUESTIONS POUR UN CHAMPION' : 'DEMI-FINALE · QUESTIONS POUR UN CHAMPION',
+      isFinale,
+      maxAniso
     );
-    gridHelper.position.y = 0.002;
-    scene.add(gridHelper);
-    if (Array.isArray(gridHelper.material)) {
-      gridHelper.material.forEach((m) => materialsToDispose.push(m));
-    } else {
-      materialsToDispose.push(gridHelper.material);
+    textures.push(bannerTex);
+    const bannerGeo = new THREE.PlaneGeometry(5.2, 0.96);
+    const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex, toneMapped: false });
+    const bannerMesh = new THREE.Mesh(bannerGeo, bannerMat);
+    bannerMesh.position.set(0, 2.75, -2.55);
+    scene.add(bannerMesh);
+    geometries.push(bannerGeo);
+    materials.push(bannerMat);
+
+    // Contestants & illuminated curved podiums (player stands behind their highlighted desk!)
+    interface PodiumNode {
+      isPlayer: boolean;
+      avatarGroup: THREE.Group;
+      baseY: number;
+      buzzerMat: THREE.MeshStandardMaterial;
+      trimMat: THREE.MeshStandardMaterial;
     }
-    geometriesToDispose.push(gridHelper.geometry);
+    const podiumNodes: PodiumNode[] = [];
+    const count = activeContestants.length;
+    const spread = isFinale ? 2.6 : 5.1;
 
-    interface OptionNode {
-      index: number;
-      group: THREE.Group;
-      prism: THREE.Mesh;
-      ring: THREE.Mesh;
-      prismMat: THREE.MeshStandardMaterial;
-      ringMat: THREE.MeshStandardMaterial;
-      badge: THREE.Sprite;
-      baseX: number;
-    }
+    activeContestants.forEach((cand, idx) => {
+      const t = count === 1 ? 0 : idx / (count - 1) - 0.5;
+      const x = t * spread;
+      // Gentle studio semicircle arc facing the viewer
+      const z = Math.abs(t) * (isFinale ? 0.25 : 0.65);
+      const yaw = -t * (isFinale ? 0.22 : 0.32);
 
-    const optionNodes: OptionNode[] = [];
-    const hitTargets: THREE.Object3D[] = [];
-    let manualGroup: THREE.Group | null = null;
-    let manualCore: THREE.Mesh | null = null;
-    let manualRing: THREE.Mesh | null = null;
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = yaw;
 
-    if (optionCount > 0) {
-      const spacing = optionCount <= 2 ? 1.7 : optionCount === 3 ? 1.45 : optionCount === 4 ? 1.28 : 1.1;
-      const startX = -((optionCount - 1) * spacing) / 2;
-
-      for (let i = 0; i < optionCount; i++) {
-        const group = new THREE.Group();
-        const x = startX + i * spacing;
-        group.position.set(x, 0, 0);
-
-        const baseGeo = new THREE.CylinderGeometry(0.42, 0.48, 0.14, segments);
-        const baseMat = new THREE.MeshStandardMaterial({
-          color: darkTheme ? 0x1e293b : 0xdce4ef,
-          roughness: 0.48,
-          metalness: 0.2,
-        });
-        const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-        baseMesh.position.y = 0.07;
-        baseMesh.userData.optionIndex = i;
-        group.add(baseMesh);
-
-        const ringGeo = new THREE.TorusGeometry(0.44, 0.028, 10, segments);
-        const ringMat = new THREE.MeshStandardMaterial({
-          color: darkTheme ? 0x38bdf8 : 0x0f4c81,
-          emissive: darkTheme ? 0x38bdf8 : 0x0f4c81,
-          emissiveIntensity: 0.12,
-          roughness: 0.28,
-          metalness: 0.65,
-        });
-        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-        ringMesh.rotation.x = Math.PI / 2;
-        ringMesh.position.y = 0.15;
-        group.add(ringMesh);
-
-        const prismGeo = new THREE.BoxGeometry(0.58, 0.72, 0.58);
-        const prismMat = new THREE.MeshStandardMaterial({
-          color: darkTheme ? 0x334155 : 0x94a3b8,
-          roughness: 0.3,
-          metalness: 0.45,
-          emissive: 0x000000,
-          emissiveIntensity: 0.05,
-        });
-        const prismMesh = new THREE.Mesh(prismGeo, prismMat);
-        prismMesh.position.y = 0.54;
-        prismMesh.userData.optionIndex = i;
-        group.add(prismMesh);
-
-        const capGeo = new THREE.BoxGeometry(0.62, 0.06, 0.62);
-        const capMat = new THREE.MeshStandardMaterial({
-          color: darkTheme ? 0x94a3b8 : 0xf8fafc,
-          roughness: 0.35,
-          metalness: 0.25,
-        });
-        const capMesh = new THREE.Mesh(capGeo, capMat);
-        capMesh.position.y = 0.93;
-        capMesh.userData.optionIndex = i;
-        group.add(capMesh);
-
-        const tex = createLetterBadgeTexture(String.fromCharCode(65 + i), darkTheme);
-        const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-        const badge = new THREE.Sprite(spriteMat);
-        badge.position.set(0, 1.32, 0);
-        badge.scale.set(0.46, 0.46, 1);
-        badge.userData.optionIndex = i;
-        group.add(badge);
-
-        scene.add(group);
-        hitTargets.push(baseMesh, prismMesh, capMesh, badge);
-        geometriesToDispose.push(baseGeo, ringGeo, prismGeo, capGeo);
-        materialsToDispose.push(baseMat, ringMat, prismMat, capMat, spriteMat);
-        texturesToDispose.push(tex);
-
-        optionNodes.push({
-          index: i,
-          group,
-          prism: prismMesh,
-          ring: ringMesh,
-          prismMat,
-          ringMat,
-          badge,
-          baseX: x,
-        });
-      }
-    } else {
-      // Manual / written response academic focus prism
-      manualGroup = new THREE.Group();
-      const socleGeo = new THREE.CylinderGeometry(0.75, 0.85, 0.14, segments);
-      const socleMat = new THREE.MeshStandardMaterial({
-        color: darkTheme ? 0x1e293b : 0xdce4ef,
-        roughness: 0.45,
-        metalness: 0.25,
+      // 1. Podium plinth base (grounded at y = 0)
+      const baseGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.14, segments);
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: cand.isPlayer ? 0x1e3a5f : 0x1e293b,
+        roughness: 0.4,
+        metalness: 0.45,
       });
-      const socle = new THREE.Mesh(socleGeo, socleMat);
-      socle.position.y = 0.07;
-      manualGroup.add(socle);
+      const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+      baseMesh.position.y = 0.07;
+      group.add(baseMesh);
+      geometries.push(baseGeo);
+      materials.push(baseMat);
 
-      const coreGeo = new THREE.OctahedronGeometry(0.48, 0);
-      const coreMat = new THREE.MeshStandardMaterial({
-        color: darkTheme ? 0x38bdf8 : 0x0f4c81,
-        roughness: 0.24,
-        metalness: 0.55,
-        emissive: darkTheme ? 0x38bdf8 : 0x0f4c81,
-        emissiveIntensity: 0.16,
+      // 2. Main podium desk body (illuminated game-show pupitre)
+      const bodyGeo = new THREE.BoxGeometry(1.06, 1.0, 0.62);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: cand.isPlayer ? 0x0f2f52 : 0x182538,
+        roughness: 0.38,
+        metalness: 0.35,
       });
-      manualCore = new THREE.Mesh(coreGeo, coreMat);
-      manualCore.position.y = 0.86;
-      manualGroup.add(manualCore);
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.position.y = 0.64;
+      group.add(bodyMesh);
+      geometries.push(bodyGeo);
+      materials.push(bodyMat);
 
-      const orbRingGeo = new THREE.TorusGeometry(0.72, 0.025, 10, segments);
-      const orbRingMat = new THREE.MeshStandardMaterial({
-        color: darkTheme ? 0xf59e0b : 0xb45309,
+      // 3. Top lectern countertop
+      const topGeo = new THREE.BoxGeometry(1.16, 0.09, 0.72);
+      const topMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
         roughness: 0.3,
-        metalness: 0.7,
+        metalness: 0.35,
       });
-      manualRing = new THREE.Mesh(orbRingGeo, orbRingMat);
-      manualRing.position.y = 0.86;
-      manualRing.rotation.x = 1.05;
-      manualGroup.add(manualRing);
+      const topMesh = new THREE.Mesh(topGeo, topMat);
+      topMesh.position.y = 1.16;
+      group.add(topMesh);
+      geometries.push(topGeo);
+      materials.push(topMat);
 
-      scene.add(manualGroup);
-      geometriesToDispose.push(socleGeo, coreGeo, orbRingGeo);
-      materialsToDispose.push(socleMat, coreMat, orbRingMat);
+      // 4. Glowing LED trim bar around the top of the desk
+      const trimColor =
+        cand.isPlayer && evaluationState === 'correct'
+          ? 0x10b981
+          : cand.isPlayer && evaluationState === 'incorrect'
+          ? 0xf43f5e
+          : cand.isPlayer
+          ? 0xfbbf24
+          : 0x38bdf8;
+      const trimGeo = new THREE.BoxGeometry(1.18, 0.045, 0.74);
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: trimColor,
+        emissive: trimColor,
+        emissiveIntensity: cand.isPlayer ? 0.9 : 0.45,
+        roughness: 0.2,
+        metalness: 0.6,
+      });
+      const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+      trimMesh.position.y = 1.12;
+      group.add(trimMesh);
+      geometries.push(trimGeo);
+      materials.push(trimMat);
+
+      // 5. Crisp opaque LED front screen (name + live score — ZERO black square alpha bug!)
+      const tone: 'neutral' | 'correct' | 'incorrect' | 'active' = cand.isPlayer
+        ? evaluationState === 'correct'
+          ? 'correct'
+          : evaluationState === 'incorrect'
+          ? 'incorrect'
+          : 'active'
+        : 'neutral';
+      const screenTex = createDeskScreenTexture(cand.name, cand.score, cand.isPlayer, maxAniso, tone);
+      textures.push(screenTex);
+      const screenGeo = new THREE.PlaneGeometry(0.92, 0.48);
+      const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false });
+      const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+      screenMesh.position.set(0, 0.66, 0.315);
+      group.add(screenMesh);
+      geometries.push(screenGeo);
+      materials.push(screenMat);
+
+      // 6. Glowing buzzer dome on top of the podium
+      const buzzerGeo = new THREE.SphereGeometry(0.11, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+      const buzzerMat = new THREE.MeshStandardMaterial({
+        color: cand.isPlayer ? 0xfbbf24 : 0xe11d48,
+        emissive: cand.isPlayer ? 0xf59e0b : 0xbe123c,
+        emissiveIntensity: cand.isPlayer ? 0.85 : 0.4,
+        roughness: 0.22,
+        metalness: 0.2,
+      });
+      const buzzerMesh = new THREE.Mesh(buzzerGeo, buzzerMat);
+      buzzerMesh.position.set(0, 1.2, 0.14);
+      group.add(buzzerMesh);
+      geometries.push(buzzerGeo);
+      materials.push(buzzerMat);
+
+      // 7. Composite contestant figure standing BEHIND the podium desk!
+      const avatarGroup = new THREE.Group();
+      avatarGroup.position.set(0, 0, -0.58);
+
+      // Legs/lower stand (hidden mostly by desk, ensures grounded silhouette)
+      const torsoGeo = new THREE.CylinderGeometry(0.24, 0.3, 0.92, 14);
+      const torsoMat = new THREE.MeshStandardMaterial({
+        color: cand.jacketColor,
+        roughness: 0.72,
+        metalness: 0.1,
+      });
+      const torso = new THREE.Mesh(torsoGeo, torsoMat);
+      torso.position.y = 1.05;
+      avatarGroup.add(torso);
+      geometries.push(torsoGeo);
+      materials.push(torsoMat);
+
+      // Shoulders
+      const shoulderGeo = new THREE.CapsuleGeometry(0.13, 0.38, 6, 10);
+      const shoulders = new THREE.Mesh(shoulderGeo, torsoMat);
+      shoulders.rotation.z = Math.PI / 2;
+      shoulders.position.y = 1.44;
+      avatarGroup.add(shoulders);
+      geometries.push(shoulderGeo);
+
+      // Shirt collar accent
+      const collarGeo = new THREE.ConeGeometry(0.14, 0.22, 12);
+      const collarMat = new THREE.MeshStandardMaterial({
+        color: cand.isPlayer ? 0xfef08a : 0xf1f5f9,
+        roughness: 0.65,
+        metalness: 0.05,
+      });
+      const collar = new THREE.Mesh(collarGeo, collarMat);
+      collar.rotation.x = Math.PI;
+      collar.position.set(0, 1.48, 0.1);
+      avatarGroup.add(collar);
+      geometries.push(collarGeo);
+      materials.push(collarMat);
+
+      // Neck
+      const neckGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.14, 10);
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: cand.skinColor,
+        roughness: 0.68,
+        metalness: 0.02,
+      });
+      const neck = new THREE.Mesh(neckGeo, skinMat);
+      neck.position.y = 1.56;
+      avatarGroup.add(neck);
+      geometries.push(neckGeo);
+      materials.push(skinMat);
+
+      // Head
+      const headGeo = new THREE.SphereGeometry(0.2, 18, 16);
+      const head = new THREE.Mesh(headGeo, skinMat);
+      head.position.y = 1.78;
+      head.scale.set(0.95, 1.08, 0.96);
+      avatarGroup.add(head);
+      geometries.push(headGeo);
+
+      // Hair crown
+      const hairGeo = new THREE.SphereGeometry(0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: 0x111827,
+        roughness: 0.85,
+        metalness: 0.04,
+      });
+      const hair = new THREE.Mesh(hairGeo, hairMat);
+      hair.position.set(0, 1.81, -0.02);
+      avatarGroup.add(hair);
+      geometries.push(hairGeo);
+      materials.push(hairMat);
+
+      // Golden crown/halo ring above the player so they immediately stand out in the lineup!
+      if (cand.isPlayer) {
+        const markerGeo = new THREE.TorusGeometry(0.26, 0.022, 8, 24);
+        const markerMat = new THREE.MeshStandardMaterial({
+          color: 0xfbbf24,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.85,
+          roughness: 0.2,
+          metalness: 0.7,
+        });
+        const marker = new THREE.Mesh(markerGeo, markerMat);
+        marker.rotation.x = Math.PI / 2;
+        marker.position.y = 2.15;
+        avatarGroup.add(marker);
+        geometries.push(markerGeo);
+        materials.push(markerMat);
+      }
+
+      group.add(avatarGroup);
+      scene.add(group);
+      podiumNodes.push({
+        isPlayer: cand.isPlayer,
+        avatarGroup,
+        baseY: 0,
+        buzzerMat,
+        trimMat,
+      });
+    });
+
+    if (!isSoft) {
+      renderer.compile(scene, camera);
     }
-
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let pointerDownPos: { x: number; y: number } | null = null;
-    let localHovered: number | null = null;
-
-    const resolveHitOption = (clientX: number, clientY: number): number | null => {
-      if (hitTargets.length === 0) return null;
-      const rect = renderer.domElement.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
-      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(hitTargets, false);
-      if (!hits.length) return null;
-      const idx = hits[0].object.userData.optionIndex;
-      return typeof idx === 'number' ? idx : null;
-    };
-
-    const onPointerDown = (ev: PointerEvent) => {
-      pointerDownPos = { x: ev.clientX, y: ev.clientY };
-    };
-
-    const onPointerMove = (ev: PointerEvent) => {
-      if (stateRef.current.disabled || hitTargets.length === 0) return;
-      const hitIdx = resolveHitOption(ev.clientX, ev.clientY);
-      if (hitIdx !== localHovered) {
-        localHovered = hitIdx;
-        setHoveredIdx(hitIdx);
-        renderer.domElement.style.cursor = hitIdx !== null ? 'pointer' : 'grab';
-      }
-    };
-
-    const onPointerUp = (ev: PointerEvent) => {
-      if (!pointerDownPos) return;
-      const dist = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
-      pointerDownPos = null;
-      if (dist > 8 || stateRef.current.disabled) return;
-      const hitIdx = resolveHitOption(ev.clientX, ev.clientY);
-      if (hitIdx !== null && onSelectRef.current) {
-        unlockGameAudio();
-        playOrbPickup();
-        onSelectRef.current(hitIdx);
-      }
-    };
-
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointermove', onPointerMove);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(260, entry.contentRect.width);
-        const h = Math.max(130, entry.contentRect.height);
+        const h = Math.max(170, entry.contentRect.height);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
@@ -427,106 +651,95 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
-    const colorNeutral = new THREE.Color(darkTheme ? 0x334155 : 0x94a3b8);
-    const colorHover = new THREE.Color(darkTheme ? 0x475569 : 0x64748b);
-    const colorSelected = new THREE.Color(darkTheme ? 0x38bdf8 : 0x0f4c81);
-    const colorCorrect = new THREE.Color(darkTheme ? 0x10b981 : 0x047857);
-    const colorWrong = new THREE.Color(darkTheme ? 0xf43f5e : 0xdc2626);
+    const onPointerDown = () => {
+      if (!disabledRef.current) {
+        unlockGameAudio();
+        playOrbPickup(2);
+      }
+    };
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
-    let rafId = 0;
+    let frameId = 0;
+    let disposed = false;
     let lastTs = performance.now();
     let elapsed = 0;
 
-    const animate = (now: number) => {
-      if (contextLost) return;
-      rafId = requestAnimationFrame(animate);
-      if (typeof document !== 'undefined' && document.hidden) {
-        lastTs = now;
-        return;
-      }
-
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
-      lastTs = now;
-      elapsed += dt;
-
-      const {
-        selectedIndex: sel,
-        correctIndex: corr,
-        evaluationState: evalState,
-      } = stateRef.current;
-
-      const alpha = 1 - Math.exp(-8 * dt);
-
-      for (const node of optionNodes) {
-        const isSelected = sel === node.index;
-        const isHovered = localHovered === node.index;
-        const isRightOption = evalState !== 'idle' && corr === node.index;
-        const isWrongChosen = evalState === 'incorrect' && isSelected && corr !== node.index;
-
-        let targetColor = colorNeutral;
-        let targetY = 0;
-        let targetScale = 1;
-        let targetEmissive = 0.04;
-
-        if (isRightOption) {
-          targetColor = colorCorrect;
-          targetY = 0.24;
-          targetScale = 1.1;
-          targetEmissive = 0.32;
-        } else if (isWrongChosen) {
-          targetColor = colorWrong;
-          targetY = 0.06;
-          targetScale = 0.96;
-          targetEmissive = 0.24;
-        } else if (isSelected) {
-          targetColor = colorSelected;
-          targetY = 0.2;
-          targetScale = 1.08;
-          targetEmissive = 0.26;
-        } else if (isHovered) {
-          targetColor = colorHover;
-          targetY = 0.08;
-          targetScale = 1.04;
-          targetEmissive = 0.1;
+    const afterDraw = (cb: () => void) => {
+      try {
+        const gl = renderer.getContext() as WebGL2RenderingContext;
+        if (!gl || typeof gl.fenceSync !== 'function') {
+          frameId = window.setTimeout(cb, 85);
+          return;
         }
-
-        node.group.position.y += (targetY - node.group.position.y) * alpha;
-        const s = node.prism.scale.x + (targetScale - node.prism.scale.x) * alpha;
-        node.prism.scale.set(s, s, s);
-        node.prismMat.color.lerp(targetColor, alpha);
-        node.prismMat.emissive.lerp(targetColor, alpha);
-        node.prismMat.emissiveIntensity += (targetEmissive - node.prismMat.emissiveIntensity) * alpha;
-        node.ringMat.color.lerp(targetColor, alpha);
-        node.ringMat.emissive.lerp(targetColor, alpha);
-        node.ringMat.emissiveIntensity += (targetEmissive * 1.4 - node.ringMat.emissiveIntensity) * alpha;
-
-        node.badge.position.y = 1.32 + Math.sin(elapsed * 2 + node.index * 0.8) * 0.03;
+        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const poll = () => {
+          if (disposed || contextLost) {
+            if (sync) gl.deleteSync(sync);
+            return;
+          }
+          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+          if (state === gl.UNSIGNALED) {
+            frameId = window.setTimeout(poll, 8);
+          } else {
+            if (sync) gl.deleteSync(sync);
+            frameId = window.setTimeout(cb, 85);
+          }
+        };
+        frameId = window.setTimeout(poll, 8);
+      } catch {
+        frameId = window.setTimeout(cb, 100);
       }
-
-      if (manualCore && manualRing) {
-        manualCore.rotation.y += dt * 0.45;
-        manualCore.position.y = 0.86 + Math.sin(elapsed * 1.8) * 0.035;
-        manualRing.rotation.z += dt * 0.32;
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const tick = (now?: number) => {
+      if (disposed || contextLost) return;
+      const cur = typeof now === 'number' ? now : performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (cur - lastTs) / 1000));
+      lastTs = cur;
+
+      if (typeof document === 'undefined' || !document.hidden) {
+        elapsed += dt;
+        const evalNow = evalStateRef.current;
+
+        for (let i = 0; i < podiumNodes.length; i++) {
+          const node = podiumNodes[i];
+          const idleBob = Math.sin(elapsed * 2.1 + i * 1.1) * 0.025;
+          const joyBounce =
+            node.isPlayer && evalNow === 'correct'
+              ? Math.abs(Math.sin(elapsed * 7.5)) * 0.14
+              : 0;
+          node.avatarGroup.position.y = node.baseY + idleBob + joyBounce;
+          if (node.isPlayer) {
+            node.buzzerMat.emissiveIntensity = 0.65 + Math.sin(elapsed * 3.5) * 0.25;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      if (isSoft) {
+        afterDraw(() => tick(performance.now()));
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+
+    frameId = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       controls.dispose();
       envTarget.dispose();
-      for (const g of geometriesToDispose) g.dispose();
-      for (const m of materialsToDispose) m.dispose();
-      for (const t of texturesToDispose) t.dispose();
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      for (const t of textures) t.dispose();
       renderer.dispose();
       controlsRef.current = null;
       cameraRef.current = null;
@@ -534,44 +747,62 @@ export const QuizInteractive3DStage: React.FC<QuizInteractive3DStageProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [questionKey, optionCount, darkTheme, reducedMotion, webglUnavailable]);
+  }, [questionKey, screenSignature, evaluationState, isFinale, darkTheme, reducedMotion, webglUnavailable]);
 
   if (reducedMotion || webglUnavailable) {
-    return null;
+    return (
+      <div className="w-full rounded-xl border border-[#243146] bg-[#071020] p-4 space-y-2">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 text-center">
+          {isFinale ? 'Plateau Final · Face-à-Face' : 'Plateau Demi-finale · 4 Finalistes'}
+        </div>
+        <div className={`grid gap-2 ${isFinale ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+          {activeContestants.map((c) => (
+            <div
+              key={c.id}
+              className={`rounded-lg border p-2.5 text-center ${
+                c.isPlayer
+                  ? 'border-amber-400 bg-sky-950 text-amber-200'
+                  : 'border-slate-700 bg-slate-900 text-slate-200'
+              }`}
+            >
+              <div className="text-[10px] font-mono uppercase opacity-80">
+                {c.isPlayer ? 'Vous' : 'Finaliste'}
+              </div>
+              <div className="text-xs font-bold truncate">{c.name}</div>
+              <div className="font-mono text-sm font-extrabold">{c.score} pts</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   const handleResetCamera = () => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
-    const camDist = optionCount > 3 ? 6.2 : optionCount > 0 ? 5.3 : 4.2;
-    cam.position.set(0, 2.35, camDist);
-    ctrl.target.set(0, 0.65, 0);
+    cam.position.set(0, 2.35, isFinale ? 5.6 : 6.9);
+    ctrl.target.set(0, 0.95, -0.2);
     ctrl.update();
   };
 
   return (
     <div
-      className={`relative w-full ${heightClass} rounded-xl overflow-hidden border border-[#D9E1EC] dark:border-[#243146] bg-[#F1F5F9] dark:bg-[#0B121E] select-none`}
+      className={`relative w-full ${heightClass} rounded-xl overflow-hidden border border-[#1E3A5F] bg-[#071020] select-none`}
     >
       <div ref={mountRef} className="w-full h-full" />
 
       <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#475569] dark:text-[#94A3B8] bg-white/80 dark:bg-[#0B121E]/80 backdrop-blur-xs px-2 py-0.5 rounded-md border border-[#D9E1EC]/80 dark:border-[#243146]/80 truncate">
-          {domainLabel ? `${domainLabel} · ` : ''}
-          {optionCount > 0
-            ? hoveredIdx !== null
-              ? `Option ${String.fromCharCode(65 + hoveredIdx)}`
-              : 'Sélection 3D directe'
-            : 'Synthèse active'}
+        <span className="text-[10px] font-mono uppercase tracking-wider text-[#FDE68A] bg-[#071020]/90 px-2.5 py-0.5 rounded-md border border-[#F59E0B]/40 truncate">
+          {domainLabel || (isFinale ? 'Finale · Face-à-Face' : 'Demi-finale · Plateau 3D')}
         </span>
 
         <button
           type="button"
           onClick={handleResetCamera}
-          className="pointer-events-auto w-7 h-7 rounded-md bg-white/85 dark:bg-[#111927]/85 backdrop-blur-xs border border-[#D9E1EC] dark:border-[#243146] text-[#475467] dark:text-[#94A3B8] hover:text-[#0F4C81] dark:hover:text-[#38BDF8] flex items-center justify-center cursor-pointer"
-          title="Recentrer la vue 3D"
-          aria-label="Recentrer la vue 3D"
+          className="pointer-events-auto w-7 h-7 rounded-md bg-[#0F172A]/90 border border-[#334155] text-[#CBD5E1] hover:text-[#FBBF24] flex items-center justify-center cursor-pointer"
+          title="Recentrer la caméra du plateau"
+          aria-label="Recentrer la caméra du plateau"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>

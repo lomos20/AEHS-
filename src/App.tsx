@@ -57,6 +57,7 @@ import {
   parseGoogleAuthError,
   reserveUniqueUsername,
   upsertUserPresence,
+  fetchAllUserPresence,
   subscribeUserPresence,
   defaultAccessibilityPrefs,
   defaultCognitiveProfile,
@@ -76,7 +77,7 @@ const OnboardingScreen = lazyWithRetry(() => import('./components/OnboardingScre
 const ClassroomStudio = lazyWithRetry(() => import('./components/ClassroomStudio').then((m) => ({ default: m.ClassroomStudio })));
 import type { LiveJuryLaunchConfig } from './components/InternshipsHub';
 import { SecurityShield } from './components/SecurityShield';
-import { LoadingSkeleton } from './components/LoadingSkeleton';
+import { SafeLazyBoundary } from './components/SafeLazyBoundary';
 import { useI18n } from './contexts/I18nContext';
 import {
   detectNewlyCompatibleOpportunities,
@@ -432,6 +433,7 @@ export default function App() {
   // Seul le plafond d'encaissement XP/Coins est levé côté serveur pour les 4 comptes autorisés.
   const founderUnlimited = false;
   const [authInitializing, setAuthInitializing] = useState(true);
+  const [authTakingLong, setAuthTakingLong] = useState(false);
   const [authIntent, setAuthIntent] = useState<'login' | 'register' | null>(null);
   const authIntentRef = useRef<'login' | 'register' | null>(null);
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
@@ -570,12 +572,18 @@ export default function App() {
 
   // Auto-open mandatory Entry Diagnostic IQ test when promoted to a new stage
   useEffect(() => {
-    if (viewState !== 'app' || !life) return;
+    if (viewState !== 'app' || !life || diagnosticDismissedSession) return;
     const pendingStageId = life.progressionRecords?.pendingEntryDiagnosticStageId;
     if (pendingStageId && pendingStageId === life.currentStageId && !isInitialDiagnosticOpen) {
       setIsInitialDiagnosticOpen(true);
     }
-  }, [viewState, life?.currentStageId, life?.progressionRecords?.pendingEntryDiagnosticStageId, isInitialDiagnosticOpen]);
+  }, [
+    viewState,
+    life?.currentStageId,
+    life?.progressionRecords?.pendingEntryDiagnosticStageId,
+    isInitialDiagnosticOpen,
+    diagnosticDismissedSession,
+  ]);
 
   // Automatically generate weekly progress report on new ISO week (no manual launch needed)
   useEffect(() => {
@@ -866,13 +874,22 @@ export default function App() {
   // Strict Google Account Gate + Real-Time Cloud Profile Sync + Guest Mode Support
   useEffect(() => {
     let active = true;
+    const slowTimer = window.setTimeout(() => {
+      if (active) setAuthTakingLong(true);
+    }, 4000);
+    const safetyTimer = window.setTimeout(() => {
+      if (active) {
+        setAuthInitializing(false);
+      }
+    }, 9000);
+
     // Complete any mobile redirect sign-in returned by Google before settling auth state
     consumeGoogleRedirectResult()
       .then(async (redirectUser) => {
         if (!active || !redirectUser) return;
         setAuthError(null);
         setFirebaseUser(redirectUser);
-        await fetchServerEntitlements(redirectUser, { forceRefreshFirst: true });
+        void fetchServerEntitlements(redirectUser, { forceRefreshFirst: true });
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -888,17 +905,28 @@ export default function App() {
       if (user) {
         setAuthError(null);
         const onAdminRoute = isAdminUrlActive();
-        await fetchServerEntitlements(user);
         if (onAdminRoute) {
           // Portail d'administration isolé : ne jamais bloquer l'accès admin par un chargement Firestore apprenant
           setLife(null);
           setCloudLoadError(null);
           setSyncNotice(null);
           setAuthInitializing(false);
+          window.clearTimeout(slowTimer);
+          window.clearTimeout(safetyTimer);
+          void fetchServerEntitlements(user);
           return;
         }
-        await resolveAuthenticatedUser(user, authIntentRef.current !== null);
-        setAuthInitializing(false);
+        // Lancer la vérification des droits serveur en arrière-plan pour ne jamais bloquer le démarrage de l'app
+        void fetchServerEntitlements(user);
+        try {
+          await resolveAuthenticatedUser(user, authIntentRef.current !== null);
+        } finally {
+          if (active) {
+            setAuthInitializing(false);
+            window.clearTimeout(slowTimer);
+            window.clearTimeout(safetyTimer);
+          }
+        }
       } else {
         entitlementsReqIdRef.current += 1;
         setServerEntitlements(DEFAULT_ORDINARY_ENTITLEMENTS);
@@ -909,10 +937,14 @@ export default function App() {
         setActiveCourse(null);
         setViewState('landing');
         setAuthInitializing(false);
+        window.clearTimeout(slowTimer);
+        window.clearTimeout(safetyTimer);
       }
     });
     return () => {
       active = false;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(safetyTimer);
       unsubscribe();
     };
   }, []);
@@ -965,14 +997,17 @@ export default function App() {
     };
 
     sendPresence(true);
+    // Low-bandwidth heartbeat: every 5 minutes while the tab is visible
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         sendPresence(true);
       }
-    }, 60000);
+    }, 300000);
 
     const onVisibility = () => {
-      sendPresence(document.visibilityState === 'visible');
+      if (document.visibilityState === 'visible') {
+        sendPresence(true);
+      }
     };
     const onUnload = () => {
       sendPresence(false);
@@ -986,26 +1021,39 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('beforeunload', onUnload);
       window.removeEventListener('pagehide', onUnload);
-      sendPresence(false);
     };
   }, [firebaseUser?.uid, life?.learnerName, life?.username, life?.isMinorProtected, life?.currentStageId]);
 
-  // Single shared real-time listener for community members & online status
+  // Bandwidth-safe presence: single lightweight fetch on login, live onSnapshot only when directory modal is open
   useEffect(() => {
     if (!firebaseUser?.uid) {
       setPresenceMembers([]);
       return;
     }
+    let cancelled = false;
+    void fetchAllUserPresence().then((rows) => {
+      if (!cancelled && rows.length > 0) {
+        setPresenceMembers(rows);
+        setPresenceTickMs(Date.now());
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser?.uid]);
+
+  useEffect(() => {
+    if (!firebaseUser?.uid || !membersModal.open) return;
     const unsub = subscribeUserPresence((rows) => {
       setPresenceMembers(rows);
       setPresenceTickMs(Date.now());
     });
-    const tick = window.setInterval(() => setPresenceTickMs(Date.now()), 30000);
+    const tick = window.setInterval(() => setPresenceTickMs(Date.now()), 60000);
     return () => {
       unsub();
       window.clearInterval(tick);
     };
-  }, [firebaseUser?.uid]);
+  }, [firebaseUser?.uid, membersModal.open]);
 
   useEffect(() => {
     if (!life || !firebaseUser?.uid) return;
@@ -1035,25 +1083,25 @@ export default function App() {
       )
     );
 
-    if (
-      isLeaderboardAllowedForStage(life.currentStageId, life.isMinorProtected) &&
-      firebaseUser.emailVerified &&
-      life.leaderboardOptIn
-    ) {
-      syncLeaderboardEntry(firebaseUser.uid, true, {
-        displayName: life.learnerName,
-        photoUrl: life.photoUrl,
-        currentStageTitle: stageObj.title,
-        stageOrder: stageObj.order,
-        totalHours: hours,
-        juriesPassed: life.passedJuryStageIds.length,
-        weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
-        lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
-        meritScore,
-      }).catch(() => {});
-    }
-
     const timer = window.setTimeout(async () => {
+      if (
+        isLeaderboardAllowedForStage(life.currentStageId, life.isMinorProtected) &&
+        firebaseUser.emailVerified &&
+        life.leaderboardOptIn
+      ) {
+        syncLeaderboardEntry(firebaseUser.uid, true, {
+          displayName: life.learnerName,
+          photoUrl: life.photoUrl,
+          currentStageTitle: stageObj.title,
+          stageOrder: stageObj.order,
+          totalHours: hours,
+          juriesPassed: life.passedJuryStageIds.length,
+          weeklyQuizzesPassed: life.weeklyQuizzesCompleted || 0,
+          lastMilestone: life.journal[0]?.text?.slice(0, 180) || '',
+          meritScore,
+        }).catch(() => {});
+      }
+
       try {
         const token = await requestFreshIdToken(false);
         if (!token) return;
@@ -1112,7 +1160,7 @@ export default function App() {
           }),
         });
       } catch {}
-    }, 1500);
+    }, 4000);
     return () => window.clearTimeout(timer);
   }, [
     firebaseUser?.uid,
@@ -1648,7 +1696,7 @@ export default function App() {
   if (authInitializing) {
     return (
       <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#0B111B] flex items-center justify-center p-6">
-        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl px-8 py-6 text-center space-y-3 shadow-sm">
+        <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl px-8 py-6 text-center space-y-3 shadow-sm max-w-sm w-full">
           <BrandLogo sizeClass="w-16 h-16 mx-auto" />
           <div className="text-sm font-bold text-[#0F4C81] dark:text-[#38BDF8]">
             Académie AEHS
@@ -1656,6 +1704,29 @@ export default function App() {
           <p className="text-xs text-[#475467] dark:text-[#94A3B8]">
             Chargement de l’Atelier AEHS...
           </p>
+          {authTakingLong && (
+            <div className="pt-3 border-t border-[#E2E6EC] dark:border-[#1F2A3C] space-y-2">
+              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                La connexion prend plus de temps que prévu.
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer"
+                >
+                  Actualiser
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthInitializing(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#0F4C81] hover:bg-[#0B3B66] dark:bg-[#38BDF8] dark:text-[#0B111B] text-xs font-semibold text-white cursor-pointer"
+                >
+                  Continuer
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1700,7 +1771,7 @@ export default function App() {
         <React.Suspense fallback={null}>
           <PrivacyConsentBanner />
         </React.Suspense>
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du portail d’administration..." />}>
+        <SafeLazyBoundary label="Chargement du portail d’administration...">
           <AdminCentralPortal
             isAuthenticated={Boolean(firebaseUser)}
             userEmail={firebaseUser?.email || ''}
@@ -1735,16 +1806,19 @@ export default function App() {
               setIsAdminDashboardOpen(false);
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
         {serverEntitlements.canAccessAdminDashboard && isAdminDashboardOpen && (
-          <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau économique..." />}>
+          <SafeLazyBoundary
+            label="Chargement du tableau économique..."
+            onDismiss={() => setIsAdminDashboardOpen(false)}
+          >
             <AdminEconomyDashboard
               isOpen={isAdminDashboardOpen}
               onClose={() => setIsAdminDashboardOpen(false)}
               entitlements={serverEntitlements}
               onRequestIdToken={requestFreshIdToken}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         )}
       </>
     );
@@ -1761,7 +1835,7 @@ export default function App() {
         <SecurityShield />
         <OfflineIndicator />
         <div key="landing" className="aehs-view-enter">
-          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’accueil AEHS..." />}>
+          <SafeLazyBoundary label="Chargement de l’accueil AEHS...">
             <LandingPage
               theme={theme}
               onToggleTheme={handleToggleTheme}
@@ -1779,10 +1853,10 @@ export default function App() {
               authLoading={authLoading}
               authError={authError}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         </div>
         {honorsModal.open && (
-          <React.Suspense fallback={<LoadingSkeleton />}>
+          <SafeLazyBoundary onDismiss={() => setHonorsModal((prev) => ({ ...prev, open: false }))}>
             <HonorsAndVerifyModal
               isOpen={honorsModal.open}
               onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
@@ -1791,16 +1865,16 @@ export default function App() {
               initialPortfolioUsername={honorsModal.portfolioUsername}
               isAuthenticated={false}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         )}
         {aboutModal.open && (
-          <React.Suspense fallback={<LoadingSkeleton />}>
+          <SafeLazyBoundary onDismiss={() => setAboutModal((prev) => ({ ...prev, open: false }))}>
             <AboutAndFeedbackModal
               isOpen={aboutModal.open}
               initialTab={aboutModal.tab}
               onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         )}
       </SpatialModeProvider>
     );
@@ -1817,7 +1891,14 @@ export default function App() {
         <SecurityShield />
         <OfflineIndicator />
         <div key="onboarding" className="aehs-view-enter">
-          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’inscription..." />}>
+          <SafeLazyBoundary
+            label="Chargement de l’inscription..."
+            onDismiss={() => {
+              setAuthIntent(null);
+              authIntentRef.current = null;
+              setViewState('landing');
+            }}
+          >
             <OnboardingScreen
               key={firebaseUser?.uid || 'auth_onboarding'}
               initialName={firebaseUser?.displayName || ''}
@@ -1844,7 +1925,7 @@ export default function App() {
               theme={theme}
               onToggleTheme={handleToggleTheme}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         </div>
       </SpatialModeProvider>
     );
@@ -4222,13 +4303,13 @@ export default function App() {
     switch (plusService) {
       case 'aicoach':
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du coach IA..." />}>
+          <SafeLazyBoundary compact label="Chargement du coach IA...">
             <AiCoachTab
               life={life}
               currentStage={currentStage}
               onRewardCoins={handleRewardCoins}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       case 'labs_sciences':
       case 'labs_langues':
@@ -4244,19 +4325,19 @@ export default function App() {
           labs_groupe: 'groupe_ia',
         };
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des laboratoires..." />}>
+          <SafeLazyBoundary compact label="Chargement des laboratoires...">
             <LabsAndGroupHub
               life={life}
               initialTab={labMap[plusService]}
               onRewardCoins={handleRewardCoins}
               onRequestIdToken={requestFreshIdToken}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       }
       case 'enterprise':
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du simulateur d’entreprise..." />}>
+          <SafeLazyBoundary compact label="Chargement du simulateur d’entreprise...">
             <EnterpriseSimulator
               enterprise={
                 life.enterprise || createEnterpriseFromTemplate('commerce_distrib', life.learnerName)
@@ -4281,11 +4362,11 @@ export default function App() {
               onSwitchEnterprise={handleSwitchEnterprise}
               onUpdateRole={handleUpdateEnterpriseRole}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       case 'integrated_passport':
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement du Passeport AEHS..." />}>
+          <SafeLazyBoundary compact label="Chargement du Passeport AEHS...">
             <IntegratedLearningPassportHub
               life={life}
               currentStage={currentStage}
@@ -4293,7 +4374,7 @@ export default function App() {
               founderUnlimited={founderUnlimited}
               canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       case 'tools_training_center':
       case 'tools_syscohada':
@@ -4327,13 +4408,13 @@ export default function App() {
           tools_metiers: 'metiers',
         };
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des outils professionnels..." />}>
+          <SafeLazyBoundary compact label="Chargement des outils professionnels...">
             <ProfessionalToolsHub
               life={life}
               initialToolTab={toolMap[plusService]}
               founderUnlimited={founderUnlimited}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       }
       case 'career_search':
@@ -4345,7 +4426,7 @@ export default function App() {
           career_cv: 'cv',
         };
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de l’espace carrière..." />}>
+          <SafeLazyBoundary compact label="Chargement de l’espace carrière...">
             <CareerAndJobsHub
               life={life}
               initialTab={careerMap[plusService]}
@@ -4376,22 +4457,22 @@ export default function App() {
                 }
               }}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       }
       case 'republic':
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la République virtuelle..." />}>
+          <SafeLazyBoundary compact label="Chargement de la République virtuelle...">
             <VirtualRepublicHub
               life={life}
               uid={firebaseUser?.uid || 'guest'}
               onRewardCoins={handleRewardCoins}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       case 'workshops':
         return (
-          <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des ateliers pratiques..." />}>
+          <SafeLazyBoundary compact label="Chargement des ateliers pratiques...">
             <InternshipsHub
               life={life}
               learnerName={life.learnerName}
@@ -4414,7 +4495,7 @@ export default function App() {
               onLaunchLiveJury={(cfg) => setLiveJuryConfig(cfg)}
               onOpenEloquence={() => setIsEloquenceOpen(true)}
             />
-          </React.Suspense>
+          </SafeLazyBoundary>
         );
       case 'journal':
         return (
@@ -4685,7 +4766,7 @@ export default function App() {
           )}
 
           <SectionErrorBoundary sectionLabel="Espace d’apprentissage">
-          <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’espace d’apprentissage..." />}>
+          <SafeLazyBoundary label="Chargement de l’espace d’apprentissage...">
           <div key={`${primaryTab}_${activeCourse?.id || ''}_${plusService}`} className="aehs-view-enter">
           {activeCourse ? (
             <ClassroomStudio
@@ -4847,7 +4928,7 @@ export default function App() {
             />
           ) : primaryTab === 'ressources' ? (
             <SectionErrorBoundary sectionLabel="Bibliothèque & Ressources">
-              <React.Suspense fallback={<LoadingSkeleton compact label="Chargement de la bibliothèque..." />}>
+            <SafeLazyBoundary compact label="Chargement de la bibliothèque...">
                 <LibraryAndDocsHub
                   life={life}
                   currentStage={currentStage}
@@ -4860,7 +4941,7 @@ export default function App() {
                   onManualSyncOffline={performOfflineSync}
                   onRequestIdToken={requestFreshIdToken}
                 />
-              </React.Suspense>
+            </SafeLazyBoundary>
             </SectionErrorBoundary>
           ) : primaryTab === 'social' ? (
             <SectionErrorBoundary sectionLabel="Social Media AEHS">
@@ -4970,7 +5051,7 @@ export default function App() {
             />
           )}
           </div>
-          </React.Suspense>
+          </SafeLazyBoundary>
           </SectionErrorBoundary>
         </main>
       </div>
@@ -5043,7 +5124,10 @@ export default function App() {
 
       {/* Profile, CV, LinkedIn, Referrals & Printable AEHS Certificates Modal */}
       {isProfileOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du profil..." />}>
+        <SafeLazyBoundary
+          label="Chargement du profil..."
+          onDismiss={() => setIsProfileOpen(false)}
+        >
           <ProfileModal
             isOpen={isProfileOpen}
             onClose={() => setIsProfileOpen(false)}
@@ -5063,12 +5147,15 @@ export default function App() {
             onUpdateStudyCadence={handleUpdateStudyCadence}
             onRequestIdToken={requestFreshIdToken}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Read-only AEHS Social Media Hub (optional modal fallback) */}
       {isSocialMediaOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de Social Media AEHS..." />}>
+        <SafeLazyBoundary
+          label="Chargement de Social Media AEHS..."
+          onDismiss={() => setIsSocialMediaOpen(false)}
+        >
           <SocialMediaHub
             mode="modal"
             isOpen={isSocialMediaOpen}
@@ -5080,12 +5167,15 @@ export default function App() {
               handleSelectPrimaryTab('defis');
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Weekly Cumulative Brain Reassessment Modal */}
       {isWeeklyQuizOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du bilan hebdomadaire..." />}>
+        <SafeLazyBoundary
+          label="Chargement du bilan hebdomadaire..."
+          onDismiss={() => setIsWeeklyQuizOpen(false)}
+        >
           <WeeklyBrainQuizModal
             isOpen={isWeeklyQuizOpen}
             onClose={() => setIsWeeklyQuizOpen(false)}
@@ -5097,12 +5187,15 @@ export default function App() {
             learnerName={life.learnerName}
             onCompleteWeeklyQuiz={handleCompleteWeeklyQuiz}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Spaced Repetition & Cross-Class Recall Modal (auto-mandatory on J+1 / J+3 / J+7 / J+30) */}
       {isMemoryOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement des révisions SM-2..." />}>
+        <SafeLazyBoundary
+          label="Chargement des révisions SM-2..."
+          onDismiss={() => setIsMemoryOpen(false)}
+        >
           <SpacedRepetitionModal
             isOpen={isMemoryOpen}
             onClose={() => {
@@ -5134,12 +5227,15 @@ export default function App() {
             onMandatoryPass={handleMandatoryPass}
             onRecordReviewResult={handleRecordMemoryReviews}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Eloquence, Parliamentary Debate & Crisis Press Modal */}
       {isEloquenceOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’arène d’éloquence..." />}>
+        <SafeLazyBoundary
+          label="Chargement de l’arène d’éloquence..."
+          onDismiss={() => setIsEloquenceOpen(false)}
+        >
           <EloquenceArenaModal
             isOpen={isEloquenceOpen}
             onClose={() => setIsEloquenceOpen(false)}
@@ -5149,12 +5245,15 @@ export default function App() {
             passedModes={life.eloquencePassedModes || []}
             onPassMode={handlePassEloquenceMode}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Real-Time Cohort Progress, Live Milestones & Attestation Verification Modal */}
       {honorsModal.open && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau d’honneur..." />}>
+        <SafeLazyBoundary
+          label="Chargement du tableau d’honneur..."
+          onDismiss={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
+        >
           <HonorsAndVerifyModal
             isOpen={honorsModal.open}
             onClose={() => setHonorsModal((prev) => ({ ...prev, open: false }))}
@@ -5182,12 +5281,15 @@ export default function App() {
             onToggleLeaderboardOptIn={handleToggleLeaderboardOptIn}
             onPortfolioOptInChange={handlePortfolioOptInChange}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Director AI, Parent/Tutor Analytics, Telemetry & Claims Modal */}
       {isDirectorModalOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau tuteur..." />}>
+        <SafeLazyBoundary
+          label="Chargement du tableau tuteur..."
+          onDismiss={() => setIsDirectorModalOpen(false)}
+        >
           <DirectorAndAnalyticsModal
             isOpen={isDirectorModalOpen}
             onClose={() => setIsDirectorModalOpen(false)}
@@ -5198,12 +5300,15 @@ export default function App() {
             onOpenInitialDiagnostic={() => setIsInitialDiagnosticOpen(true)}
             onRequestIdToken={requestFreshIdToken}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Community Members & Real-Time Online Presence Modal */}
       {membersModal.open && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’annuaire..." />}>
+        <SafeLazyBoundary
+          label="Chargement de l’annuaire..."
+          onDismiss={() => setMembersModal((prev) => ({ ...prev, open: false }))}
+        >
           <MembersDirectoryModal
             isOpen={membersModal.open}
             onClose={() => setMembersModal((prev) => ({ ...prev, open: false }))}
@@ -5221,7 +5326,7 @@ export default function App() {
             }
             onSignInGoogle={() => handleGoogleSignIn('login')}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Accessibility & Inclusion Drawer */}
@@ -5242,7 +5347,10 @@ export default function App() {
 
       {/* Adaptive IQ & Merit Stage Promotion Exam Modal */}
       {nextStage && isExamOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’examen de passage..." />}>
+        <SafeLazyBoundary
+          label="Chargement de l’examen de passage..."
+          onDismiss={() => setIsExamOpen(false)}
+        >
           <StageTransitionExam
             isOpen={isExamOpen}
             onClose={() => setIsExamOpen(false)}
@@ -5319,24 +5427,31 @@ export default function App() {
               }
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Arcade Leaderboard Modal (Arène QPUC) */}
       {arcadeLeaderboard.open && (
-        <React.Suspense fallback={<LoadingSkeleton compact label="Chargement des classements…" />}>
+        <SafeLazyBoundary
+          compact
+          label="Chargement des classements…"
+          onDismiss={() => setArcadeLeaderboard({ open: false })}
+        >
           <ArcadeLeaderboardModal
             isOpen={arcadeLeaderboard.open}
             isMinorProtected={Boolean(life.isMinorProtected)}
             currentUserId={firebaseUser?.uid || null}
             onClose={() => setArcadeLeaderboard({ open: false })}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Live Spoken AI Jury Modal (mandatory for ALL stages + read-only archive after pass) */}
       {liveJuryConfig && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du jury oral..." />}>
+        <SafeLazyBoundary
+          label="Chargement du jury oral..."
+          onDismiss={() => setLiveJuryConfig(null)}
+        >
           <LiveJuryModal
             isOpen={Boolean(liveJuryConfig)}
             onClose={() => setLiveJuryConfig(null)}
@@ -5367,12 +5482,15 @@ export default function App() {
               void handleRecordStagePenalty(stageId, type, pointsPenalty, energyPenalty, reason);
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Curriculum Compliance & Retroactive Upgrade Audit Modal */}
       {isAuditModalOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de l’audit..." />}>
+        <SafeLazyBoundary
+          label="Chargement de l’audit..."
+          onDismiss={() => setIsAuditModalOpen(false)}
+        >
           <CurriculumAuditModal
             isOpen={isAuditModalOpen}
             onClose={() => setIsAuditModalOpen(false)}
@@ -5384,12 +5502,18 @@ export default function App() {
             onOpenSession={handleOpenAuditSession}
             founderUnlimited={founderUnlimited}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Initial / Promotion Entry Diagnostic IQ Modal (mandatory on promotion) */}
       {isInitialDiagnosticOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du diagnostic initial..." />}>
+        <SafeLazyBoundary
+          label="Chargement du diagnostic initial..."
+          onDismiss={() => {
+            setDiagnosticDismissedSession(true);
+            setIsInitialDiagnosticOpen(false);
+          }}
+        >
           <InitialDiagnosticModal
             isOpen={isInitialDiagnosticOpen}
             learnerName={life.learnerName}
@@ -5410,46 +5534,63 @@ export default function App() {
               setIsInitialDiagnosticOpen(false);
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Server-Gated Economic, Compliance & Fraud Admin Dashboard */}
       {serverEntitlements.canAccessAdminDashboard && isAdminDashboardOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du tableau économique..." />}>
+        <SafeLazyBoundary
+          label="Chargement du tableau économique..."
+          onDismiss={() => setIsAdminDashboardOpen(false)}
+        >
           <AdminEconomyDashboard
             isOpen={isAdminDashboardOpen}
             onClose={() => setIsAdminDashboardOpen(false)}
             entitlements={serverEntitlements}
             onRequestIdToken={requestFreshIdToken}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Multimodal Gemini Vision Modal for notebooks, math calculations & SYSCOHADA balance sheets */}
       {isVisionModalOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du scanner..." />}>
+        <SafeLazyBoundary
+          label="Chargement du scanner..."
+          onDismiss={() => setIsVisionModalOpen(false)}
+        >
           <AiVisionUploadModal
             onClose={() => setIsVisionModalOpen(false)}
             learnerName={life.learnerName}
             stageTitle={currentStage.title}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* Synchronized Coworking Pomodoro Study Rooms, Peer Learning & Wiki */}
       {isCoworkingModalOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement du salon coworking..." />}>
+        <SafeLazyBoundary
+          label="Chargement du salon coworking..."
+          onDismiss={() => setIsCoworkingModalOpen(false)}
+        >
           <VirtualStudyCoworkingModal
             life={life}
             onClose={() => setIsCoworkingModalOpen(false)}
             onRewardCoins={(amount, reason) => void handleRewardCoins(amount, reason)}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* 5-Step Interactive Guided Tour Modal */}
       {isGuidedTourOpen && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement de la visite guidée..." />}>
+        <SafeLazyBoundary
+          label="Chargement de la visite guidée..."
+          onDismiss={() => {
+            setIsGuidedTourOpen(false);
+            try {
+              localStorage.setItem(GUIDED_TOUR_DONE_KEY, '1');
+            } catch {}
+          }}
+        >
           <InteractiveTourModal
             isOpen={isGuidedTourOpen}
             learnerName={life.learnerName}
@@ -5467,19 +5608,22 @@ export default function App() {
               executeServiceAction(action);
             }}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
 
       {/* About, Public Changelog & In-App Feedback Modal */}
       {aboutModal.open && (
-        <React.Suspense fallback={<LoadingSkeleton label="Chargement..." />}>
+        <SafeLazyBoundary
+          label="Chargement..."
+          onDismiss={() => setAboutModal((prev) => ({ ...prev, open: false }))}
+        >
           <AboutAndFeedbackModal
             isOpen={aboutModal.open}
             initialTab={aboutModal.tab}
             currentStageId={currentStage.id}
             onClose={() => setAboutModal((prev) => ({ ...prev, open: false }))}
           />
-        </React.Suspense>
+        </SafeLazyBoundary>
       )}
     </div>
     </SpatialModeProvider>

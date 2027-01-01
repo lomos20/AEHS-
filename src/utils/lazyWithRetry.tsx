@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 
 const RELOAD_STORAGE_KEY = 'aehs_chunk_reload_at';
 const RELOAD_COOLDOWN_MS = 30_000;
@@ -42,42 +42,70 @@ function trySingleAutoReload(): boolean {
   }
 }
 
+const CHUNK_TIMEOUT_MS = 12_000;
+
+function withChunkTimeout<T>(promise: Promise<T>, timeoutMs = CHUNK_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`ChunkLoadError: timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * Wraps dynamic imports so transient network / Vite dev-server / Cloud Run glitches
- * automatically retry before failing, and remounting via SectionErrorBoundary creates
- * a fresh React.lazy instance instead of re-throwing a cached rejection.
+ * automatically retry before failing.
+ *
+ * IMPORTANT (React 19): The React.lazy instance MUST live outside render/useMemo!
+ * Creating React.lazy inside useMemo causes an infinite Suspense loop in React 19
+ * because hooks from an uncommitted suspended render are discarded on retry,
+ * creating a brand-new pending lazy component every time the previous promise resolves.
+ * We only replace `currentLazy` inside the terminal error path so ErrorBoundary retries
+ * trigger a fresh attempt without ever looping on success.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
 ): React.FC<React.ComponentProps<T>> {
-  const LazyRetryWrapper: React.FC<React.ComponentProps<T>> = (props) => {
-    const LazyComponent = useMemo(
-      () =>
-        React.lazy(async () => {
-          const delays = [0, 350, 900];
-          let lastError: unknown;
-          for (let i = 0; i < delays.length; i += 1) {
-            if (delays[i] > 0) {
-              await wait(delays[i]);
-            }
-            try {
-              return await factory();
-            } catch (err) {
-              lastError = err;
-              if (!isChunkLoadError(err) && i >= 1) {
-                throw err;
-              }
-            }
+  const createLazyInstance = () =>
+    React.lazy(async () => {
+      const delays = [0, 350, 900];
+      let lastError: unknown;
+      for (let i = 0; i < delays.length; i += 1) {
+        if (delays[i] > 0) {
+          await wait(delays[i]);
+        }
+        try {
+          return await withChunkTimeout(factory());
+        } catch (err) {
+          lastError = err;
+          if (!isChunkLoadError(err) && i >= 1) {
+            break;
           }
-          if (isChunkLoadError(lastError) && trySingleAutoReload()) {
-            return await new Promise<{ default: T }>(() => {});
-          }
-          throw lastError;
-        }),
-      []
-    ) as unknown as React.ComponentType<React.ComponentProps<T>>;
+        }
+      }
+      if (isChunkLoadError(lastError) && trySingleAutoReload()) {
+        await wait(1500);
+      }
+      // Reset so a subsequent retry triggered by ErrorBoundary gets a fresh lazy instance
+      currentLazy = createLazyInstance();
+      throw lastError;
+    });
 
+  let currentLazy = createLazyInstance();
+
+  const LazyRetryWrapper: React.FC<React.ComponentProps<T>> = (props) => {
+    const LazyComponent = currentLazy as unknown as React.ComponentType<React.ComponentProps<T>>;
     return <LazyComponent {...props} />;
   };
 

@@ -134,8 +134,9 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await withReadTimeout(getDocFromServer(doc(db, 'test', 'connection')), 4000, 'test_connection');
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
@@ -487,16 +488,39 @@ function sanitizeWeeklyHistory(raw: unknown): WeeklyQuizResultItem[] {
 
 export const AEHS_SCRATCH_VERSION = 'scratch_2026_v3';
 
+function withReadTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`timeout:${label}`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export async function loadCloudLife(uid: string): Promise<VirtualLifeState | null> {
   const profilePath = `users/${uid}`;
   try {
     let snap;
     try {
-      snap = await getDocFromServer(doc(db, 'users', uid));
+      snap = await withReadTimeout(getDocFromServer(doc(db, 'users', uid)), 6000, 'server_profile');
     } catch (serverErr) {
       const msg = serverErr instanceof Error ? serverErr.message : String(serverErr);
-      if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
-        snap = await getDoc(doc(db, 'users', uid));
+      if (
+        msg.includes('offline') ||
+        msg.includes('unavailable') ||
+        msg.includes('network') ||
+        msg.includes('timeout:')
+      ) {
+        snap = await withReadTimeout(getDoc(doc(db, 'users', uid)), 4000, 'cached_profile');
       } else {
         throw serverErr;
       }
@@ -596,42 +620,40 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
         : 'standard';
 
     if (needsBackfill) {
-      try {
-        await updateDoc(
-          doc(db, 'users', uid),
-          stripUndefinedDeep({
-            bio: typeof data.bio === 'string' ? data.bio.slice(0, 400) : '',
-            photoUrl: sanitizePhotoUrl(data.photoUrl),
-            headline: cleanHeadline,
-            location: cleanLocation,
-            linkedinUrl: cleanLinkedin,
-            themePreference: cleanTheme,
-            chosenOption: typeof data.chosenOption === 'string' ? data.chosenOption.slice(0, 80) : '',
-            careerTrack: sanitizeCareerTrack(data.careerTrack),
-            completedPracticeIds: Array.isArray(data.completedPracticeIds)
-              ? data.completedPracticeIds.slice(0, 400)
-              : [],
-            passedJuryStageIds: Array.isArray(data.passedJuryStageIds)
-              ? data.passedJuryStageIds.slice(0, 20)
-              : [],
-            completedTutorialStepIds: cleanTutorialSteps,
-            completedPrepTrainingIds: cleanPrepTrainingIds,
-            wealthMilestonesCompleted: cleanWealthMilestones,
-            memoryReviews: cleanMemory,
-            enterprise: cleanEnterprise,
-            activeEnterpriseId: cleanActiveEntId,
-            enterprisePortfolio: cleanPortfolio,
-            leaderboardOptIn: cleanIsMinor ? false : cleanOptIn,
-            eloquencePassedModes: cleanEloquence,
-            lastWeeklyQuizAt: cleanLastWeekly,
-            weeklyQuizzesCompleted: cleanWeeklyCount,
-            weeklyQuizHistory: cleanWeeklyHistory,
-            updatedAt: serverTimestamp(),
-          })
-        );
-      } catch (bfErr) {
+      void updateDoc(
+        doc(db, 'users', uid),
+        stripUndefinedDeep({
+          bio: typeof data.bio === 'string' ? data.bio.slice(0, 400) : '',
+          photoUrl: sanitizePhotoUrl(data.photoUrl),
+          headline: cleanHeadline,
+          location: cleanLocation,
+          linkedinUrl: cleanLinkedin,
+          themePreference: cleanTheme,
+          chosenOption: typeof data.chosenOption === 'string' ? data.chosenOption.slice(0, 80) : '',
+          careerTrack: sanitizeCareerTrack(data.careerTrack),
+          completedPracticeIds: Array.isArray(data.completedPracticeIds)
+            ? data.completedPracticeIds.slice(0, 400)
+            : [],
+          passedJuryStageIds: Array.isArray(data.passedJuryStageIds)
+            ? data.passedJuryStageIds.slice(0, 20)
+            : [],
+          completedTutorialStepIds: cleanTutorialSteps,
+          completedPrepTrainingIds: cleanPrepTrainingIds,
+          wealthMilestonesCompleted: cleanWealthMilestones,
+          memoryReviews: cleanMemory,
+          enterprise: cleanEnterprise,
+          activeEnterpriseId: cleanActiveEntId,
+          enterprisePortfolio: cleanPortfolio,
+          leaderboardOptIn: cleanIsMinor ? false : cleanOptIn,
+          eloquencePassedModes: cleanEloquence,
+          lastWeeklyQuizAt: cleanLastWeekly,
+          weeklyQuizzesCompleted: cleanWeeklyCount,
+          weeklyQuizHistory: cleanWeeklyHistory,
+          updatedAt: serverTimestamp(),
+        })
+      ).catch((bfErr) => {
         console.warn('Backfill profile warning (non-blocking):', bfErr);
-      }
+      });
     }
 
     const journalPath = `users/${uid}/journal`;
@@ -642,7 +664,7 @@ export async function loadCloudLife(uid: string): Promise<VirtualLifeState | nul
         where('uid', '==', uid),
         limit(50)
       );
-      const journalSnap = await getDocs(q);
+      const journalSnap = await withReadTimeout(getDocs(q), 4000, 'journal');
       const withMs = journalSnap.docs.map((d) => {
         const jd = d.data();
         const ts = jd.createdAt as Timestamp | undefined;
@@ -816,9 +838,9 @@ export async function createCloudLife(
   try {
     let existingSnap;
     try {
-      existingSnap = await getDocFromServer(doc(db, 'users', uid));
+      existingSnap = await withReadTimeout(getDocFromServer(doc(db, 'users', uid)), 5000, 'create_check');
     } catch {
-      existingSnap = await getDoc(doc(db, 'users', uid));
+      existingSnap = await withReadTimeout(getDoc(doc(db, 'users', uid)), 3500, 'create_check_cache');
     }
     if (existingSnap.exists()) {
       return 'already_exists';
