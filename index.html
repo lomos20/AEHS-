@@ -69,25 +69,27 @@
         }
       });
     </script>
+    <script>
+      (function () {
+        try {
+          window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__aehsDeferredInstallPrompt = e;
+            window.dispatchEvent(new CustomEvent('aehs-install-prompt-ready'));
+          });
+          window.addEventListener('appinstalled', function () {
+            window.__aehsDeferredInstallPrompt = null;
+            window.dispatchEvent(new CustomEvent('aehs-app-installed'));
+          });
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    />
-    <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
     />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
     <script>
       (function () {
         try {

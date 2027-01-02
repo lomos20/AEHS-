@@ -93,7 +93,13 @@ export const ProtectedTextCanvas: React.FC<ProtectedTextCanvasProps> = ({
     const onResize = () => draw(false);
     window.addEventListener('resize', onResize);
 
-    const observer = new MutationObserver(() => draw(false));
+    let lastDark = document.documentElement.classList.contains('dark');
+    const observer = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains('dark');
+      if (nextDark === lastDark) return;
+      lastDark = nextDark;
+      draw(false);
+    });
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],

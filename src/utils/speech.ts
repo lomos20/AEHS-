@@ -14,7 +14,9 @@ export function isSpeechRecognitionSupported(): boolean {
 export function stopSpeech(): void {
   if (!isSpeechSupported()) return;
   try {
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
   } catch {}
 }
 

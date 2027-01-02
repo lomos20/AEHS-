@@ -450,11 +450,11 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-black">
-      {/* Dynamic Ambient Background Glows */}
+      {/* Static Ambient Background Layer (no blur-3xl / animate-pulse flicker) */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
-        <div className="absolute -bottom-40 left-1/3 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse delay-2000" />
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-cyan-500/[0.04] rounded-full" />
+        <div className="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/[0.04] rounded-full" />
+        <div className="absolute -bottom-40 left-1/3 w-96 h-96 bg-indigo-500/[0.04] rounded-full" />
       </div>
 
       {/* Top Navigation / Command Center Bar */}

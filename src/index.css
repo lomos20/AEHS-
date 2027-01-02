@@ -35,10 +35,10 @@ html.dark {
 
 @layer base {
   html {
-    scrollbar-gutter: stable;
+    background-color: var(--atelier-bg);
   }
 
-  html, body {
+  body {
     font-family: var(--font-sans);
     background-color: var(--atelier-bg);
     color: var(--atelier-ink);

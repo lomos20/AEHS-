@@ -365,7 +365,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </div>
           <div className="h-1.5 bg-[#E2E6EC] dark:bg-[#1F2A3C] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-full transition-all"
+              className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-full transition-colors"
               style={{ width: `${Math.min(100, Math.max(4, stageProgressPct))}%` }}
             />
           </div>

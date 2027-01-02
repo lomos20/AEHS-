@@ -452,8 +452,13 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
-      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isMandatory ? `Défi Obligatoire ${mandatoryState?.cycleLabel || 'J+1'}` : 'Révision espacée AEHS'}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4"
+    >
+      <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92dvh] overflow-hidden flex flex-col shadow-xl">
         <div
           className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${
             isMandatory
@@ -558,7 +563,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                     </div>
                     <ul className="list-disc list-inside text-[#0F172A] dark:text-[#F1F5F9]">
                       {mandatoryState.failedCourseNames.map((name, i) => (
-                        <li key={i}>{name}</li>
+                        <li key={`fc_${name}_${i}`}>{name}</li>
                       ))}
                     </ul>
                   </div>
@@ -569,7 +574,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
                     <div className="font-bold">Conséquences progressives appliquées :</div>
                     <ul className="space-y-1 text-[11px]">
                       {mandatoryState.consequencesLog.slice(0, 4).map((line, idx) => (
-                        <li key={idx}>• {line}</li>
+                        <li key={`cl_${idx}_${line.slice(0, 18)}`}>• {line}</li>
                       ))}
                     </ul>
                   </div>

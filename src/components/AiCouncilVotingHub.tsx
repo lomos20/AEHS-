@@ -256,7 +256,7 @@ export const AiCouncilVotingHub: React.FC = () => {
 
         {/* Live Simulation Terminal */}
         {isSimulatingDebate && (
-          <div className="bg-slate-900 text-emerald-400 p-4 rounded-xl font-mono text-xs space-y-2 border border-emerald-500/30 animate-pulse">
+          <div className="bg-slate-900 text-emerald-400 p-4 rounded-xl font-mono text-xs space-y-2 border border-emerald-500/30">
             <div className="text-slate-400 font-bold border-b border-slate-800 pb-1 flex items-center justify-between">
               <span>[ CONSEIL DES 20 AGENTS IA EN COURS DE DÉBAT ]</span>
               <span className="animate-spin">⠋</span>

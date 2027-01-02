@@ -546,7 +546,6 @@ export default function App() {
     initialSearch: '',
   });
   const [presenceMembers, setPresenceMembers] = useState<UserPresenceRecord[]>([]);
-  const [presenceTickMs, setPresenceTickMs] = useState<number>(() => Date.now());
   const [auditTargetSessionIdx, setAuditTargetSessionIdx] = useState<number | undefined>(undefined);
   const [liveJuryConfig, setLiveJuryConfig] = useState<LiveJuryLaunchConfig | null>(null);
   const [isInitialDiagnosticOpen, setIsInitialDiagnosticOpen] = useState(false);
@@ -1057,7 +1056,6 @@ export default function App() {
     void fetchAllUserPresence().then((rows) => {
       if (!cancelled && rows.length > 0) {
         setPresenceMembers(rows);
-        setPresenceTickMs(Date.now());
       }
     });
     return () => {
@@ -1069,12 +1067,9 @@ export default function App() {
     if (!firebaseUser?.uid || !membersModal.open) return;
     const unsub = subscribeUserPresence((rows) => {
       setPresenceMembers(rows);
-      setPresenceTickMs(Date.now());
     });
-    const tick = window.setInterval(() => setPresenceTickMs(Date.now()), 60000);
     return () => {
       unsub();
-      window.clearInterval(tick);
     };
   }, [firebaseUser?.uid, membersModal.open]);
 
@@ -4750,7 +4745,7 @@ export default function App() {
               }}
               onlineMembersCount={
                 isCloudSynced
-                  ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
+                  ? presenceMembers.filter((m) => isPresenceOnline(m)).length
                   : 0
               }
               onOpenMembers={() => executeServiceAction({ kind: 'modal', modal: 'members' })}

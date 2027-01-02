@@ -6,32 +6,61 @@ interface SecurityShieldProps {
   watermarkIdentity?: string;
 }
 
-function escapeSvgText(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+const WATERMARK_PNG_CACHE = new Map<string, string>();
 
-function buildStaticWatermarkUrl(identity: string, isDark: boolean, strictExam: boolean): string {
-  const safeLabel = escapeSvgText(`AEHS · ${identity.slice(0, 64)} · PROTÉGÉ`);
-  const fill = isDark ? '#F1F5F9' : '#0F172A';
-  const opacity = strictExam ? '0.065' : '0.025';
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="200" viewBox="0 0 380 200">` +
-    `<text x="190" y="104" text-anchor="middle" transform="rotate(-22 190 100)" ` +
-    `font-family="monospace" font-size="11" font-weight="700" letter-spacing="1" ` +
-    `fill="${fill}" fill-opacity="${opacity}">${safeLabel}</text>` +
-    `</svg>`;
-  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+function buildStaticWatermarkPngUrl(
+  identity: string,
+  isDark: boolean,
+  strictExam: boolean
+): string | null {
+  if (typeof document === 'undefined') return null;
+  const label = `AEHS · ${identity.slice(0, 64)} · PROTÉGÉ`;
+  const key = `${isDark ? 'd' : 'l'}|${strictExam ? 's' : 'n'}|${label}`;
+  const cached = WATERMARK_PNG_CACHE.get(key);
+  if (cached) return cached;
+
+  try {
+    const width = 380;
+    const height = 200;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate((-22 * Math.PI) / 180);
+    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isDark
+      ? strictExam
+        ? 'rgba(241, 245, 249, 0.065)'
+        : 'rgba(241, 245, 249, 0.025)'
+      : strictExam
+      ? 'rgba(15, 23, 42, 0.065)'
+      : 'rgba(15, 23, 42, 0.025)';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+
+    const dataUrl = `url("${canvas.toDataURL('image/png')}")`;
+    if (WATERMARK_PNG_CACHE.size > 16) {
+      const oldest = WATERMARK_PNG_CACHE.keys().next().value;
+      if (oldest) WATERMARK_PNG_CACHE.delete(oldest);
+    }
+    WATERMARK_PNG_CACHE.set(key, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Static, non-animated, single-layer security watermark & keyboard/clipboard shield.
- * Uses a tiled CSS background SVG data-URI instead of repeated rotated DOM nodes
- * so scrolling, modals, and iframe compositors never flicker or repaint.
+ * Uses a cached offscreen PNG tile instead of repeated DOM nodes or tiled SVG data-URIs
+ * so Chrome/Blink, scrolling, modals, and iframe compositors never flicker or flash.
  */
 const SecurityShieldImpl: React.FC<SecurityShieldProps> = ({
   strictExamActive = false,
@@ -62,11 +91,16 @@ const SecurityShieldImpl: React.FC<SecurityShieldProps> = ({
 
   const watermarkStyle = useMemo<React.CSSProperties | null>(() => {
     if (!watermarkIdentity) return null;
+    const bgUrl = buildStaticWatermarkPngUrl(watermarkIdentity, isDark, strictExamActive);
+    if (!bgUrl) return null;
     return {
-      backgroundImage: buildStaticWatermarkUrl(watermarkIdentity, isDark, strictExamActive),
+      backgroundImage: bgUrl,
       backgroundRepeat: 'repeat',
       backgroundSize: '380px 200px',
       willChange: 'auto',
+      contain: 'strict',
+      transform: 'translateZ(0)',
+      backfaceVisibility: 'hidden',
     };
   }, [watermarkIdentity, isDark, strictExamActive]);
 

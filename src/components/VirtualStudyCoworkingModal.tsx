@@ -328,7 +328,7 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
               {/* Active Room Selector */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div>
                     <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
                       {activeRoomTitle}
