@@ -8,6 +8,7 @@ interface MobileNavigationProps {
   activeTab: PrimaryTabId;
   onSelectTab: (tab: PrimaryTabId) => void;
   challengesBadgeCount?: number;
+  forceVisible?: boolean;
 }
 
 const TAB_ICONS: Record<PrimaryTabId, React.ComponentType<{ className?: string }>> = {
@@ -23,6 +24,7 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
   activeTab,
   onSelectTab,
   challengesBadgeCount = 0,
+  forceVisible = false,
 }) => {
   const { t, language } = useI18n();
   const localizedTabs = getLocalizedPrimaryTabs(language);
@@ -30,9 +32,11 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
   return (
     <nav
       aria-label={t.navMobileAria}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe pl-safe pr-safe no-print"
+      className={`${
+        forceVisible ? '' : 'md:hidden '
+      }fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-[#111927] border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe pl-safe pr-safe no-print`}
     >
-      <div className="grid grid-cols-6 min-h-16">
+      <div className="grid grid-cols-6 min-h-16 max-w-5xl mx-auto">
         {localizedTabs.map((tab) => {
           const Icon = TAB_ICONS[tab.id];
           const isActive = activeTab === tab.id;

@@ -55,6 +55,7 @@ import {
   saveCloudBookSkill,
   unpublishCloudSkill,
 } from '../utils/studioFirestoreSync';
+import { AdminStudioIntegrityTab } from './AdminStudioIntegrityTab';
 
 interface AdminStudioPanelProps {
   authHeaders: (forceRefresh?: boolean) => Promise<Record<string, string> | null>;
@@ -111,6 +112,7 @@ const SUB_TABS: Array<{ id: StudioSubTab; label: string; Icon: React.FC<{ classN
   { id: 'orchestration', label: 'Orchestration', Icon: GitBranch },
   { id: 'code_review_rules', label: 'Revue & Règles', Icon: FileCode2 },
   { id: 'perf_pages', label: 'Perf & Pages', Icon: Activity },
+  { id: 'integrity_evidence', label: 'Intégrité & Preuves', Icon: ShieldCheck },
 ];
 
 const SEVERITY_STYLES: Record<FindingSeverity, { label: string; text: string; bg: string; border: string }> = {
@@ -1928,6 +1930,8 @@ export const AdminStudioPanel: React.FC<AdminStudioPanelProps> = ({
           )}
         </div>
       )}
+
+      {subTab === 'integrity_evidence' && <AdminStudioIntegrityTab />}
     </div>
   );
 };

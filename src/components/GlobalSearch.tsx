@@ -386,7 +386,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-xs flex items-start justify-center px-3 sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] sm:pt-[9vh] pb-6 overflow-y-auto"
+      className="fixed inset-0 z-[90] bg-slate-950/65 flex items-start justify-center px-3 sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] sm:pt-[9vh] pb-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Recherche globale Académie AEHS"

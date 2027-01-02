@@ -145,7 +145,7 @@ export const CourseNotebookPanel: React.FC<CourseNotebookPanelProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[92] flex justify-end bg-black/45 backdrop-blur-xs"
+      className="fixed inset-0 z-[92] flex justify-end bg-black/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-notebook-title"

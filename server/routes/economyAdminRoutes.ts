@@ -423,10 +423,17 @@ export function createEconomyAdminRouter(): express.Router {
       category: 'illustrative_founder' as const,
       amountAc: asset === 'coins' ? amount : 0,
       xpConverted: asset === 'xp' ? amount : 0,
-      status: 'credited_available' as const,
+      status: (ECONOMY_MODE === 'pre_monetization_frozen'
+        ? 'recorded_frozen'
+        : 'credited_available') as 'recorded_frozen' | 'credited_available',
       idempotencyKey,
       createdAtIso: new Date().toISOString(),
-      note: note ? `${destination} · ${note}` : destination,
+      note:
+        ECONOMY_MODE === 'pre_monetization_frozen'
+          ? `${note ? `${destination} · ${note}` : destination} · Écriture illustrative uniquement (gel pré-monétisation actif)`
+          : note
+          ? `${destination} · ${note}`
+          : destination,
     };
 
     store.economyLedger.unshift(entry);
@@ -1013,7 +1020,7 @@ export function createEconomyAdminRouter(): express.Router {
 
     // P0 : gel absolu 0 AC en mode pre_monetization_frozen — AUCUNE exception fondateur
     const isFrozenMode = ECONOMY_MODE === 'pre_monetization_frozen';
-    const coinsCredited = isFrozenMode ? 0 : !mintingPaused ? 0 : 0;
+    const coinsCredited = 0;
     const illustrativeOnly = founder && isFrozenMode;
     const financialEligible = false;
 

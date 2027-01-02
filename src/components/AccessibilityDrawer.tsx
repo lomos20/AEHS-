@@ -17,8 +17,10 @@ interface AccessibilityDrawerProps {
   onClose: () => void;
   prefs: AccessibilityPrefs;
   theme: ThemePreference;
+  reducedMotion?: boolean;
   currentStage?: AcademicStage;
   onUpdatePrefs: (next: AccessibilityPrefs) => void;
+  onToggleReducedMotion?: () => void;
   onToggleTheme: () => void;
   onManualSyncOffline?: () => Promise<void>;
 }
@@ -28,8 +30,10 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
   onClose,
   prefs,
   theme,
+  reducedMotion = false,
   currentStage,
   onUpdatePrefs,
+  onToggleReducedMotion,
   onToggleTheme,
   onManualSyncOffline,
 }) => {
@@ -147,7 +151,7 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-end bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-end bg-black/60"
     >
       <div className="w-full max-w-md h-screen h-[100dvh] min-h-0 bg-white dark:bg-[#111927] border-l border-[#D9E1EC] dark:border-[#243146] p-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:p-6 sm:pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)] flex flex-col justify-between overflow-y-auto overscroll-contain shadow-2xl">
         <div className="space-y-5">
@@ -291,6 +295,23 @@ export const AccessibilityDrawer: React.FC<AccessibilityDrawerProps> = ({
                 </button>
               ))}
             </div>
+            {onToggleReducedMotion && (
+              <button
+                type="button"
+                aria-pressed={reducedMotion}
+                onClick={onToggleReducedMotion}
+                className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                  reducedMotion
+                    ? 'border-[#0F4C81] dark:border-[#38BDF8] bg-[#EBF3FA] dark:bg-[#162B44] text-[#0F172A] dark:text-[#F1F5F9]'
+                    : 'border-[#D9E1EC] dark:border-[#243146] bg-[#EFF3F8] dark:bg-[#182235] text-[#0F172A] dark:text-[#F1F5F9]'
+                }`}
+              >
+                <span>Réduire les animations (profil continu)</span>
+                <span className="font-bold text-[#0F4C81] dark:text-[#38BDF8]">
+                  {reducedMotion ? t.a11yActive : t.a11yInactive}
+                </span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-2">

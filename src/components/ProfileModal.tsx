@@ -453,7 +453,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const penaltyLog = Array.isArray(life.xpPenaltyLog) ? life.xpPenaltyLog : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 sm:p-4">
       <div
         ref={dialogRef}
         tabIndex={-1}
@@ -480,7 +480,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer backdrop-blur-xs"
+                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
                 aria-label="Fermer le profil"
               >
                 <X className="w-5 h-5" />

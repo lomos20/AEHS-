@@ -19,14 +19,20 @@ export const ProtectedTextCanvas: React.FC<ProtectedTextCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
+  const lastDrawRef = useRef<string>('');
+
   useEffect(() => {
-    const draw = () => {
+    const draw = (force = false) => {
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
 
       const isDark = document.documentElement.classList.contains('dark');
       const width = Math.max(260, container.clientWidth);
+      const signature = `${isDark ? 1 : 0}|${width}|${fontSize}|${text}`;
+      if (!force && lastDrawRef.current === signature) return;
+      lastDrawRef.current = signature;
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
@@ -83,17 +89,18 @@ export const ProtectedTextCanvas: React.FC<ProtectedTextCanvasProps> = ({
       });
     };
 
-    draw();
-    window.addEventListener('resize', draw);
+    draw(true);
+    const onResize = () => draw(false);
+    window.addEventListener('resize', onResize);
 
-    const observer = new MutationObserver(() => draw());
+    const observer = new MutationObserver(() => draw(false));
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
 
     return () => {
-      window.removeEventListener('resize', draw);
+      window.removeEventListener('resize', onResize);
       observer.disconnect();
     };
   }, [text, fontSize]);

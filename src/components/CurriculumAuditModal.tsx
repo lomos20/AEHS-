@@ -109,7 +109,7 @@ export const CurriculumAuditModal: React.FC<CurriculumAuditModalProps> = ({
       : 100;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl animate-fade-in my-8 max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#D9E1EC] dark:border-[#243146] shrink-0">

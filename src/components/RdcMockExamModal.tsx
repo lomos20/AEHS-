@@ -142,7 +142,7 @@ export const RdcMockExamModal: React.FC<RdcMockExamModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-5"
       role="presentation"
     >
       <div

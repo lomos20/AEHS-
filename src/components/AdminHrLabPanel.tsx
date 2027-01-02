@@ -71,7 +71,7 @@ export const AdminHrLabPanel: React.FC<AdminHrLabPanelProps> = ({ authHeaders })
   };
 
   return (
-    <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
+    <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-base font-black text-white flex items-center gap-2">

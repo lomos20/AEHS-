@@ -254,6 +254,7 @@ function computeProgrammedDifficultyTier(params: {
 interface ClassroomStudioProps {
   stage: AcademicStage;
   course: Course;
+  uid?: string;
   learnerName: string;
   learnerAge: number;
   dailyEnergy: number;
@@ -300,6 +301,7 @@ interface ClassroomStudioProps {
 export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
   stage,
   course,
+  uid,
   learnerName,
   learnerAge,
   dailyEnergy,
@@ -649,7 +651,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
   };
 
   const mentorThreadKey = buildChatStorageKey(
-    learnerName || 'guest',
+    uid || learnerName || 'guest',
     `classroom_${course.id}_${activeSession.id}`
   );
   const [messages, setMessages] = useState<
@@ -3577,7 +3579,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                             {currentEx.corePrinciple && (
-                              <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
+                              <div className="bg-white dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
                                 <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#0F4C81] dark:text-[#38BDF8]">
                                   1. Principe fondamental
                                 </div>
@@ -3600,7 +3602,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           </div>
 
                           {currentEx.detailedResolution && (
-                            <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1.5">
+                            <div className="bg-white dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1.5">
                               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#047857] dark:text-[#10B981]">
                                 3. Démonstration pas à pas
                               </div>
@@ -3611,7 +3613,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
                           )}
 
                           {currentEx.trapBreakdown && (
-                            <div className="bg-white/95 dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
+                            <div className="bg-white dark:bg-[#111927] p-3.5 rounded-xl border border-[#E2E6EC] dark:border-[#1F2A3C] space-y-1">
                               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
                                 4. Analyse des pièges
                               </div>
@@ -4911,6 +4913,25 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
               ))}
             </div>
 
+            {messages.some((m) => m.sender === 'user') && (
+              <div className="p-2.5 rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#F7F8FA] dark:bg-[#0B111B] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px]">
+                <span className="text-[#475569] dark:text-[#94A3B8]">
+                  <strong>Vérification de transfert :</strong> expliquez cette notion dans un cas nouveau pour éviter l’illusion de maîtrise.
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuery(
+                      `Voici comment j’appliquerais « ${activeSession.title} » dans une PME réelle : `
+                    )
+                  }
+                  className="px-2.5 py-1 rounded-md border border-[#0F4C81]/40 dark:border-[#38BDF8]/40 text-[#0F4C81] dark:text-[#38BDF8] font-semibold shrink-0 cursor-pointer hover:bg-[#EBF3FA] dark:hover:bg-[#162B44] transition-colors"
+                >
+                  Tester ma compréhension
+                </button>
+              </div>
+            )}
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -4948,7 +4969,7 @@ export const ClassroomStudio: React.FC<ClassroomStudioProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/65 p-4"
             onClick={() => setSelectedSpiralStep(null)}
             role="dialog"
             aria-modal="true"

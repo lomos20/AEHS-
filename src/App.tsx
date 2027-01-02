@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User } from 'firebase/auth';
 import {
+  applyInterfacePreferencesToDom,
+  loadInterfaceProfile,
+  mapFontScaleToTextScale,
+  mapTextScaleToFontScale,
+  mergeInterfaceProfiles,
+  saveInterfaceProfileLocal,
+  type StoredInterfaceProfile,
+} from './utils/interfacePreferences';
+import {
   ACADEMIC_STAGES,
   Course,
 } from './data/curriculumData';
@@ -541,7 +550,6 @@ export default function App() {
   const [auditTargetSessionIdx, setAuditTargetSessionIdx] = useState<number | undefined>(undefined);
   const [liveJuryConfig, setLiveJuryConfig] = useState<LiveJuryLaunchConfig | null>(null);
   const [isInitialDiagnosticOpen, setIsInitialDiagnosticOpen] = useState(false);
-  const [diagnosticDismissedSession, setDiagnosticDismissedSession] = useState(false);
   const [isMandatoryRevisionMode, setIsMandatoryRevisionMode] = useState(false);
   const [newlyUnlockedNotice, setNewlyUnlockedNotice] = useState<NewlyUnlockedOpportunity | null>(null);
   const [isVisionModalOpen, setIsVisionModalOpen] = useState(false);
@@ -570,9 +578,9 @@ export default function App() {
     isMemoryOpen,
   ]);
 
-  // Auto-open mandatory Entry Diagnostic IQ test when promoted to a new stage
+  // Auto-open mandatory Entry Diagnostic test when promoted to a new stage
   useEffect(() => {
-    if (viewState !== 'app' || !life || diagnosticDismissedSession) return;
+    if (viewState !== 'app' || !life) return;
     const pendingStageId = life.progressionRecords?.pendingEntryDiagnosticStageId;
     if (pendingStageId && pendingStageId === life.currentStageId && !isInitialDiagnosticOpen) {
       setIsInitialDiagnosticOpen(true);
@@ -582,7 +590,6 @@ export default function App() {
     life?.currentStageId,
     life?.progressionRecords?.pendingEntryDiagnosticStageId,
     isInitialDiagnosticOpen,
-    diagnosticDismissedSession,
   ]);
 
   // Automatically generate weekly progress report on new ISO week (no manual launch needed)
@@ -962,21 +969,37 @@ export default function App() {
     } catch {}
   }, [life, firebaseUser?.uid]);
 
-  // Apply accessibility classes globally
+  // Apply unified accessibility & interface continuity preferences globally (single source of truth)
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     const prefs = life?.accessibilityPrefs;
+    const uidKey = firebaseUser?.uid || 'guest';
+    const localProfile = loadInterfaceProfile(uidKey);
+    const mergedProfile = mergeInterfaceProfiles(localProfile, life?.interfaceProfile);
+    if (
+      !life?.interfaceProfile &&
+      prefs?.fontScale &&
+      mergedProfile.current.textScale !== mapFontScaleToTextScale(prefs.fontScale)
+    ) {
+      mergedProfile.current = {
+        ...mergedProfile.current,
+        textScale: mapFontScaleToTextScale(prefs.fontScale),
+      };
+    }
+    applyInterfacePreferencesToDom(mergedProfile.current);
     root.classList.toggle('aehs-dyslexia', Boolean(prefs?.dyslexiaMode));
     root.classList.toggle('aehs-colorblind', Boolean(prefs?.colorblindMode));
     root.classList.toggle('aehs-low-data', Boolean(prefs?.lowDataMode));
-    root.classList.toggle('aehs-font-large', prefs?.fontScale === 'large');
-    root.classList.toggle('aehs-font-xlarge', prefs?.fontScale === 'xlarge');
+    root.classList.toggle('aehs-font-large', mergedProfile.current.textScale === 'large');
+    root.classList.toggle('aehs-font-xlarge', mergedProfile.current.textScale === 'extra-large');
   }, [
+    firebaseUser?.uid,
     life?.accessibilityPrefs?.dyslexiaMode,
     life?.accessibilityPrefs?.colorblindMode,
     life?.accessibilityPrefs?.lowDataMode,
     life?.accessibilityPrefs?.fontScale,
+    life?.interfaceProfile?.updatedAt,
   ]);
 
   // Real-Time User Presence Heartbeat (active / connected / disconnection duration)
@@ -1181,13 +1204,12 @@ export default function App() {
     life?.journal[0]?.id,
   ]);
 
-  // Auto-launch initial 15-question positioning test on first entry after onboarding
+  // Auto-launch mandatory initial positioning test on first entry after onboarding (cannot be skipped)
   useEffect(() => {
     if (
       viewState === 'app' &&
       life &&
       !life.initialDiagnosticDone &&
-      !diagnosticDismissedSession &&
       !honorsModal.open
     ) {
       setIsInitialDiagnosticOpen(true);
@@ -1195,7 +1217,6 @@ export default function App() {
   }, [
     viewState,
     life?.initialDiagnosticDone,
-    diagnosticDismissedSession,
     honorsModal.open,
   ]);
 
@@ -3803,8 +3824,62 @@ export default function App() {
   };
 
   const handleUpdateAccessibility = async (prefs: AccessibilityPrefs) => {
-    setLife({ ...life, accessibilityPrefs: prefs });
-    await safeCloudUpdate({ accessibilityPrefs: prefs });
+    const uidKey = firebaseUser?.uid || 'guest';
+    const existing = mergeInterfaceProfiles(loadInterfaceProfile(uidKey), life.interfaceProfile);
+    const nextTextScale = mapFontScaleToTextScale(prefs.fontScale);
+    const shouldBumpProfile = existing.current.textScale !== nextTextScale;
+    const nextProfile: StoredInterfaceProfile = shouldBumpProfile
+      ? saveInterfaceProfileLocal(
+          {
+            previous: existing.current,
+            current: { ...existing.current, textScale: nextTextScale, profileVersion: 1 },
+            updatedAt: Date.now(),
+          },
+          uidKey
+        )
+      : existing;
+    setLife({
+      ...life,
+      accessibilityPrefs: prefs,
+      interfaceProfile: nextProfile,
+    });
+    await safeCloudUpdate({
+      accessibilityPrefs: prefs,
+      ...(shouldBumpProfile ? { interfaceProfile: nextProfile } : {}),
+    });
+  };
+
+  const handleUpdateInterfaceProfile = async (nextProfile: StoredInterfaceProfile) => {
+    const uidKey = firebaseUser?.uid || 'guest';
+    const saved = saveInterfaceProfileLocal(nextProfile, uidKey);
+    const baseA11y = life.accessibilityPrefs || defaultAccessibilityPrefs();
+    const nextFontScale = mapTextScaleToFontScale(saved.current.textScale);
+    const nextA11y: AccessibilityPrefs =
+      baseA11y.fontScale === nextFontScale ? baseA11y : { ...baseA11y, fontScale: nextFontScale };
+    setLife({
+      ...life,
+      interfaceProfile: saved,
+      accessibilityPrefs: nextA11y,
+    });
+    await safeCloudUpdate({
+      interfaceProfile: saved,
+      ...(baseA11y.fontScale !== nextFontScale ? { accessibilityPrefs: nextA11y } : {}),
+    });
+  };
+
+  const handleToggleReducedMotion = async () => {
+    const uidKey = firebaseUser?.uid || 'guest';
+    const existing = mergeInterfaceProfiles(loadInterfaceProfile(uidKey), life.interfaceProfile);
+    const nextProfile: StoredInterfaceProfile = {
+      previous: existing.current,
+      current: {
+        ...existing.current,
+        reducedMotion: !existing.current.reducedMotion,
+        profileVersion: 1,
+      },
+      updatedAt: Date.now(),
+    };
+    await handleUpdateInterfaceProfile(nextProfile);
   };
 
   const handleApplyDirectorUpdate = async (profile: CognitiveProfile, track: LearningTrack) => {
@@ -3855,7 +3930,7 @@ export default function App() {
       stageTitle: currentStage.title,
       text: `Test QI de positionnement (${currentStage.title}) validé : ${result.correctCount}/${result.totalCount} (${result.scorePct}%) · Parcours ${trackLabels[result.recommendedTrack]}.`,
     };
-    setLife({
+    const nextLife: VirtualLifeState = {
       ...life,
       initialDiagnosticDone: true,
       initialDiagnosticScore: result.scorePct,
@@ -3864,7 +3939,13 @@ export default function App() {
       aehsCoins: nextCoins,
       progressionRecords: nextMeta,
       journal: [journalEntry, ...life.journal],
-    });
+    };
+    if (firebaseUser?.uid) {
+      try {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}${firebaseUser.uid}`, JSON.stringify(nextLife));
+      } catch {}
+    }
+    setLife(nextLife);
     setIsInitialDiagnosticOpen(false);
     await safeCloudUpdate(
       {
@@ -4373,6 +4454,7 @@ export default function App() {
               uid={firebaseUser?.uid || 'guest'}
               founderUnlimited={founderUnlimited}
               canAccessAdminDashboard={serverEntitlements.canAccessAdminDashboard}
+              onUpdateInterfaceProfile={handleUpdateInterfaceProfile}
             />
           </SafeLazyBoundary>
         );
@@ -4540,7 +4622,9 @@ export default function App() {
   };
 
   const isSpatialReducedMotion =
-    systemPrefersReducedMotion || Boolean(life.accessibilityPrefs?.lowDataMode);
+    systemPrefersReducedMotion ||
+    Boolean(life.accessibilityPrefs?.lowDataMode) ||
+    Boolean(life.interfaceProfile?.current?.reducedMotion);
 
   return (
     <SpatialModeProvider
@@ -4549,7 +4633,7 @@ export default function App() {
         reducedMotion: isSpatialReducedMotion,
       }}
     >
-    <div className="min-h-dvh bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
+    <div className="min-h-dvh overflow-x-clip bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col">
       <div className="flex flex-col flex-1 min-w-0">
       <a
         href="#main-content"
@@ -4629,55 +4713,61 @@ export default function App() {
 
       <div className="flex-1 flex min-w-0">
         {/* Atelier Campus Sidebar Rail */}
-        <SafeLazyBoundary
-          compact
-          label="Chargement de la navigation latérale..."
-          fallback={
-            <aside
-              aria-hidden="true"
-              className="hidden md:flex md:flex-col md:w-20 lg:w-[264px] shrink-0 bg-white dark:bg-[#111927] border-r border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-15 h-[calc(100vh-3.75rem)] p-3.5"
-            >
-              <div className="space-y-4 motion-safe:animate-pulse">
-                <div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" />
-                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
-                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
-                <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
-              </div>
-            </aside>
-          }
-        >
-          <DesktopSidebar
-            activeTab={primaryTab}
-            onSelectTab={handleSelectPrimaryTab}
-            onSelectAction={executeServiceAction}
-            life={life}
-            currentStage={currentStage}
-            currentStageTitle={currentStage.title}
-            stageProgressPct={stageProgressPct}
-            challengesBadgeCount={challengesBadgeCount}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onOpenAccessibility={() => setIsAccessibilityOpen(true)}
-            onOpenProfile={() => setIsProfileOpen(true)}
-            onOpenProgressTab={() => {
-              setHomeSubTab('progress');
-              handleSelectPrimaryTab('accueil');
-            }}
-            onlineMembersCount={
-              isCloudSynced
-                ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
-                : 0
+        {life.interfaceProfile?.current?.navigationLayout !== 'bottom' && (
+          <SafeLazyBoundary
+            compact
+            label="Chargement de la navigation latérale..."
+            fallback={
+              <aside
+                aria-hidden="true"
+                className="hidden md:flex md:flex-col md:w-20 lg:w-[264px] shrink-0 bg-white dark:bg-[#111927] border-r border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-15 h-[calc(100vh-3.75rem)] p-3.5"
+              >
+                <div className="space-y-4">
+                  <div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-9 rounded-lg bg-slate-100 dark:bg-slate-800" />
+                </div>
+              </aside>
             }
-            onOpenMembers={() => executeServiceAction({ kind: 'modal', modal: 'members' })}
-            isFounder={founderUnlimited}
-          />
-        </SafeLazyBoundary>
+          >
+            <DesktopSidebar
+              activeTab={primaryTab}
+              onSelectTab={handleSelectPrimaryTab}
+              onSelectAction={executeServiceAction}
+              life={life}
+              currentStage={currentStage}
+              currentStageTitle={currentStage.title}
+              stageProgressPct={stageProgressPct}
+              challengesBadgeCount={challengesBadgeCount}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onOpenAccessibility={() => setIsAccessibilityOpen(true)}
+              onOpenProfile={() => setIsProfileOpen(true)}
+              onOpenProgressTab={() => {
+                setHomeSubTab('progress');
+                handleSelectPrimaryTab('accueil');
+              }}
+              onlineMembersCount={
+                isCloudSynced
+                  ? presenceMembers.filter((m) => isPresenceOnline(m, presenceTickMs)).length
+                  : 0
+              }
+              onOpenMembers={() => executeServiceAction({ kind: 'modal', modal: 'members' })}
+              isFounder={founderUnlimited}
+            />
+          </SafeLazyBoundary>
+        )}
 
-        {/* Responsive Main Workspace (bottom safe spacing for 5-tab mobile nav) */}
+        {/* Responsive Main Workspace (bottom safe spacing for 6-tab mobile/bottom nav) */}
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8 space-y-5 no-print focus:outline-none"
+          className={`flex-1 min-w-0 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 ${
+            life.interfaceProfile?.current?.navigationLayout === 'bottom'
+              ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+              : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8'
+          } space-y-5 no-print focus:outline-none`}
         >
           {life.progressionRecords?.lastDemotionAlert && (
             <div
@@ -4766,7 +4856,7 @@ export default function App() {
                     }
                     setNewlyUnlockedNotice(null);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-sm hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Rejoindre en toute humilité</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -4784,11 +4874,12 @@ export default function App() {
 
           <SectionErrorBoundary sectionLabel="Espace d’apprentissage">
           <SafeLazyBoundary label="Chargement de l’espace d’apprentissage...">
-          <div key={`${primaryTab}_${activeCourse?.id || ''}_${plusService}`} className="aehs-view-enter">
+          <div key={primaryTab} className="aehs-view-enter">
           {activeCourse ? (
             <ClassroomStudio
               stage={viewingStage}
               course={activeCourse}
+              uid={firebaseUser?.uid || 'guest'}
               learnerName={life.learnerName}
               learnerAge={life.age}
               dailyEnergy={life.dailyEnergy}
@@ -5081,13 +5172,13 @@ export default function App() {
         fallback={
           <div
             aria-hidden="true"
-            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe no-print"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-[#111927] border-t border-[#E2E6EC] dark:border-[#1F2A3C] pb-safe pl-safe pr-safe no-print"
           >
             <div className="grid grid-cols-6 min-h-16">
               {Array.from({ length: 6 }, (_, index) => (
-                <div key={index} className="flex flex-col items-center justify-center gap-2">
-                  <div className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 motion-safe:animate-pulse" />
-                  <div className="w-8 h-2 rounded bg-slate-100 dark:bg-slate-800 motion-safe:animate-pulse" />
+                <div key={`nav-skel-${index}`} className="flex flex-col items-center justify-center gap-2">
+                  <div className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800" />
+                  <div className="w-8 h-2 rounded bg-slate-100 dark:bg-slate-800" />
                 </div>
               ))}
             </div>
@@ -5098,6 +5189,7 @@ export default function App() {
           activeTab={primaryTab}
           onSelectTab={handleSelectPrimaryTab}
           challengesBadgeCount={challengesBadgeCount}
+          forceVisible={life.interfaceProfile?.current?.navigationLayout === 'bottom'}
         />
       </SafeLazyBoundary>
 
@@ -5381,8 +5473,10 @@ export default function App() {
             onClose={() => setIsAccessibilityOpen(false)}
             prefs={life.accessibilityPrefs || defaultAccessibilityPrefs()}
             theme={theme}
+            reducedMotion={Boolean(life.interfaceProfile?.current?.reducedMotion)}
             currentStage={currentStage}
             onUpdatePrefs={handleUpdateAccessibility}
+            onToggleReducedMotion={handleToggleReducedMotion}
             onToggleTheme={handleToggleTheme}
             onManualSyncOffline={performOfflineSync}
           />
@@ -5550,36 +5644,37 @@ export default function App() {
       )}
 
       {/* Initial / Promotion Entry Diagnostic IQ Modal (mandatory on promotion) */}
-      {isInitialDiagnosticOpen && (
-        <SafeLazyBoundary
-          label="Chargement du diagnostic initial..."
-          onDismiss={() => {
-            setDiagnosticDismissedSession(true);
-            setIsInitialDiagnosticOpen(false);
-          }}
-        >
-          <InitialDiagnosticModal
-            isOpen={isInitialDiagnosticOpen}
-            learnerName={life.learnerName}
-            learnerAge={life.age}
-            currentStage={currentStage}
-            mode={
-              life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
-                ? 'entry_promotion'
-                : 'initial'
-            }
-            isMandatory={
-              !life.initialDiagnosticDone ||
-              life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id
-            }
-            onComplete={handleCompleteInitialDiagnostic}
-            onSkip={() => {
-              setDiagnosticDismissedSession(true);
-              setIsInitialDiagnosticOpen(false);
-            }}
-          />
-        </SafeLazyBoundary>
-      )}
+      {isInitialDiagnosticOpen && (() => {
+        const isEntryPromotion =
+          life.progressionRecords?.pendingEntryDiagnosticStageId === currentStage.id;
+        const isDiagMandatory = !life.initialDiagnosticDone || isEntryPromotion;
+        const allowDismiss = !isDiagMandatory
+          ? () => setIsInitialDiagnosticOpen(false)
+          : undefined;
+        return (
+          <SafeLazyBoundary
+            label="Chargement du diagnostic adaptatif..."
+            onDismiss={allowDismiss}
+          >
+            <InitialDiagnosticModal
+              isOpen={isInitialDiagnosticOpen}
+              learnerName={life.learnerName}
+              learnerAge={life.age}
+              learnerUid={firebaseUser?.uid}
+              attemptCount={(life.progressionRecords?.completedEntryDiagnosticStageIds || []).length}
+              virtualDay={life.virtualDay}
+              previousScore={life.initialDiagnosticScore}
+              learningTrack={life.learningTrack}
+              completedSessionsCount={life.completedSessionIds.length}
+              currentStage={currentStage}
+              mode={isEntryPromotion ? 'entry_promotion' : 'initial'}
+              isMandatory={isDiagMandatory}
+              onComplete={handleCompleteInitialDiagnostic}
+              onSkip={allowDismiss}
+            />
+          </SafeLazyBoundary>
+        );
+      })()}
 
       {/* Server-Gated Economic, Compliance & Fraud Admin Dashboard */}
       {serverEntitlements.canAccessAdminDashboard && isAdminDashboardOpen && (

@@ -299,7 +299,7 @@ export const ScratchpadCalculator: React.FC<ScratchpadCalculatorProps> = ({
   if (isOpen === true && onClose) {
     const modal = (
       <div
-        className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}

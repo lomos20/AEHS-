@@ -210,6 +210,25 @@ export interface VirtualLifeState {
   masteryByCourse?: Record<string, MasteryStatus>;
   competencyMastery?: Record<string, CompetencyMasteryRecord>;
   accessibilityPrefs?: AccessibilityPrefs;
+  interfaceProfile?: {
+    current: {
+      navigationLayout: 'bottom' | 'sidebar';
+      contentDensity: 'comfortable' | 'compact';
+      textScale: 'normal' | 'large' | 'extra-large';
+      reducedMotion: boolean;
+      preferredView: 'list' | 'grid';
+      profileVersion: number;
+    };
+    previous?: {
+      navigationLayout: 'bottom' | 'sidebar';
+      contentDensity: 'comfortable' | 'compact';
+      textScale: 'normal' | 'large' | 'extra-large';
+      reducedMotion: boolean;
+      preferredView: 'list' | 'grid';
+      profileVersion: number;
+    };
+    updatedAt: number;
+  };
   notebookNotes?: NotebookNote[];
   curriculumEnrichments?: CurriculumEnrichment[];
   unlockedStageIds: string[];

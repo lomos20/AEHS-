@@ -262,10 +262,10 @@ export const AdminEconomyDashboard: React.FC<AdminEconomyDashboardProps> = ({
   };
 
   const content = (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/90 backdrop-blur-2xl flex items-center justify-center p-2 sm:p-4 font-sans text-slate-100">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/95 flex items-center justify-center p-2 sm:p-4 font-sans text-slate-100">
       <div className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 z-20 backdrop-blur-xl bg-slate-900/90 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
               <SlidersHorizontal className="w-5 h-5" />

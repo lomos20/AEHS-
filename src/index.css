@@ -34,6 +34,10 @@ html.dark {
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html, body {
     font-family: var(--font-sans);
     background-color: var(--atelier-bg);
@@ -45,7 +49,6 @@ html.dark {
     -webkit-user-select: none;
     -moz-user-select: none;
     -webkit-touch-callout: none;
-    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   button, a, [role="button"] {
@@ -99,66 +102,17 @@ html.dark {
   font-variant-numeric: tabular-nums;
 }
 
-/* Global 2D/3D Spatial Transitions (GPU transform & opacity only) */
-@keyframes aehsViewEnter {
-  0% {
-    opacity: 0;
-    transform: perspective(1200px) translate3d(0, 14px, -18px) rotateX(1.4deg) scale(0.992);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(1200px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
-  }
-}
-
-@keyframes aehsModalBackdropEnter {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes aehsModalPanelEnter {
-  0% {
-    opacity: 0;
-    transform: perspective(1100px) translate3d(0, 18px, -28px) rotateX(2.4deg) scale(0.965);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
-  }
-}
-
-.aehs-view-enter {
-  animation: aehsViewEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 50% 0%;
-}
-
-.aehs-modal-backdrop-enter {
-  animation: aehsModalBackdropEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
+/* Stable non-flickering view/modal containers (no 3D perspective/rotateX or opacity:0 flash inside iframes) */
+.aehs-view-enter,
+.aehs-modal-backdrop-enter,
 .aehs-modal-panel-enter {
-  animation: aehsModalPanelEnter 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 50% 50%;
+  will-change: auto;
 }
 
 button:not(:disabled) {
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: 150ms;
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: 140ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-button:not(:disabled):active {
-  transform: scale(0.968);
-}
-
-main section,
-[data-spatial-card="true"],
-[data-spatial-tilt="true"] {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Accessibility & Inclusion Modes (AEHS) */
@@ -217,6 +171,18 @@ html.aehs-font-large {
 
 html.aehs-font-xlarge {
   font-size: 21px;
+}
+
+html[data-aehs-reduced-motion="true"] *,
+html[data-aehs-reduced-motion="true"] *::before,
+html[data-aehs-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-aehs-density="compact"] main section {
+  padding: 0.875rem;
 }
 
 @media print {

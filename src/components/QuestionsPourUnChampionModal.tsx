@@ -591,7 +591,7 @@ export const QuestionsPourUnChampionModal: React.FC<QuestionsPourUnChampionModal
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qpuc-modal-title"

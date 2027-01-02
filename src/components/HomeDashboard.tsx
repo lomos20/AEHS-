@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -35,7 +35,7 @@ import {
 import { QuickActions } from './QuickActions';
 import { isSpeechSupported, speakFrench } from '../utils/speech';
 import { formatFrenchCount } from '../utils/frenchGrammar';
-import { getRealTimeClockSummary } from '../utils/realTimeCalendar';
+import { AcademicClockCard, OnlineMembersCount } from './AcademicClockCard';
 import {
   getStageWealthAndPrep,
   isStagePrepCompleted,
@@ -143,17 +143,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [catchupExpanded, setCatchupExpanded] = useState(false);
   const [quickDictQuery, setQuickDictQuery] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
-  const [clock, setClock] = useState(() => getRealTimeClockSummary(life.timeZone));
-  const [presenceNowMs, setPresenceNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    setClock(getRealTimeClockSummary(life.timeZone));
-    const timer = window.setInterval(() => {
-      setClock(getRealTimeClockSummary(life.timeZone));
-      setPresenceNowMs(Date.now());
-    }, 30000);
-    return () => window.clearInterval(timer);
-  }, [life.timeZone]);
+  const presenceNowMs = useMemo(() => Date.now(), [members]);
 
   const memoryAccess = checkServiceAccess({ kind: 'modal', modal: 'memory' }, life, currentStage, { founderUnlimited });
   const weeklyQuizAccess = checkServiceAccess(
@@ -328,7 +318,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
               <div className="h-2 bg-[#D9E1EC] dark:bg-[#243146] rounded-md overflow-hidden">
                 <div
-                  className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-md transition-all"
+                  className="h-full bg-[#0F4C81] dark:bg-[#38BDF8] rounded-md transition-colors"
                   style={{ width: `${Math.max(3, stagePct)}%` }}
                 />
               </div>
@@ -923,18 +913,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 shadow-xs space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              <Clock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0" />
-              <span>Horloge académique temps réel</span>
-            </div>
-            <div className="text-xs text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums leading-relaxed">
-              {clock.timeZone} · {clock.formattedDate} · {clock.formattedTime}
-            </div>
-            <div className="text-[11px] font-semibold text-[#0F4C81] dark:text-[#38BDF8] font-mono tabular-nums">
-              Jour suivant auto dans {clock.countdownLabel}
-            </div>
-          </div>
+          <AcademicClockCard timeZone={life.timeZone} />
 
           {onOpenMembers && (
             <div className="rounded-xl bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] p-4 shadow-xs space-y-3">
@@ -948,10 +927,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <span>Membres en ligne</span>
                 </div>
                 {membersAccess.allowed && isAuthenticated && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] dark:text-emerald-400 tabular-nums">
-                    <span className="w-2 h-2 rounded-full bg-[#047857] dark:bg-emerald-400" />
-                    {members.filter((m) => isPresenceOnline(m, presenceNowMs)).length}
-                  </span>
+                  <OnlineMembersCount members={members} />
                 )}
               </div>
 

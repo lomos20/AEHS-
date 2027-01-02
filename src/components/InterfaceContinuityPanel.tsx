@@ -15,7 +15,9 @@ import {
 } from '../engine/trustworthyContinuity';
 import {
   loadInterfaceProfile,
+  mergeInterfaceProfiles,
   restorePreviousInterfacePreferences,
+  saveInterfaceProfileLocal,
   updateInterfacePreferences,
   type StoredInterfaceProfile,
 } from '../utils/interfacePreferences';
@@ -35,18 +37,29 @@ interface ModelReleaseSummary {
 interface InterfaceContinuityPanelProps {
   uid?: string;
   syncState: 'local_only' | 'pending' | 'server_confirmed' | 'submission_accepted' | 'conflict' | 'failed';
+  remoteProfile?: StoredInterfaceProfile;
+  onProfileChange?: (profile: StoredInterfaceProfile) => void;
 }
 
 export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> = ({
   uid,
   syncState,
+  remoteProfile,
+  onProfileChange,
 }) => {
-  const [profile, setProfile] = useState<StoredInterfaceProfile>(() => loadInterfaceProfile(uid));
+  const [profile, setProfile] = useState<StoredInterfaceProfile>(() =>
+    mergeInterfaceProfiles(loadInterfaceProfile(uid), remoteProfile)
+  );
   const [releases, setReleases] = useState<ModelReleaseSummary[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    setProfile(loadInterfaceProfile(uid));
+    const merged = mergeInterfaceProfiles(loadInterfaceProfile(uid), remoteProfile);
+    saveInterfaceProfileLocal(merged, uid);
+    setProfile(merged);
+  }, [uid, remoteProfile?.updatedAt]);
+
+  useEffect(() => {
     let active = true;
     fetch('/api/integrated-learning/ai-releases')
       .then((r) => (r.ok ? r.json() : null))
@@ -64,7 +77,12 @@ export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> =
   const handlePatch = (patch: Partial<StoredInterfaceProfile['current']>) => {
     const next = updateInterfacePreferences(patch, uid);
     setProfile(next);
-    setFeedback('Préférence personnelle enregistrée. Les changements réseau ne la modifieront pas.');
+    onProfileChange?.(next);
+    setFeedback(
+      onProfileChange
+        ? 'Préférence unifiée enregistrée localement et synchronisée avec votre compte.'
+        : 'Préférence personnelle enregistrée. Les changements réseau ne la modifieront pas.'
+    );
   };
 
   const handleRestore = () => {
@@ -74,6 +92,7 @@ export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> =
     }
     const restored = restorePreviousInterfacePreferences(uid);
     setProfile(restored);
+    onProfileChange?.(restored);
     setFeedback('Interface habituelle restaurée.');
   };
 
@@ -141,7 +160,7 @@ export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> =
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <label className="block space-y-1 text-xs">
             <span className="font-medium text-[#475569] dark:text-[#94A3B8]">Taille du texte</span>
             <select
@@ -179,6 +198,18 @@ export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> =
             </select>
           </label>
 
+          <label className="block space-y-1 text-xs">
+            <span className="font-medium text-[#475569] dark:text-[#94A3B8]">Vue des contenus</span>
+            <select
+              value={prefs.preferredView}
+              onChange={(e) => handlePatch({ preferredView: e.target.value as 'list' | 'grid' })}
+              className="w-full rounded-lg border border-[#D9E1EC] dark:border-[#243146] bg-[#F8FAFC] dark:bg-[#162033] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+            >
+              <option value="grid">Grille</option>
+              <option value="list">Liste</option>
+            </select>
+          </label>
+
           <label className="flex items-center gap-2 rounded-lg border border-[#E6ECF3] dark:border-[#1E2A3D] bg-[#F8FAFC] dark:bg-[#162033] px-3 py-2 mt-4 sm:mt-5 cursor-pointer text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
             <input
               type="checkbox"
@@ -190,12 +221,48 @@ export const InterfaceContinuityPanel: React.FC<InterfaceContinuityPanelProps> =
           </label>
         </div>
 
+        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+          Source unique unifiée avec le tiroir d’accessibilité · Profil v{prefs.profileVersion}
+          {remoteProfile?.updatedAt ? ' · Synchronisation multi-appareils active (priorité au réglage le plus récent).' : ' · Enregistrement local prêt à synchroniser.'}
+        </p>
+
         {feedback && (
           <p className="text-xs text-[#0B57D0] dark:text-[#78A6FA] flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{feedback}</span>
           </p>
         )}
+      </section>
+
+      {/* 2b. Garde-fou anti-illusion de maîtrise (4 preuves) */}
+      <section className="rounded-xl border border-[#D9E1EC] dark:border-[#243146] bg-white dark:bg-[#111927] p-6 space-y-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-[#0B57D0] dark:text-[#78A6FA]">
+            Anti-illusion de maîtrise · Validation à 4 dimensions
+          </p>
+          <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+            Comprendre une explication IA ne suffit pas à valider une compétence
+          </h2>
+          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
+            La maîtrise durable exige quatre preuves cohérentes (sans conflit entre évaluations guidées et autonomes).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { title: '1. Acquisition', desc: 'Comprendre la notion et réussir les premiers exercices fondamentaux.' },
+            { title: '2. Rétention', desc: 'Retrouver la méthode après un délai sans relire le corrigé.' },
+            { title: '3. Transfert', desc: 'Appliquer la compétence à une situation PME/OHADA nouvelle.' },
+            { title: '4. Autonomie', desc: 'Produire et justifier sa décision sans assistance IA excessive.' },
+          ].map((dim) => (
+            <div
+              key={dim.title}
+              className="rounded-lg border border-[#E6ECF3] dark:border-[#1E2A3D] bg-[#F8FAFC] dark:bg-[#162033] p-3"
+            >
+              <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{dim.title}</p>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8] mt-1 leading-relaxed">{dim.desc}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* 3. Contrat d'environnement numérique AEHS (5 engagements) */}

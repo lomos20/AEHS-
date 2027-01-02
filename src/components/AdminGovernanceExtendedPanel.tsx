@@ -303,7 +303,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header & Sub-Tabs */}
-      <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-6 space-y-4">
+      <div className=" bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -381,7 +381,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
         <div className="space-y-6">
           {/* Org Structure Summary */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 space-y-2.5">
+            <div className="bg-slate-900 border border-cyan-500/30 rounded-2xl p-5 space-y-2.5">
               <div className="text-xs font-black text-cyan-400 uppercase tracking-wider">
                 Bureau d’Administration ({BUREAU_ADMINISTRATION_ROLES.length} Sièges)
               </div>
@@ -403,7 +403,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
               </div>
             </div>
 
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-2.5">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2.5">
               <div className="text-xs font-black text-emerald-400 uppercase tracking-wider">
                 Postes Permanents ({permanentRolesList.length} · Salaire fixe par effort)
               </div>
@@ -428,7 +428,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
               </div>
             </div>
 
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-2.5">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2.5">
               <div className="text-xs font-black text-amber-400 uppercase tracking-wider">
                 Non Permanents, Assistants &amp; Collaborateurs ({nonPermanentRolesList.length} · Sans salaire fixe)
               </div>
@@ -453,7 +453,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
           </div>
 
           {/* Charter Detail Inspector */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
                 <div className="text-[11px] font-bold text-cyan-400 uppercase">
@@ -523,7 +523,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
 
           {/* Treasury Equilibrium & Effort / Promotion Forms */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-black text-white">
@@ -605,7 +605,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
               {/* Record monthly effort */}
               <form
                 onSubmit={handleRecordEffort}
-                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs"
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs"
               >
                 <h3 className="text-sm font-black text-white">
                   Validation Effort Mensuel &amp; Rétention d’un Cadre
@@ -675,7 +675,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
               {entitlements.isSuperAdmin && (
                 <form
                   onSubmit={handlePromotePermanent}
-                  className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs"
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs"
                 >
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
                     <ArrowUpCircle className="w-4 h-4 text-emerald-400" />
@@ -728,14 +728,14 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
       {subTab === 'recruitment' && (
         <div className="space-y-4">
           {applications.length === 0 ? (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
               Aucune candidature en file de recrutement actuellement.
             </div>
           ) : (
             applications.map((app) => (
               <div
                 key={app.id}
-                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs"
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -806,7 +806,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
                 {/* Chamber Vote Action */}
                 {(app.status === 'non_permanent_vote' || app.status === 'permanent_vote') &&
                   !entitlements.isSuperAdmin && (
-                    <div className="p-3.5 rounded-xl bg-slate-950/90 border border-cyan-500/30 flex flex-wrap items-center gap-2">
+                    <div className="p-3.5 rounded-xl bg-slate-950/95 border border-cyan-500/30 flex flex-wrap items-center gap-2">
                       <input
                         type="text"
                         placeholder="Commentaire / motif du vote..."
@@ -876,7 +876,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
       {/* SUBTAB 3: TOTAL USER SURVEILLANCE & ADMIN DEMOTIONS */}
       {subTab === 'surveillance' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-          <div className="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-black text-white flex items-center gap-2">
@@ -969,7 +969,7 @@ export const AdminGovernanceExtendedPanel: React.FC<AdminGovernanceExtendedPanel
 
           <form
             onSubmit={handleAdminDemoteLearner}
-            className="bg-slate-900/90 border border-rose-500/30 rounded-2xl p-5 space-y-3 h-fit"
+            className="bg-slate-900 border border-rose-500/30 rounded-2xl p-5 space-y-3 h-fit"
           >
             <h3 className="text-sm font-black text-rose-300 flex items-center gap-2">
               <ArrowDownCircle className="w-4 h-4" />

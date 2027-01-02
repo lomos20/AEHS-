@@ -146,7 +146,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F7F8FA] dark:bg-[#0B111B] text-[#101828] dark:text-[#F1F5F9] flex flex-col transition-colors">
       {/* Crisp Top Bar */}
-      <header className="bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-b border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-0 z-30">
+      <header className="bg-white dark:bg-[#111927] border-b border-[#E2E6EC] dark:border-[#1F2A3C] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-3 sm:px-8 h-15 flex items-center justify-between gap-3">
           <a
             href="#top"
@@ -690,7 +690,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Legal Information Modal */}
       {legalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
           <div className="bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E6EC] dark:border-[#1F2A3C]">
               <div className="flex items-center gap-2 text-sm font-bold text-[#101828] dark:text-[#F1F5F9]">

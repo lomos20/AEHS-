@@ -458,7 +458,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
       </div>
 
       {/* Top Navigation / Command Center Bar */}
-      <header className="sticky top-0 z-40 backdrop-blur-2xl bg-slate-900/80 border-b border-slate-800/80 px-4 sm:px-8 py-4 shadow-2xl">
+      <header className="sticky top-0 z-40 bg-slate-900/80 border-b border-slate-800/80 px-4 sm:px-8 py-4 shadow-2xl">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 p-0.5 shadow-lg shadow-cyan-500/20">
@@ -505,7 +505,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
       <main className="max-w-7xl mx-auto p-4 sm:p-8 space-y-6 relative z-10">
         {feedback && (
           <div
-            className={`rounded-2xl px-5 py-4 text-xs font-bold flex items-center gap-3 backdrop-blur-xl border shadow-2xl animate-fade-in ${
+            className={`rounded-2xl px-5 py-4 text-xs font-bold flex items-center gap-3 border shadow-2xl animate-fade-in ${
               feedback.kind === 'ok'
                 ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
                 : 'bg-rose-950/60 border-rose-500/40 text-rose-200'
@@ -529,7 +529,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
         {/* Gate 1: Signed out */}
         {!isAuthenticated ? (
-          <div className="max-w-md mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
+          <div className="max-w-md mx-auto mt-16 bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
             <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 mx-auto flex items-center justify-center text-cyan-400 shadow-xl">
               <Lock className="w-8 h-8" />
             </div>
@@ -563,7 +563,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             </button>
           </div>
         ) : entitlementsLoading && !entitlements.canAccessAdminDashboard ? (
-          <div className="max-w-md mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-4 text-center">
+          <div className="max-w-md mx-auto mt-16 bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-4 text-center">
             <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 mx-auto flex items-center justify-center text-cyan-400">
               <RefreshCw className="w-7 h-7 animate-spin" />
             </div>
@@ -573,7 +573,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             </p>
           </div>
         ) : !entitlements.canAccessAdminDashboard ? (
-          <div className="max-w-lg mx-auto mt-16 backdrop-blur-2xl bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
+          <div className="max-w-lg mx-auto mt-16 bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
             <div className="flex items-center gap-3 text-rose-400">
               <ShieldAlert className="w-6 h-6 shrink-0" />
               <div>
@@ -676,7 +676,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
         ) : (
           <>
             {/* Executive Status Banner */}
-            <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl flex flex-wrap items-center justify-between gap-6">
+            <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl flex flex-wrap items-center justify-between gap-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20 font-black text-lg">
                   SA
@@ -775,7 +775,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
             {tab === 'responsibilities' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-in">
                 {/* 10 Responsibilities */}
-                <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
+                <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-black text-white flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-cyan-400" />
@@ -803,7 +803,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                 </div>
 
                 {/* Team & Invite Management */}
-                <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
+                <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-black text-white flex items-center gap-2">
                       <UserPlus className="w-4 h-4 text-cyan-400" />
@@ -1021,7 +1021,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
             {/* TAB 2: DUAL APPROVALS */}
             {tab === 'approvals' && (
-              <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
+              <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -1135,7 +1135,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
             {/* TAB 3: DISCIPLINE & APPEALS */}
             {tab === 'discipline' && (
-              <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
+              <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center gap-2">
                     <Gavel className="w-5 h-5 text-cyan-400" />
@@ -1327,7 +1327,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
             {/* TAB 4: EVOLUTION & KNOWLEDGE */}
             {tab === 'evolution' && (
-              <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
+              <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center gap-2">
                     <BookOpen className="w-5 h-5 text-cyan-400" />
@@ -1400,7 +1400,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
             {/* TAB 5: CAREERS & PARTNERS */}
             {tab === 'careers_partners' && (
-              <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
+              <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center gap-2">
                     <Briefcase className="w-5 h-5 text-cyan-400" />
@@ -1553,7 +1553,7 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
 
             {/* TAB 6: AUDIT, OBSERVABILITY & MIGRATIONS */}
             {tab === 'audit_ops' && (
-              <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
+              <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6 animate-fade-in">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-black text-white flex items-center gap-2">

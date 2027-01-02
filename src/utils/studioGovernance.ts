@@ -3,7 +3,8 @@ export type StudioSubTab =
   | 'books_to_skills'
   | 'orchestration'
   | 'code_review_rules'
-  | 'perf_pages';
+  | 'perf_pages'
+  | 'integrity_evidence';
 
 export interface BookSkillGlossaryItem {
   term: string;

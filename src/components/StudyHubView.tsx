@@ -644,7 +644,13 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div
+              className={
+                life.interfaceProfile?.current?.preferredView === 'list'
+                  ? 'grid grid-cols-1 gap-3'
+                  : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
+              }
+            >
               {displayedCourses.map((course) => {
                 const hoursDone = course.sessions
                   .filter((s) => life.completedSessionIds.includes(s.id))

@@ -379,7 +379,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header & Central Gemini Orchestration Summary */}
-      <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -608,7 +608,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
 
       {/* Mother AI (Gemini) Admin Incident Alerts */}
       {alerts.length > 0 && (
-        <div className="backdrop-blur-2xl bg-slate-900/90 border border-rose-500/40 rounded-3xl p-5 shadow-xl space-y-3">
+        <div className=" bg-slate-900 border border-rose-500/40 rounded-3xl p-5 shadow-xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-black text-white flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-rose-400" />
@@ -691,7 +691,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
           return (
             <div
               key={prov.provider}
-              className={`backdrop-blur-2xl bg-slate-900/90 border rounded-3xl p-5 shadow-xl space-y-4 ${
+              className={` bg-slate-900 border rounded-3xl p-5 shadow-xl space-y-4 ${
                 prov.isCentral ? 'border-cyan-500/50' : 'border-slate-800/80'
               }`}
             >
@@ -899,7 +899,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
 
       {/* Role Routing Priority Matrix */}
       {orchestration && (
-        <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
           <h3 className="text-sm font-black text-white flex items-center gap-2">
             <Layers className="w-4 h-4 text-cyan-400" />
             <span>Chaîne de routage automatique par rôle</span>
@@ -937,7 +937,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
 
       {/* Live Routing Feed */}
       {orchestration && (
-        <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
           <h3 className="text-sm font-black text-white flex items-center gap-2">
             <Activity className="w-4 h-4 text-emerald-400" />
             <span>Flux de routage IA en temps réel</span>
@@ -976,7 +976,7 @@ export const AiDiagnosticsPanel: React.FC<AiDiagnosticsPanelProps> = ({ authHead
       )}
 
       {/* Persistent manual test history */}
-      <div className="backdrop-blur-2xl bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div className=" bg-slate-900 border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-4">
         <h3 className="text-sm font-black text-white flex items-center gap-2">
           <History className="w-4 h-4 text-cyan-400" />
           <span>Historique persistant des tests manuels</span>

@@ -483,7 +483,7 @@ export const EloquenceArenaModal: React.FC<EloquenceArenaModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-2 sm:p-4">
       <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-4xl max-h-[94vh] overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 border-b border-[#D9E1EC] dark:border-[#243146] flex items-start sm:items-center justify-between gap-3">

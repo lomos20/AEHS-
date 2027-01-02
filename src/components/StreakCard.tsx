@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Flame, Share2, ShieldCheck, CalendarDays, Trophy } from 'lucide-react';
 import {
-  computeStreakXpMultiplier,
   evaluateWeeklyStreakWithGrace,
 } from '../utils/spiralEngine';
 import { useI18n } from '../contexts/I18nContext';
@@ -70,18 +69,14 @@ export const StreakCard: React.FC<StreakCardProps> = ({
     () => evaluateWeeklyStreakWithGrace(activeDateKeys, todayDateKey),
     [activeDateKeys, todayDateKey]
   );
-  const multiplierInfo = useMemo(
-    () => computeStreakXpMultiplier(streakEval.streakDays),
-    [streakEval.streakDays]
-  );
   const bestStreak = useMemo(() => computeBestStreak(activeDateKeys), [activeDateKeys]);
 
   const nextThreshold = useMemo(() => {
     const days = streakEval.streakDays;
-    if (days < 7) return { target: 7, bonusLabel: '1.1x XP' };
-    if (days < 30) return { target: 30, bonusLabel: '1.25x XP' };
-    if (days < 90) return { target: 90, bonusLabel: '1.5x XP' };
-    return { target: 90, bonusLabel: '1.5x XP' };
+    if (days < 7) return { target: 7, bonusLabel: 'Régularité' };
+    if (days < 30) return { target: 30, bonusLabel: 'Constance' };
+    if (days < 90) return { target: 90, bonusLabel: 'Discipline' };
+    return { target: 90, bonusLabel: 'Discipline' };
   }, [streakEval.streakDays]);
 
   const progressPct = Math.min(
@@ -134,7 +129,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({
             />
             {streakEval.streakDays >= 7 && (
               <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-slate-900 dark:bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-white dark:text-slate-950 shadow-xs">
-                {multiplierInfo.label}
+                {streakEval.streakDays >= 90 ? '90j+' : streakEval.streakDays >= 30 ? '30j+' : '7j+'}
               </span>
             )}
           </div>
@@ -147,14 +142,14 @@ export const StreakCard: React.FC<StreakCardProps> = ({
               {t.streakCardTitle}
             </h2>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2" aria-live="polite">
-              <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
                 {streakEval.streakDays}
               </span>
               <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                 {t.streakDaysUnit}
               </span>
               <span className="rounded-full bg-sky-100 dark:bg-sky-900/40 px-2.5 py-0.5 text-xs font-bold text-sky-800 dark:text-sky-200">
-                {t.streakXpBonusLabel} : {multiplierInfo.label}
+                Coef. preuve : 1,0× (XP liés aux preuves)
               </span>
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
@@ -172,7 +167,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({
             title={t.streakZeroAcNotice}
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>0 AC · XP uniquement</span>
+            <span>0 AC · Régularité</span>
           </span>
           {!isMinorProtected && streakEval.streakDays > 0 && (
             <button
@@ -194,15 +189,15 @@ export const StreakCard: React.FC<StreakCardProps> = ({
         </div>
       </div>
 
-      {/* XP Multiplier Milestone Progress */}
+      {/* Regularity Milestone Progress (encouragement only, never multiplies mastery XP) */}
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
           <span>
             {streakEval.streakDays >= 90
-              ? 'Palier maximal atteint : 1.5x XP'
+              ? 'Palier maximal de régularité atteint : Discipline (90j+)'
               : `${t.streakNextThresholdLabel} : ${nextThreshold.target} ${t.streakDaysUnit} (${nextThreshold.bonusLabel})`}
           </span>
-          <span className="font-bold text-slate-800 dark:text-slate-100">{progressPct}%</span>
+          <span className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">{progressPct}%</span>
         </div>
         <div
           className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
@@ -213,14 +208,14 @@ export const StreakCard: React.FC<StreakCardProps> = ({
           aria-label={t.streakNextThresholdLabel}
         >
           <div
-            className="h-full rounded-full bg-amber-500 dark:bg-amber-400 transition-all duration-300"
+            className="h-full rounded-full bg-amber-500 dark:bg-amber-400 transition-colors duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
         <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-          <span>7j → 1.1x XP</span>
-          <span>30j → 1.25x XP</span>
-          <span>90j → 1.5x XP</span>
+          <span>7j → Régularité</span>
+          <span>30j → Constance</span>
+          <span>90j → Discipline</span>
         </div>
       </div>
 

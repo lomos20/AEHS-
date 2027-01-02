@@ -133,7 +133,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border-b border-[#E2E6EC] dark:border-[#1F2A3C] pt-safe no-print">
+    <header className="sticky top-0 z-30 bg-white dark:bg-[#111927] border-b border-[#E2E6EC] dark:border-[#1F2A3C] pt-safe no-print">
       <div className="h-15 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Atelier Brand Identity + Contextual Stage Breadcrumb + Quick Search */}
         <div className="flex items-center gap-2.5 min-w-0">

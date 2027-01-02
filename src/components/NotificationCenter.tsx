@@ -239,7 +239,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
+      className="fixed inset-0 z-50 bg-black/50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label={t.notificationsTitle}

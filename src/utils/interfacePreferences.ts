@@ -112,6 +112,101 @@ export function restorePreviousInterfacePreferences(uid?: string): StoredInterfa
   return restored;
 }
 
+export function mapFontScaleToTextScale(
+  fontScale?: 'normal' | 'large' | 'xlarge'
+): InterfacePreferences['textScale'] {
+  if (fontScale === 'xlarge') return 'extra-large';
+  if (fontScale === 'large') return 'large';
+  return 'normal';
+}
+
+export function mapTextScaleToFontScale(
+  textScale?: InterfacePreferences['textScale']
+): 'normal' | 'large' | 'xlarge' {
+  if (textScale === 'extra-large') return 'xlarge';
+  if (textScale === 'large') return 'large';
+  return 'normal';
+}
+
+export function saveInterfaceProfileLocal(
+  profile: StoredInterfaceProfile,
+  uid?: string
+): StoredInterfaceProfile {
+  const normalized: StoredInterfaceProfile = {
+    current: migrateInterfacePreferences(profile.current),
+    previous: profile.previous ? migrateInterfacePreferences(profile.previous) : undefined,
+    updatedAt: Number(profile.updatedAt) || Date.now(),
+  };
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(keyFor(uid), JSON.stringify(normalized));
+    } catch {
+      // Ignore quota errors
+    }
+  }
+  applyInterfacePreferencesToDom(normalized.current);
+  return normalized;
+}
+
+/**
+ * Fusion déterministe multi-appareils : la préférence la plus récente (updatedAt) gagne,
+ * l'ancienne version est conservée dans `previous` pour restauration réversible.
+ */
+export function mergeInterfaceProfiles(
+  local?: Partial<StoredInterfaceProfile> | null,
+  remote?: Partial<StoredInterfaceProfile> | null
+): StoredInterfaceProfile {
+  const hasLocal = Boolean(local && (local.current || typeof local.updatedAt === 'number'));
+  const hasRemote = Boolean(remote && (remote.current || typeof remote.updatedAt === 'number'));
+  if (!hasLocal && !hasRemote) {
+    return { current: { ...DEFAULT_INTERFACE_PREFERENCES }, updatedAt: 0 };
+  }
+  if (!hasRemote) {
+    return {
+      current: migrateInterfacePreferences(local!.current ?? local),
+      previous: local!.previous ? migrateInterfacePreferences(local!.previous) : undefined,
+      updatedAt: Number(local!.updatedAt) || 0,
+    };
+  }
+  if (!hasLocal) {
+    return {
+      current: migrateInterfacePreferences(remote!.current ?? remote),
+      previous: remote!.previous ? migrateInterfacePreferences(remote!.previous) : undefined,
+      updatedAt: Number(remote!.updatedAt) || 0,
+    };
+  }
+  const localTs = Number(local!.updatedAt) || 0;
+  const remoteTs = Number(remote!.updatedAt) || 0;
+  const localCurrent = migrateInterfacePreferences(local!.current ?? local);
+  const remoteCurrent = migrateInterfacePreferences(remote!.current ?? remote);
+  if (remoteTs > localTs) {
+    const changed = JSON.stringify(remoteCurrent) !== JSON.stringify(localCurrent);
+    return {
+      current: remoteCurrent,
+      previous: changed
+        ? localCurrent
+        : remote!.previous
+        ? migrateInterfacePreferences(remote!.previous)
+        : local!.previous
+        ? migrateInterfacePreferences(local!.previous)
+        : undefined,
+      updatedAt: remoteTs,
+    };
+  }
+  const changed = JSON.stringify(localCurrent) !== JSON.stringify(remoteCurrent);
+  return {
+    current: localCurrent,
+    previous: changed && remoteTs > 0
+      ? remoteCurrent
+      : local!.previous
+      ? migrateInterfacePreferences(local!.previous)
+      : remote!.previous
+      ? migrateInterfacePreferences(remote!.previous)
+      : undefined,
+    updatedAt: localTs,
+  };
+}
+
 export function applyInterfacePreferencesToDom(prefs: InterfacePreferences): void {
   if (typeof document === 'undefined' || !document.documentElement) return;
   const root = document.documentElement;
@@ -119,6 +214,9 @@ export function applyInterfacePreferencesToDom(prefs: InterfacePreferences): voi
   root.dataset.aehsDensity = prefs.contentDensity;
   root.dataset.aehsReducedMotion = prefs.reducedMotion ? 'true' : 'false';
   root.dataset.aehsNavLayout = prefs.navigationLayout;
-  root.style.fontSize =
-    prefs.textScale === 'extra-large' ? '18px' : prefs.textScale === 'large' ? '17px' : '';
+  root.dataset.aehsView = prefs.preferredView;
+  // Unify with AccessibilityDrawer font classes (single source of truth, no inline fontSize clash)
+  root.classList.toggle('aehs-font-large', prefs.textScale === 'large');
+  root.classList.toggle('aehs-font-xlarge', prefs.textScale === 'extra-large');
+  root.style.fontSize = '';
 }

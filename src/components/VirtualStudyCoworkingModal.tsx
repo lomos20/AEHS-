@@ -234,7 +234,7 @@ export const VirtualStudyCoworkingModal: React.FC<VirtualStudyCoworkingModalProp
   const filteredSheets = sheets.filter((s) => s.level === selectedForumLevel);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 animate-fadeIn overflow-y-auto">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] shadow-2xl overflow-y-auto flex flex-col">
         {/* Header Banner */}
         <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-5 sm:p-6 rounded-t-3xl relative overflow-hidden shrink-0">

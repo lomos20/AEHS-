@@ -48,6 +48,7 @@ interface IntegratedLearningPassportHubProps {
   uid?: string;
   founderUnlimited?: boolean;
   canAccessAdminDashboard?: boolean;
+  onUpdateInterfaceProfile?: (profile: NonNullable<VirtualLifeState['interfaceProfile']>) => void;
 }
 
 type HubTab =
@@ -98,6 +99,7 @@ export const IntegratedLearningPassportHub: React.FC<IntegratedLearningPassportH
   uid,
   founderUnlimited = false,
   canAccessAdminDashboard = false,
+  onUpdateInterfaceProfile,
 }) => {
   const effectiveStageOrder = useMemo(
     () => Math.max(getEffectiveStageOrder(life), currentStage?.order || 1),
@@ -1027,6 +1029,8 @@ export const IntegratedLearningPassportHub: React.FC<IntegratedLearningPassportH
       {tab === 'continuity_quality' && (
         <InterfaceContinuityPanel
           uid={uid}
+          remoteProfile={life.interfaceProfile}
+          onProfileChange={onUpdateInterfaceProfile}
           syncState={
             formationProgress.syncStatus === 'synced'
               ? 'server_confirmed'

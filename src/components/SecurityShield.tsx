@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ShieldAlert, Eye } from 'lucide-react';
 
 interface SecurityShieldProps {
@@ -6,20 +6,78 @@ interface SecurityShieldProps {
   watermarkIdentity?: string;
 }
 
-export const SecurityShield: React.FC<SecurityShieldProps> = ({
+function escapeSvgText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildStaticWatermarkUrl(identity: string, isDark: boolean, strictExam: boolean): string {
+  const safeLabel = escapeSvgText(`AEHS · ${identity.slice(0, 64)} · PROTÉGÉ`);
+  const fill = isDark ? '#F1F5F9' : '#0F172A';
+  const opacity = strictExam ? '0.065' : '0.025';
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="200" viewBox="0 0 380 200">` +
+    `<text x="190" y="104" text-anchor="middle" transform="rotate(-22 190 100)" ` +
+    `font-family="monospace" font-size="11" font-weight="700" letter-spacing="1" ` +
+    `fill="${fill}" fill-opacity="${opacity}">${safeLabel}</text>` +
+    `</svg>`;
+  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+}
+
+/**
+ * Static, non-animated, single-layer security watermark & keyboard/clipboard shield.
+ * Uses a tiled CSS background SVG data-URI instead of repeated rotated DOM nodes
+ * so scrolling, modals, and iframe compositors never flicker or repaint.
+ */
+const SecurityShieldImpl: React.FC<SecurityShieldProps> = ({
   strictExamActive = false,
   watermarkIdentity = '',
 }) => {
   const [privacyCurtain, setPrivacyCurtain] = useState(false);
   const [curtainReason, setCurtainReason] = useState('');
   const [copyToast, setCopyToast] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
 
-  const triggerToast = (msg: string) => {
-    setCopyToast(msg);
-    setTimeout(() => setCopyToast(null), 2600);
-  };
+  // Sync watermark ink only when the theme class genuinely flips
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncTheme = () => {
+      const next = document.documentElement.classList.contains('dark');
+      setIsDark((prev) => (prev === next ? prev : next));
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const watermarkStyle = useMemo<React.CSSProperties | null>(() => {
+    if (!watermarkIdentity) return null;
+    return {
+      backgroundImage: buildStaticWatermarkUrl(watermarkIdentity, isDark, strictExamActive),
+      backgroundRepeat: 'repeat',
+      backgroundSize: '380px 200px',
+      willChange: 'auto',
+    };
+  }, [watermarkIdentity, isDark, strictExamActive]);
 
   useEffect(() => {
+    let toastTimer: number | null = null;
+    const triggerToast = (msg: string) => {
+      setCopyToast(msg);
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setCopyToast(null), 2600);
+    };
+
     const preventEvent = (e: Event, msg?: string) => {
       e.preventDefault();
       if (msg) triggerToast(msg);
@@ -52,7 +110,6 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
       const key = e.key.toLowerCase();
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
 
-      // PrintScreen / Screenshot shortcut detection
       if (
         e.key === 'PrintScreen' ||
         key === 'printscreen' ||
@@ -76,7 +133,6 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
         return;
       }
 
-      // DevTools & source inspection shortcuts
       if (
         e.key === 'F12' ||
         (ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
@@ -101,9 +157,6 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
       }
     };
 
-    // NOTE: In line with browser architecture, web pages cannot intercept OS-level screen captures.
-    // Window blur MUST NOT trigger a privacy curtain, preventing false alarms when switching windows or clicking the browser UI.
-
     document.addEventListener('copy', handleCopyOrCut);
     document.addEventListener('cut', handleCopyOrCut);
     document.addEventListener('paste', handlePaste);
@@ -119,6 +172,7 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
     document.addEventListener('selectstart', onSelectStart);
 
     return () => {
+      if (toastTimer) window.clearTimeout(toastTimer);
       document.removeEventListener('copy', handleCopyOrCut);
       document.removeEventListener('cut', handleCopyOrCut);
       document.removeEventListener('paste', handlePaste);
@@ -132,25 +186,13 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
 
   return (
     <>
-      {/* Subtle Anti-Photo Account Traceability Watermark */}
-      {watermarkIdentity && (
+      {/* Single static, non-animated tiled watermark layer */}
+      {watermarkStyle && (
         <div
           aria-hidden="true"
-          className={`fixed inset-0 z-40 pointer-events-none overflow-hidden select-none no-print ${
-            strictExamActive ? 'opacity-[0.065]' : 'opacity-[0.025]'
-          }`}
-        >
-          <div className="w-[160%] h-[160%] -translate-x-[20%] -translate-y-[20%] -rotate-24 grid grid-cols-3 gap-16 items-center justify-items-center">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <div
-                key={i}
-                className="font-mono text-xs font-bold tracking-wider text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap"
-              >
-                AEHS · {watermarkIdentity} · PROTÉGÉ
-              </div>
-            ))}
-          </div>
-        </div>
+          style={watermarkStyle}
+          className="fixed inset-0 z-30 pointer-events-none select-none no-print"
+        />
       )}
 
       {/* Anti-Copy Toast */}
@@ -163,13 +205,13 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
 
       {/* Privacy Curtain only during strict exam if explicitly triggered */}
       {privacyCurtain && (
-        <div className="fixed inset-0 z-[100] bg-[#0B111B]/95 backdrop-blur-xl flex items-center justify-center p-6 no-print">
+        <div className="fixed inset-0 z-[100] bg-[#0B111B]/95 flex items-center justify-center p-6 no-print">
           <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[#B45309] dark:text-amber-400 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>
             <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              Charte d’Intégrité & Déontologie Académique
+              Charte d’Intégrité &amp; Déontologie Académique
             </h3>
             <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{curtainReason}</p>
             <div className="p-3 bg-[#EFF3F8] dark:bg-[#182235] border border-[#D9E1EC] dark:border-[#243146] rounded-xl text-[11px] text-[#475569] dark:text-[#94A3B8] leading-relaxed text-left">
@@ -189,3 +231,5 @@ export const SecurityShield: React.FC<SecurityShieldProps> = ({
     </>
   );
 };
+
+export const SecurityShield = React.memo(SecurityShieldImpl);

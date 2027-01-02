@@ -452,7 +452,7 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
       <div className="bg-white dark:bg-[#111927] border border-[#D9E1EC] dark:border-[#243146] rounded-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-xl">
         <div
           className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${
@@ -643,9 +643,9 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
 
               {/* Segmented progress bar */}
               <div className="flex items-center gap-1">
-                {deck.map((_, sIdx) => (
+                {deck.map((deckItem, sIdx) => (
                   <div
-                    key={sIdx}
+                    key={deckItem.id}
                     className={`h-1.5 flex-1 rounded-full transition-colors ${
                       sIdx < currentIdx
                         ? 'bg-[#047857] dark:bg-[#10B981]'
@@ -694,11 +694,11 @@ export const SpacedRepetitionModal: React.FC<SpacedRepetitionModalProps> = ({
 
                     return (
                       <button
-                        key={idx}
+                        key={`${currentItem.id}_opt_${idx}`}
                         type="button"
                         disabled={answered}
                         onClick={() => setSelectedOpt(idx)}
-                        className={`w-full text-left p-3.5 rounded-xl border text-xs transition-all active:scale-[0.99] cursor-pointer flex items-center gap-3 ${cls}`}
+                        className={`w-full text-left p-3.5 rounded-xl border text-xs transition-colors cursor-pointer flex items-center gap-3 ${cls}`}
                       >
                         <span
                           className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-mono font-bold shrink-0 ${
