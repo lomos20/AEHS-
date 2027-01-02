@@ -7,6 +7,7 @@ import { BrandLogo } from './BrandLogo';
 import { AEHS_MONETIZATION_PLANS } from '../config/aehsEconomy';
 import { useI18n } from '../contexts/I18nContext';
 import { PWAInstallButton, PWAInstallCard } from './PWAInstallBanner';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.webp';
 import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.webp';
 import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.webp';
@@ -303,7 +304,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-red-200/60 dark:border-red-900/60">
                     {isEmbeddedBrowser && !isNativeApp && (
                       <a
-                        href={typeof window !== 'undefined' ? window.location.href : '/'}
+                        href={getAppBaseUrl()}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3.5 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"

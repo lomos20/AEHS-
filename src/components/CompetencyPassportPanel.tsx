@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Award, Briefcase, CheckCircle2, Compass, QrCode, ShieldCheck } from 'lucide-react';
 import { VirtualLifeState } from '../types/virtualLife';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import {
   COMPETENCY_MASTERY_LABELS,
   COMPETENCY_REGISTRY_VERSION,
@@ -21,7 +22,7 @@ export const CompetencyPassportPanel: React.FC<{ life: VirtualLifeState }> = ({ 
   }, [life.learnerName, life.completedSessionIds]);
 
   useEffect(() => {
-    QRCode.toDataURL(`https://aehs.verify/passport/${verifyCode}`, {
+    QRCode.toDataURL(`${getAppBaseUrl()}/?cert=${encodeURIComponent(verifyCode)}`, {
       width: 112,
       margin: 1,
     })

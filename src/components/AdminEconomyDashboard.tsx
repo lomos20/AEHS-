@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import {
   Activity,
   AlertTriangle,
@@ -645,7 +646,7 @@ export const AdminEconomyDashboard: React.FC<AdminEconomyDashboardProps> = ({
                         <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/40 p-3.5 space-y-1">
                           <div className="font-bold text-emerald-300 text-[11px]">Jeton d’invitation unique :</div>
                           <code className="block text-[10px] font-mono text-emerald-200 bg-slate-950 p-2 rounded border border-emerald-900 break-all">
-                            {`${window.location.origin}/?portal=admin&invite=${lastInviteToken}`}
+                            {`${getAppBaseUrl()}/?portal=admin&invite=${lastInviteToken}`}
                           </code>
                         </div>
                       )}

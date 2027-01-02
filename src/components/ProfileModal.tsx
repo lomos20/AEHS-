@@ -7,6 +7,7 @@ import { AcademicArchivePanel } from './AcademicArchivePanel';
 import { ReferralPanel } from './ReferralPanel';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { maskEmailForDisplay } from '../utils/safetyGuards';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import { buildLearnerDiagnosticSnapshot, DURABLE_MASTERY_LABELS } from '../utils/adaptiveLearningEngine';
 import {
   COGNITIVE_BAND_LABELS,
@@ -178,7 +179,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
     const code = buildDeterministicCertCode(ownerUid, previewCertStage.id);
     setCertCodeLabel(code);
-    const verifyUrl = `${window.location.origin}/?cert=${encodeURIComponent(code)}`;
+    const verifyUrl = `${getAppBaseUrl()}/?cert=${encodeURIComponent(code)}`;
     QRCode.toDataURL(verifyUrl, { width: 140, margin: 1 })
       .then((url) => setCertQrDataUrl(url))
       .catch(() => setCertQrDataUrl(''));
@@ -411,7 +412,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const buildLinkedinCertHref = (stage: AcademicStage) => {
     const code = buildDeterministicCertCode(ownerUid, stage.id);
-    const verifyUrl = `${window.location.origin}/?cert=${encodeURIComponent(code)}`;
+    const verifyUrl = `${getAppBaseUrl()}/?cert=${encodeURIComponent(code)}`;
     const params = new URLSearchParams({
       startTask: 'CERTIFICATION_NAME',
       name: `${stage.milestoneTitle} (${stage.title})`,
@@ -426,7 +427,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const buildWhatsAppShareHref = (stage: AcademicStage) => {
     const code = buildDeterministicCertCode(ownerUid, stage.id);
-    const verifyUrl = `${window.location.origin}/?cert=${encodeURIComponent(code)}`;
+    const verifyUrl = `${getAppBaseUrl()}/?cert=${encodeURIComponent(code)}`;
     const text = `Je viens de valider « ${stage.milestoneTitle} » (${stage.title}) sur l’Académie AEHS ! Vérifier (code ${code}) : ${verifyUrl}`;
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   };

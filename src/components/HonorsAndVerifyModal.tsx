@@ -16,6 +16,7 @@ import {
 } from '../firebase';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { isLeaderboardAllowedForStage } from '../utils/spiralEngine';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import { CompetencyPassportPanel } from './CompetencyPassportPanel';
 import {
   X,
@@ -633,7 +634,7 @@ export const HonorsAndVerifyModal: React.FC<HonorsAndVerifyModalProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                const url = `${window.location.origin}/?portfolio=${encodeURIComponent(
+                                const url = `${getAppBaseUrl()}/?portfolio=${encodeURIComponent(
                                   life.username || ''
                                 )}`;
                                 navigator.clipboard?.writeText(url).catch(() => {});

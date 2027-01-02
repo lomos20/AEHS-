@@ -1,0 +1,1 @@
+var e=`/assets/stage_atelier_early_1798222998605-DpI7CFiv.webp`;export{e as t};

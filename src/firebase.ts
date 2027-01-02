@@ -13,6 +13,7 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   sendEmailVerification,
+  reload,
   updateProfile as updateFirebaseProfile,
   signOut,
   onAuthStateChanged,
@@ -175,32 +176,56 @@ export function parseGoogleAuthError(err: unknown): {
   return { code, message, isPopupBlocked, isInIframe: inIframe };
 }
 
+export function isEmailProviderDisabledError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code || '';
+  return code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation';
+}
+
 export function parseEmailPasswordAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   if (code === 'auth/email-already-in-use') {
-    return 'Cette adresse e-mail est déjà utilisée. Passez sur « Se connecter » ou utilisez « Mot de passe oublié ».';
+    return 'Cette adresse e-mail est déjà associée à un compte. Passez sur « Connexion » ou utilisez « Oublié ? » pour réinitialiser le mot de passe.';
   }
-  if (code === 'auth/invalid-email') {
-    return 'Adresse e-mail invalide. Vérifiez son orthographe.';
+  if (code === 'auth/invalid-email' || code === 'auth/missing-email') {
+    return 'Adresse e-mail invalide. Vérifiez son orthographe (ex : nom@domaine.com).';
+  }
+  if (code === 'auth/missing-password') {
+    return 'Veuillez saisir votre mot de passe.';
   }
   if (code === 'auth/weak-password') {
-    return 'Mot de passe trop court (au moins 6 caractères recommandés, idéalement 8+ avec chiffres).';
+    return 'Mot de passe trop court (minimum 6 caractères, idéalement 8+ avec chiffres).';
   }
   if (
     code === 'auth/invalid-credential' ||
+    code === 'auth/invalid-login-credentials' ||
     code === 'auth/wrong-password' ||
     code === 'auth/user-not-found'
   ) {
-    return 'E-mail/identifiant ou mot de passe incorrect. Vérifiez vos informations ou réinitialisez votre mot de passe.';
+    return 'E-mail/identifiant ou mot de passe incorrect. Vérifiez vos informations ou utilisez « Oublié ? ».';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'Ce compte a été désactivé. Contactez le support AEHS pour plus d’informations.';
   }
   if (code === 'auth/too-many-requests') {
     return 'Trop de tentatives récentes. Patientez quelques minutes avant de réessayer.';
   }
+  if (code === 'auth/unauthorized-domain') {
+    return 'Ce domaine n’est pas encore autorisé dans Firebase Auth (Authentication → Settings → Authorized domains).';
+  }
   if (code === 'auth/operation-not-allowed') {
-    return 'La connexion par E-mail / Mot de passe doit encore être activée dans Firebase Console (Authentication → Sign-in method → E-mail/Mot de passe → Activer).';
+    return 'La connexion par E-mail / Mot de passe n’est pas encore activée sur ce projet (Firebase Console → Authentication → Sign-in method → E-mail/Mot de passe). En attendant, continuez avec Google ci-dessous.';
+  }
+  if (code === 'auth/admin-restricted-operation') {
+    return 'L’inscription par E-mail / Mot de passe est temporairement restreinte. Utilisez Google ci-dessous ou réessayez plus tard.';
   }
   if (code === 'auth/network-request-failed') {
     return 'Connexion réseau instable. Vérifiez votre accès Internet et réessayez.';
+  }
+  if (code === 'auth/internal-error') {
+    return 'Une erreur temporaire du service d’authentification s’est produite. Réessayez ou utilisez Google.';
+  }
+  if (!code && err instanceof Error && err.message.trim()) {
+    return err.message.trim();
   }
   return 'Impossible de finaliser l’authentification pour le moment. Réessayez.';
 }
@@ -221,6 +246,23 @@ export async function signUpWithEmailPassword(
     await sendEmailVerification(cred.user);
   } catch {}
   return cred.user;
+}
+
+export async function resendVerificationEmail(targetUser?: User | null): Promise<boolean> {
+  const user = targetUser ?? auth.currentUser;
+  if (!user || user.emailVerified) return false;
+  await sendEmailVerification(user);
+  return true;
+}
+
+export async function refreshCurrentUserVerification(): Promise<User | null> {
+  const user = auth.currentUser;
+  if (!user) return null;
+  await reload(user);
+  try {
+    await user.getIdToken(true);
+  } catch {}
+  return auth.currentUser;
 }
 
 export async function signInWithEmailPassword(

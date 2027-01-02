@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 import {
   Activity,
   AlertTriangle,
@@ -882,14 +883,14 @@ export const AdminCentralPortal: React.FC<AdminCentralPortalProps> = ({
                             <div className="text-[10px] text-emerald-300/80 uppercase font-bold">Lien complet à envoyer :</div>
                             <div className="flex items-center gap-2">
                               <code className="flex-1 break-all text-[10px] font-mono text-emerald-200 bg-slate-950 p-2 rounded-lg border border-emerald-900 select-all">
-                                {`${window.location.origin}/?portal=admin&invite=${lastCreatedInvite.token}`}
+                                {`${getAppBaseUrl()}/?portal=admin&invite=${lastCreatedInvite.token}`}
                               </code>
                               <button
                                 type="button"
                                 onClick={() =>
                                   void copyTextWithToast(
                                     'link',
-                                    `${window.location.origin}/?portal=admin&invite=${lastCreatedInvite.token}`
+                                    `${getAppBaseUrl()}/?portal=admin&invite=${lastCreatedInvite.token}`
                                   )
                                 }
                                 className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"

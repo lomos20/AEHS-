@@ -3,18 +3,17 @@
  * Conçu pour un partage bienveillant sans données sensibles, avec ouverture directe de l'applet.
  */
 
+export const OFFICIAL_APP_ORIGIN = 'https://aehs-edtech.ai.studio';
+
 export function getAppBaseUrl(): string {
   const configured =
     typeof import.meta !== 'undefined' && import.meta.env
       ? (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.trim().replace(/\/+$/, '')
       : undefined;
-  if (configured) {
+  if (configured && /^https:\/\/.+/.test(configured)) {
     return configured;
   }
-  if (typeof window !== 'undefined' && window.location.origin) {
-    return window.location.origin;
-  }
-  return 'https://aehs-edtech.ai.studio';
+  return OFFICIAL_APP_ORIGIN;
 }
 
 export function shareCourseProgressOnWhatsApp(params: {

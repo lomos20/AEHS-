@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -120,7 +121,7 @@ const InstallGuideModal: React.FC<{
   if (!open || typeof document === 'undefined') return null;
 
   const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : '/';
+  const currentUrl = getAppBaseUrl();
 
   return createPortal(
     <div

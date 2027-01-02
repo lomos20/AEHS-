@@ -29,6 +29,7 @@ import {
   generateUsernameSuggestions,
 } from '../firebase';
 import { maskEmailForDisplay } from '../utils/safetyGuards';
+import { getAppBaseUrl } from '../utils/whatsappShare';
 
 interface OnboardingScreenProps {
   initialName?: string;
@@ -57,6 +58,12 @@ interface OnboardingScreenProps {
   onBackToLanding?: () => void;
   authLoading?: boolean;
   authError?: string | null;
+  onClearAuthError?: () => void;
+  isEmailProviderDisabled?: boolean;
+  emailVerified?: boolean;
+  authProviderIsGoogle?: boolean;
+  onResendVerification?: () => Promise<boolean> | void;
+  onRefreshVerification?: () => Promise<boolean> | void;
   theme?: ThemePreference;
   onToggleTheme?: () => void;
 }
@@ -74,6 +81,12 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   onBackToLanding,
   authLoading = false,
   authError = null,
+  onClearAuthError,
+  isEmailProviderDisabled = false,
+  emailVerified = true,
+  authProviderIsGoogle = true,
+  onResendVerification,
+  onRefreshVerification,
   theme = 'light',
   onToggleTheme,
 }) => {
@@ -88,6 +101,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [localAuthMsg, setLocalAuthMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
   const [hasManuallyCustomizedUsername, setHasManuallyCustomizedUsername] = useState(false);
   const [usernameCheck, setUsernameCheck] = useState<{
     checking: boolean;
@@ -103,7 +119,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
   const inIframe = typeof window !== 'undefined' && window.self !== window.top;
   const isNativeApp = Capacitor.isNativePlatform();
-  const directAppUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const directAppUrl = getAppBaseUrl();
 
   const computedRealAge = computeAgeFromBirthDate(birthDate) ?? 18;
   const isMinorProtected = computedRealAge <= 12;
@@ -238,7 +254,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 <Sprout className="w-4 h-4 shrink-0" />
                 <span>
                   {isGoogleAuthenticated
-                    ? 'Compte vérifié · Inscription unique en 1re Année Maternelle'
+                    ? emailVerified
+                      ? 'Compte vérifié · Inscription unique en 1re Année Maternelle'
+                      : 'Compte créé · Vérification e-mail en attente'
                     : 'Atelier AEHS · Connexion ou Inscription unique'}
                 </span>
               </div>
@@ -271,6 +289,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                     onClick={() => {
                       setAuthTab(item.id);
                       setLocalAuthMsg(null);
+                      onClearAuthError?.();
                     }}
                     className={`py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                       authTab === item.id
@@ -285,6 +304,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
               {(authError || localAuthMsg) && (
                 <div
+                  role="alert"
                   className={`p-3 rounded-xl border text-xs font-medium leading-relaxed flex items-start gap-2 ${
                     localAuthMsg?.type === 'ok'
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
@@ -296,19 +316,39 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   ) : (
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
                   )}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2 min-w-0 flex-1">
                     <p>{localAuthMsg?.text || authError}</p>
-                    {authError && inIframe && !isNativeApp && (
-                      <a
-                        href={directAppUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-700 hover:bg-red-800 text-white rounded-lg text-[11px] font-semibold"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>Ouvrir en plein écran</span>
-                      </a>
+                    {isEmailProviderDisabled && !localAuthMsg && (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onGoogleLogin(authTab === 'register' ? 'register' : 'login')}
+                          disabled={authLoading}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>
+                            {authTab === 'register'
+                              ? 'S’inscrire immédiatement avec Google'
+                              : 'Se connecter immédiatement avec Google'}
+                          </span>
+                        </button>
+                      </div>
                     )}
+                    {authError &&
+                      inIframe &&
+                      !isNativeApp &&
+                      (authError.includes('pop-up') || authError.includes('domaine')) && (
+                        <a
+                          href={directAppUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-700 hover:bg-red-800 text-white rounded-lg text-[11px] font-semibold"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Ouvrir en plein écran</span>
+                        </a>
+                      )}
                   </div>
                 </div>
               )}
@@ -319,15 +359,27 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setLocalAuthMsg(null);
+                    onClearAuthError?.();
                     const idClean = identifier.trim();
                     if (!idClean) {
                       setLocalAuthMsg({ type: 'err', text: 'Entrez votre adresse e-mail ou identifiant unique.' });
                       return;
                     }
+                    if (authTab === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(idClean)) {
+                      setLocalAuthMsg({ type: 'err', text: 'Adresse e-mail invalide. Vérifiez son orthographe (ex : nom@domaine.com).' });
+                      return;
+                    }
                     if (authTab === 'reset') {
-                      if (!onPasswordReset) return;
-                      const res = await onPasswordReset(idClean);
-                      setLocalAuthMsg({ type: res.ok ? 'ok' : 'err', text: res.message });
+                      if (!onPasswordReset || resetLoading) return;
+                      setResetLoading(true);
+                      try {
+                        const res = await onPasswordReset(idClean);
+                        setLocalAuthMsg({ type: res.ok ? 'ok' : 'err', text: res.message });
+                      } catch {
+                        setLocalAuthMsg({ type: 'err', text: 'Impossible d’envoyer le lien pour le moment.' });
+                      } finally {
+                        setResetLoading(false);
+                      }
                       return;
                     }
                     if (password.length < 6) {
@@ -338,7 +390,11 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                       setLocalAuthMsg({ type: 'err', text: 'Les deux mots de passe ne correspondent pas.' });
                       return;
                     }
-                    await onEmailAuth({ mode: authTab, identifier: idClean, password });
+                    try {
+                      await onEmailAuth({ mode: authTab, identifier: idClean, password });
+                    } catch {
+                      // L'erreur est déjà affichée via authError dans le composant parent.
+                    }
                   }}
                 >
                   <div className="space-y-1">
@@ -350,10 +406,13 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                     <input
                       id="auth-identifier"
                       type={authTab === 'register' ? 'email' : 'text'}
+                      inputMode={authTab === 'register' ? 'email' : undefined}
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder={authTab === 'register' ? 'exemple@gmail.com' : 'exemple@gmail.com ou @identifiant'}
-                      autoComplete="username"
+                      autoComplete={authTab === 'register' ? 'email' : 'username'}
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       required
                       className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111927] border border-[#E2E6EC] dark:border-[#1F2A3C] rounded-xl text-[#101828] dark:text-[#F1F5F9]"
                     />
@@ -397,13 +456,15 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
                   <button
                     type="submit"
-                    disabled={authLoading}
+                    disabled={authLoading || resetLoading}
                     className="w-full py-3 px-5 bg-[#0F4C81] hover:bg-[#0B3A63] dark:bg-[#38BDF8] dark:text-[#0B111B] disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-4 h-4" />
                     <span>
                       {authLoading
                         ? 'Vérification...'
+                        : resetLoading
+                        ? 'Envoi en cours...'
                         : authTab === 'login'
                         ? 'Se connecter'
                         : authTab === 'register'
@@ -448,10 +509,10 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                     <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 text-xs text-amber-950 dark:text-amber-100">
                       <div className="font-bold">
-                        Aucun dossier trouvé pour ce compte Google ({maskEmailForDisplay(userEmail)})
+                        Aucun dossier trouvé pour {authProviderIsGoogle ? 'ce compte Google' : 'ce compte'} ({maskEmailForDisplay(userEmail)})
                       </div>
                       <p className="text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
-                        Si vous vous êtes déjà inscrit sur un autre appareil, vous avez peut-être utilisé une autre adresse Google. Changez de compte Google ci-dessous, ou finalisez votre inscription unique si c’est votre première fois.
+                        Si vous vous êtes déjà inscrit sur un autre appareil, vous avez peut-être utilisé une autre adresse. Changez de compte ci-dessous, ou finalisez votre inscription unique si c’est votre première fois.
                       </p>
                     </div>
                   </div>
@@ -463,29 +524,79 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                       className="px-3.5 py-2 bg-white dark:bg-[#111927] border border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Changer de compte Google</span>
+                      <span>{authProviderIsGoogle ? 'Changer de compte Google' : 'Changer de compte'}</span>
                     </button>
                   )}
                 </div>
               )}
 
               {isGoogleAuthenticated && authIntent !== 'login' && (
-                <div className="p-3 bg-[#0F4C81]/8 dark:bg-[#38BDF8]/10 border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 rounded-xl text-xs flex items-start justify-between gap-2 text-[#101828] dark:text-[#F1F5F9]">
-                  <div className="flex items-start gap-2">
-                    <Lock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
-                    <span>
-                      Compte connecté (<strong>{maskEmailForDisplay(userEmail)}</strong> · adresse masquée pour votre sécurité). Inscription unique à vie.
-                    </span>
+                <div className="p-3 bg-[#0F4C81]/8 dark:bg-[#38BDF8]/10 border border-[#0F4C81]/25 dark:border-[#38BDF8]/30 rounded-xl text-xs space-y-2 text-[#101828] dark:text-[#F1F5F9]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <Lock className="w-4 h-4 text-[#0F4C81] dark:text-[#38BDF8] shrink-0 mt-0.5" />
+                      <span>
+                        Compte connecté (<strong>{maskEmailForDisplay(userEmail)}</strong> · adresse masquée pour votre sécurité). Inscription unique à vie.
+                      </span>
+                    </div>
+                    {onSwitchGoogleAccount && (
+                      <button
+                        type="button"
+                        onClick={onSwitchGoogleAccount}
+                        disabled={authLoading}
+                        className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold hover:underline shrink-0 cursor-pointer"
+                      >
+                        Changer
+                      </button>
+                    )}
                   </div>
-                  {onSwitchGoogleAccount && (
-                    <button
-                      type="button"
-                      onClick={onSwitchGoogleAccount}
-                      disabled={authLoading}
-                      className="text-[#0F4C81] dark:text-[#38BDF8] font-semibold hover:underline shrink-0 cursor-pointer"
-                    >
-                      Changer
-                    </button>
+                  {!emailVerified && (
+                    <div className="pt-2 border-t border-[#0F4C81]/15 dark:border-[#38BDF8]/20 text-[11px] space-y-1.5 text-[#334155] dark:text-[#CBD5E1]">
+                      <p>
+                        Un lien de vérification a été envoyé à votre adresse e-mail. Vous pouvez finaliser votre dossier maintenant, puis cliquer sur ce lien pour activer la synchronisation cloud complète.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {onResendVerification && (
+                          <button
+                            type="button"
+                            disabled={verifyBusy}
+                            onClick={async () => {
+                              setVerifyBusy(true);
+                              try {
+                                await onResendVerification();
+                                setVerifyMsg('Lien de vérification renvoyé.');
+                              } catch {
+                                setVerifyMsg('Patienter quelques instants avant de renvoyer.');
+                              } finally {
+                                setVerifyBusy(false);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#111927] border border-[#CBD5E1] dark:border-[#334155] font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            Renvoyer l’e-mail
+                          </button>
+                        )}
+                        {onRefreshVerification && (
+                          <button
+                            type="button"
+                            disabled={verifyBusy}
+                            onClick={async () => {
+                              setVerifyBusy(true);
+                              try {
+                                const ok = await onRefreshVerification();
+                                setVerifyMsg(ok ? 'Adresse e-mail vérifiée !' : 'Pas encore vérifiée. Ouvrez le lien reçu par e-mail.');
+                              } finally {
+                                setVerifyBusy(false);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            J’ai vérifié mon e-mail
+                          </button>
+                        )}
+                        {verifyMsg && <span className="font-semibold text-[#0F4C81] dark:text-[#38BDF8]">{verifyMsg}</span>}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}

@@ -49,6 +49,9 @@ import {
   signInWithEmailPassword,
   requestPasswordResetEmail,
   parseEmailPasswordAuthError,
+  isEmailProviderDisabledError,
+  resendVerificationEmail,
+  refreshCurrentUserVerification,
   sanitizeUsername,
   loadCloudLife,
   createCloudLife,
@@ -448,6 +451,9 @@ export default function App() {
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authProviderDisabled, setAuthProviderDisabled] = useState(false);
+  const [emailVerifyBusy, setEmailVerifyBusy] = useState(false);
+  const [emailVerifyFeedback, setEmailVerifyFeedback] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const sessionStartedAtRef = useRef<number>(Date.now());
@@ -1503,6 +1509,7 @@ export default function App() {
     authIntentRef.current = intent;
     setAuthLoading(true);
     setAuthError(null);
+    setAuthProviderDisabled(false);
     setEntitlementsError(null);
     setCloudLoadError(null);
     try {
@@ -1557,6 +1564,7 @@ export default function App() {
   }) => {
     setAuthLoading(true);
     setAuthError(null);
+    setAuthProviderDisabled(false);
     setAuthIntent(payload.mode);
     authIntentRef.current = payload.mode;
     try {
@@ -1564,16 +1572,24 @@ export default function App() {
         payload.mode === 'register'
           ? payload.identifier.trim().toLowerCase()
           : await resolveIdentifierToEmail(payload.identifier);
+      if (payload.mode === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+        setAuthError('Adresse e-mail invalide. Vérifiez son orthographe (ex : nom@domaine.com).');
+        return;
+      }
       const user =
         payload.mode === 'register'
           ? await signUpWithEmailPassword(targetEmail, payload.password)
           : await signInWithEmailPassword(targetEmail, payload.password);
       setFirebaseUser(user);
-      await resolveAuthenticatedUser(user, true);
+      setEmailVerifyFeedback(null);
+      void fetchServerEntitlements(user, { forceRefreshFirst: true });
+      if (!isAdminUrlActive()) {
+        await resolveAuthenticatedUser(user, true);
+      }
     } catch (err) {
+      setAuthProviderDisabled(isEmailProviderDisabledError(err));
       const msg = parseEmailPasswordAuthError(err);
-      setAuthError(msg || (err instanceof Error ? err.message : 'Erreur de connexion.'));
-      throw err;
+      setAuthError(msg || 'Impossible de finaliser l’authentification pour le moment.');
     } finally {
       setAuthLoading(false);
     }
@@ -1585,16 +1601,68 @@ export default function App() {
     try {
       const email = await resolveIdentifierToEmail(rawIdentifier);
       await requestPasswordResetEmail(email);
+      setAuthProviderDisabled(false);
       return {
         ok: true,
         message: `Un lien de réinitialisation a été envoyé à ${maskEmailForDisplay(email)}. Vérifiez votre boîte mail (et les spams).`,
       };
     } catch (err) {
+      setAuthProviderDisabled(isEmailProviderDisabledError(err));
       const msg = parseEmailPasswordAuthError(err);
       return {
         ok: false,
-        message: msg || (err instanceof Error ? err.message : 'Impossible d’envoyer le lien.'),
+        message: msg || 'Impossible d’envoyer le lien de récupération pour le moment.',
       };
+    }
+  };
+
+  const handleResendVerificationEmail = async (): Promise<boolean> => {
+    if (!firebaseUser || firebaseUser.emailVerified) return false;
+    setEmailVerifyBusy(true);
+    setEmailVerifyFeedback(null);
+    try {
+      const sent = await resendVerificationEmail(firebaseUser);
+      setEmailVerifyFeedback(
+        sent
+          ? 'E-mail de vérification renvoyé. Ouvrez votre boîte de réception (et les spams).'
+          : 'Votre adresse e-mail est déjà vérifiée.'
+      );
+      return sent;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      setEmailVerifyFeedback(
+        code === 'auth/too-many-requests'
+          ? 'Veuillez patienter quelques minutes avant de demander un nouvel e-mail.'
+          : 'Impossible de renvoyer l’e-mail de vérification pour le moment.'
+      );
+      return false;
+    } finally {
+      setEmailVerifyBusy(false);
+    }
+  };
+
+  const handleRefreshEmailVerification = async (): Promise<boolean> => {
+    if (!firebaseUser) return false;
+    setEmailVerifyBusy(true);
+    setEmailVerifyFeedback(null);
+    try {
+      const refreshed = await refreshCurrentUserVerification();
+      if (refreshed) {
+        setFirebaseUser(refreshed);
+        if (refreshed.emailVerified) {
+          setEmailVerifyFeedback('Adresse e-mail vérifiée ! Synchronisation cloud activée.');
+          void fetchServerEntitlements(refreshed, { forceRefreshFirst: true });
+          void performOfflineSync();
+          return true;
+        }
+      }
+      setEmailVerifyFeedback('Adresse non encore vérifiée. Cliquez sur le lien reçu par e-mail.');
+      return false;
+    } catch {
+      setEmailVerifyFeedback('Impossible de vérifier le statut pour le moment. Réessayez.');
+      return false;
+    } finally {
+      setEmailVerifyBusy(false);
     }
   };
 
@@ -1602,6 +1670,7 @@ export default function App() {
     setAuthIntent(intent);
     authIntentRef.current = intent;
     setAuthError(null);
+    setAuthProviderDisabled(false);
     setViewState('onboarding');
   };
 
@@ -1930,6 +1999,7 @@ export default function App() {
                 setAuthIntent(null);
                 authIntentRef.current = null;
                 setAuthError(null);
+                setAuthProviderDisabled(false);
                 if (!life && firebaseUser) {
                   signOutUser().catch(() => {});
                   setFirebaseUser(null);
@@ -1938,6 +2008,17 @@ export default function App() {
               }}
               authLoading={authLoading}
               authError={authError}
+              onClearAuthError={() => {
+                setAuthError(null);
+                setAuthProviderDisabled(false);
+              }}
+              isEmailProviderDisabled={authProviderDisabled}
+              emailVerified={Boolean(firebaseUser?.emailVerified)}
+              authProviderIsGoogle={Boolean(
+                firebaseUser?.providerData?.some((p) => p.providerId === 'google.com')
+              )}
+              onResendVerification={handleResendVerificationEmail}
+              onRefreshVerification={handleRefreshEmailVerification}
               theme={theme}
               onToggleTheme={handleToggleTheme}
             />
@@ -4794,6 +4875,41 @@ export default function App() {
               >
                 Compris
               </button>
+            </div>
+          )}
+
+          {firebaseUser && !firebaseUser.emailVerified && (
+            <div className="p-3 bg-sky-50 dark:bg-[#132238] border border-sky-200 dark:border-sky-800 rounded-xl text-xs text-sky-950 dark:text-sky-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="space-y-0.5 min-w-0">
+                <p className="font-semibold">
+                  Vérifiez votre adresse e-mail ({maskEmailForDisplay(firebaseUser.email)}) pour activer la sauvegarde cloud et les classements.
+                </p>
+                {emailVerifyFeedback && (
+                  <p className="text-[11px] text-sky-800 dark:text-sky-300">{emailVerifyFeedback}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={emailVerifyBusy}
+                  onClick={() => {
+                    void handleResendVerificationEmail();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#111927] border border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200 font-semibold hover:bg-sky-100 dark:hover:bg-[#182235] cursor-pointer disabled:opacity-50"
+                >
+                  Renvoyer l’e-mail
+                </button>
+                <button
+                  type="button"
+                  disabled={emailVerifyBusy}
+                  onClick={() => {
+                    void handleRefreshEmailVerification();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#0F4C81] dark:bg-[#38BDF8] text-white dark:text-[#0B111B] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  J’ai vérifié
+                </button>
+              </div>
             </div>
           )}
 

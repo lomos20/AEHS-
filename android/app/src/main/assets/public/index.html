@@ -6,7 +6,7 @@
     <title>Académie d’Excellence & Hautes Sciences (AEHS) — De la Maternelle au Doctorat</title>
     <meta name="description" content="Plateforme éducative et simulateur de vie réelle AEHS : démarrez obligatoirement en 1re Maternelle, pratiquez en entreprise avec mentor IA, passez des examens QI anti-triche et soutenez devant un jury oral jusqu'au Doctorat et aux fonctions de dirigeant." />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#1877F2" />
+    <meta name="theme-color" content="#0F4C81" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,32 +14,48 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
     <link rel="shortcut icon" type="image/png" href="/favicon-64x64.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://aehs-edtech.ai.studio/" />
     <meta property="og:site_name" content="Académie d’Excellence & Hautes Sciences (AEHS)" />
     <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:title" content="Académie AEHS — De la Maternelle au Doctorat & Carrière d’État" />
-    <meta property="og:description" content="Progressez classe après classe par pur mérite : pratique réelle en entreprise, examens adaptatifs QI, stages ZLECAf et soutenances orales en direct." />
-    <meta property="og:url" content="https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app/" />
+    <meta property="og:description" content="Progressez classe après classe par pur mérite : pratique réelle en entreprise, examens adaptatifs QI, examens blancs ENAFEP/TENAFEP/EXETAT et soutenances orales en direct." />
+    <meta property="og:url" content="https://aehs-edtech.ai.studio/" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app/images/stage_maternelle_blocks_1796920858752.jpg" />
+    <meta property="og:image" content="https://aehs-edtech.ai.studio/images/stage_maternelle_blocks_1796920858752.jpg" />
+    <meta property="og:image:alt" content="Académie d’Excellence & Hautes Sciences (AEHS) — Parcours complet de la Maternelle au Doctorat" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Académie AEHS — De la Maternelle au Doctorat" />
     <meta name="twitter:description" content="Simulateur éducatif et professionnel progressif démarrant à 2 ans (1re Maternelle) avec pratique d'entreprise, jury oral en direct et certificats internes." />
-    <meta name="twitter:image" content="https://ais-pre-7qu5jjyacfdvex54zs5nox-820483731409.europe-west2.run.app/images/stage_maternelle_blocks_1796920858752.jpg" />
+    <meta name="twitter:image" content="https://aehs-edtech.ai.studio/images/stage_maternelle_blocks_1796920858752.jpg" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Académie d’Excellence & Hautes Sciences (AEHS)",
-        "description": "Simulation éducative et professionnelle progressive de la 1re année maternelle au Doctorat et aux fonctions dirigeantes.",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "fr",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "EducationalOrganization",
+          "name": "Académie d’Excellence & Hautes Sciences (AEHS)",
+          "url": "https://aehs-edtech.ai.studio/",
+          "logo": "https://aehs-edtech.ai.studio/pwa-512x512.png",
+          "description": "Académie d’Excellence & Hautes Sciences multi-niveaux de la 1re Maternelle au Doctorat et aux carrières dirigeantes en Afrique francophone et RDC.",
+          "inLanguage": ["fr", "en", "ln", "sw"],
+          "areaServed": "CD"
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "Académie d’Excellence & Hautes Sciences (AEHS)",
+          "url": "https://aehs-edtech.ai.studio/",
+          "description": "Simulation éducative et professionnelle progressive de la 1re année maternelle au Doctorat et aux fonctions dirigeantes.",
+          "applicationCategory": "EducationalApplication",
+          "operatingSystem": "Web, Android",
+          "inLanguage": ["fr", "en", "ln", "sw"],
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
         }
-      }
+      ]
     </script>
     <script>
       window.addEventListener('unhandledrejection', function (event) {
@@ -53,13 +69,55 @@
         }
       });
     </script>
+    <script>
+      (function () {
+        try {
+          window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__aehsDeferredInstallPrompt = e;
+            window.dispatchEvent(new CustomEvent('aehs-install-prompt-ready'));
+          });
+          window.addEventListener('appinstalled', function () {
+            window.__aehsDeferredInstallPrompt = null;
+            window.dispatchEvent(new CustomEvent('aehs-app-installed'));
+          });
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/assets/index-DykEOonQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BDuA9TnH.css">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('aehs_theme_v1') || localStorage.getItem('aehs_theme') || localStorage.getItem('theme');
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <style>#aehs-boot{color:#0f172a;background:#f7f8fa;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;position:fixed;inset:0}html.dark #aehs-boot{color:#f1f5f9;background:#0b111b}.aehs-boot-mark{letter-spacing:.08em;color:#0f4c81;font-size:20px;font-weight:800}html.dark .aehs-boot-mark{color:#38bdf8}.aehs-boot-bar{background:#0f4c8129;border-radius:99px;width:140px;height:3px;position:relative;overflow:hidden}html.dark .aehs-boot-bar{background:#38bdf82e}.aehs-boot-bar:after{content:"";background:#0f4c81;border-radius:99px;width:45%;animation:1s ease-in-out infinite aehsBoot;position:absolute;inset:0}html.dark .aehs-boot-bar:after{background:#38bdf8}@keyframes aehsBoot{0%{transform:translate(-110%)}to{transform:translate(230%)}}</style>
+    <script type="module" crossorigin src="/assets/index-CxSS-YMB.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-CowNvdC8.js">
+    <link rel="modulepreload" crossorigin href="/assets/data-curriculum-CFQ3-6MZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-D5WEo5GK.js">
+    <link rel="modulepreload" crossorigin href="/assets/aehsEconomy-xjJBsPSw.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DqquuipX.js">
+    <link rel="modulepreload" crossorigin href="/assets/seededRandom-Bobrais7.js">
+    <link rel="modulepreload" crossorigin href="/assets/assessmentEngineV2-BO3nGoBv.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-pdf-Bm9Matec.js">
+    <link rel="modulepreload" crossorigin href="/assets/frenchGrammar-BvSYz7Kq.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CRwOiaIk.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
-  <body class="bg-slate-50 text-slate-900 antialiased">
-    <div id="root"></div>
+  <body class="bg-[#F7F8FA] text-[#0F172A] antialiased">
+    <div id="root">
+      <div id="aehs-boot" role="status" aria-live="polite" aria-label="Ouverture de l’Académie AEHS">
+        <div class="aehs-boot-mark">AEHS</div>
+        <div class="aehs-boot-bar"></div>
+      </div>
+    </div>
   </body>
 </html>

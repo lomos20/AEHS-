@@ -1,0 +1,1 @@
+function e(e,t){let n=Math.max(0,Math.floor(e)),r=Array.from({length:n},(e,t)=>t),i=0x811c9dc5;for(let e=0;e<t.length;e+=1)i^=t.charCodeAt(e),i=Math.imul(i,16777619)>>>0;for(let e=r.length-1;e>0;--e){i=Math.imul(i,1664525)+0x3c6ef35f>>>0;let t=i%(e+1);[r[e],r[t]]=[r[t],r[e]]}return r}function t(t,n){return e(t.length,n).map(e=>({originalIndex:e,label:t[e]}))}export{t};

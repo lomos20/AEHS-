@@ -1,0 +1,1 @@
+var e=`/assets/hero_atelier_academy_1798222998412-T-QDcwvJ.webp`;export{e as t};
