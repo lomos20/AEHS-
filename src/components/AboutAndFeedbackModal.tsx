@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ACADEMIC_STAGES } from '../data/curriculumData';
 import { useI18n } from '../contexts/I18nContext';
+import { PWAInstallCard } from './PWAInstallBanner';
 
 interface AboutAndFeedbackModalProps {
   isOpen: boolean;
@@ -224,6 +225,8 @@ export const AboutAndFeedbackModal: React.FC<AboutAndFeedbackModalProps> = ({
                   </p>
                 </div>
               </div>
+
+              <PWAInstallCard />
 
               <div className="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-sky-500/10 to-indigo-500/10 border border-amber-300 dark:border-amber-700/40 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">

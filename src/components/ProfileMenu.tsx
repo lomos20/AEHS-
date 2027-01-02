@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ThemePreference, VirtualLifeState } from '../types/virtualLife';
 import { useI18n } from '../contexts/I18nContext';
+import { PWAInstallMenuItem } from './PWAInstallBanner';
 
 interface ProfileMenuProps {
   life: VirtualLifeState;
@@ -144,6 +145,8 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
           <span>{t.profileMenuAbout}</span>
         </button>
       )}
+
+      <PWAInstallMenuItem onAfterClick={onClose} />
 
       <button
         type="button"

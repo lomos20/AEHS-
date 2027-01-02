@@ -33,6 +33,7 @@ import {
   ServiceActionId,
 } from '../config/navigationConfig';
 import { QuickActions } from './QuickActions';
+import { PWAInstallButton } from './PWAInstallBanner';
 import { isSpeechSupported, speakFrench } from '../utils/speech';
 import { formatFrenchCount } from '../utils/frenchGrammar';
 import { AcademicClockCard, OnlineMembersCount } from './AcademicClockCard';
@@ -352,6 +353,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <Share2 className="w-4 h-4" />
                 <span>{t.whatsAppShareLabel}</span>
               </button>
+
+              <PWAInstallButton
+                label="Télécharger l’App"
+                className="min-h-[42px] px-3.5 py-2"
+              />
 
               {!life.initialDiagnosticDone && (
                 <button

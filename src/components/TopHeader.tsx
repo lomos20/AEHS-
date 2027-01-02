@@ -25,6 +25,7 @@ import { checkServiceAccess, PrimaryTabId } from '../config/navigationConfig';
 import { ACADEMIC_STAGES, AcademicStage } from '../data/curriculumData';
 import { getLocalizedPrimaryTabs } from '../utils/i18n';
 import { useI18n } from '../contexts/I18nContext';
+import { PWAInstallButton } from './PWAInstallBanner';
 
 interface TopHeaderProps {
   life: VirtualLifeState;
@@ -124,6 +125,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   useEffect(() => {
     if (!menuOpen) return;
     const handleOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-pwa-install-modal="true"]')) return;
       if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
@@ -227,6 +230,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <span className="hidden xl:inline">{t.governanceLabel}</span>
             </button>
           )}
+
+          <PWAInstallButton compactOnMobile />
 
           {onToggleSound && (
             <button

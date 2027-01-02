@@ -6,6 +6,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { BrandLogo } from './BrandLogo';
 import { AEHS_MONETIZATION_PLANS } from '../config/aehsEconomy';
 import { useI18n } from '../contexts/I18nContext';
+import { PWAInstallButton, PWAInstallCard } from './PWAInstallBanner';
 import heroAtelierImg from '../assets/images/hero_atelier_academy_1798222998412.webp';
 import earlyAtelierImg from '../assets/images/stage_atelier_early_1798222998605.webp';
 import commerceAtelierImg from '../assets/images/stage_atelier_commerce_1798223000104.webp';
@@ -172,6 +173,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton compactOnMobile className="h-10" />
             <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
             <button
               type="button"
@@ -282,6 +284,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <span>{t.landingVerifyCertBtn}</span>
                 </button>
               </div>
+
+              <PWAInstallCard />
 
               {authError && (
                 <div className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/80 rounded-xl space-y-3">
